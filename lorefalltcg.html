@@ -1704,6 +1704,23 @@
       font-size: 0.72rem !important;
       margin-top: 6px !important;
     }
+    .action-showcase-overlay.align-left {
+      padding-left: 10px !important;
+    }
+    .action-showcase-overlay.align-right {
+      padding-right: 10px !important;
+    }
+    .action-showcase-arrow-path {
+      stroke-width: 4 !important;
+    }
+    .action-showcase-arrow-glow {
+      stroke-width: 8 !important;
+    }
+    .action-showcase-target-badge {
+      font-size: 0.56rem !important;
+      top: -18px !important;
+      padding: 1px 6px !important;
+    }
 
     /* Modal Dialogs (Scout Hand, Dialogs) on Mobile Landscape */
     .modal-overlay {
@@ -2007,6 +2024,54 @@
   .board-kw-badge:hover {
     transform: scale(1.22);
     border-color: #facc15;
+  }
+  .board-kw-badge.status-badge {
+    width: auto;
+    min-width: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: #f8fafc;
+  }
+  .board-kw-badge.status-frozen {
+    background: rgba(8, 47, 73, 0.96);
+    border-color: #38bdf8;
+    color: #bae6fd;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+  }
+  .board-kw-badge.status-poison {
+    background: rgba(5, 46, 22, 0.96);
+    border-color: #22c55e;
+    color: #bbf7d0;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+  }
+  .board-kw-badge.status-blind {
+    background: rgba(69, 26, 3, 0.96);
+    border-color: #f59e0b;
+    color: #fde68a;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+  }
+  .board-kw-badge.status-curse {
+    background: rgba(59, 7, 100, 0.96);
+    border-color: #c084fc;
+    color: #e9d5ff;
+    box-shadow: 0 0 8px rgba(192, 132, 252, 0.7);
+  }
+  .card-mini.card-frozen {
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.7), inset 0 0 16px rgba(125, 211, 252, 0.35);
+    border-color: #38bdf8 !important;
+  }
+  .card-mini.card-frozen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(186, 230, 253, 0.16), rgba(14, 165, 233, 0.22));
+    pointer-events: none;
+    z-index: 2;
+    border-radius: inherit;
   }
 
   /* Board State Live Stats: compact card-accurate icons with large legible numbers */
@@ -2801,12 +2866,95 @@
     justify-content: center;
     pointer-events: auto;
     animation: fadeInShowcase 0.22s ease-out;
+    box-sizing: border-box;
+  }
+  .action-showcase-overlay.has-board-target {
+    background: rgba(4, 7, 13, 0.46);
+    backdrop-filter: blur(1.5px);
+  }
+  .action-showcase-overlay.align-left {
+    justify-content: flex-start;
+    padding-left: clamp(14px, 4.5vw, 60px);
+  }
+  .action-showcase-overlay.align-right {
+    justify-content: flex-end;
+    padding-right: clamp(14px, 4.5vw, 60px);
+  }
+  .action-showcase-overlay.align-top {
+    align-items: flex-start;
+    padding-top: clamp(12px, 3.5vh, 36px);
+  }
+  .action-showcase-overlay.align-bottom {
+    align-items: flex-end;
+    padding-bottom: clamp(12px, 3.5vh, 36px);
+  }
+  .action-showcase-arrow-svg {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 858;
+    overflow: visible;
+    display: none;
+  }
+  .action-showcase-arrow-glow {
+    fill: none;
+    stroke: rgba(244, 63, 94, 0.45);
+    stroke-width: 11;
+    stroke-linecap: round;
+    filter: url(#showcaseArrowGlow);
+  }
+  .action-showcase-arrow-path {
+    fill: none;
+    stroke: url(#showcaseArrowGrad);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 12 8;
+    animation: showcaseArrowFlow 0.7s linear infinite;
+  }
+  .action-showcase-arrow-origin {
+    fill: #38bdf8;
+    stroke: #ffffff;
+    stroke-width: 2;
+  }
+  @keyframes showcaseArrowFlow {
+    from { stroke-dashoffset: 20; }
+    to { stroke-dashoffset: 0; }
+  }
+  .action-showcase-target-ring {
+    position: fixed;
+    pointer-events: none;
+    z-index: 856;
+    border: 3px solid #f43f5e;
+    border-radius: 10px;
+    box-shadow: 0 0 24px rgba(244, 63, 94, 0.95), inset 0 0 16px rgba(244, 63, 94, 0.3);
+    animation: pulseTargetReticle 0.9s infinite alternate;
+    box-sizing: border-box;
+  }
+  .action-showcase-target-badge {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #e11d48, #be123c);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    border: 1px solid #fda4af;
   }
   @keyframes fadeInShowcase {
     from { opacity: 0; }
     to { opacity: 1; }
   }
   .action-showcase-card-container {
+    position: relative;
+    z-index: 862;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -4810,6 +4958,31 @@
 
 <!-- Action Showcase Overlay (MTG Arena Style) -->
 <div id="action-showcase-overlay" class="action-showcase-overlay" style="display:none;" onclick="handleShowcaseOverlayClick()">
+  <svg id="action-showcase-arrow-svg" class="action-showcase-arrow-svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="showcaseArrowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#38bdf8" />
+        <stop offset="55%" stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#f43f5e" />
+      </linearGradient>
+      <filter id="showcaseArrowGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="4" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <marker id="showcaseArrowHead" markerWidth="12" markerHeight="12" refX="8" refY="6" orient="auto">
+        <path d="M 1 1 L 11 6 L 1 11 L 3.5 6 Z" fill="#f43f5e" />
+      </marker>
+    </defs>
+    <path id="action-showcase-arrow-glow" class="action-showcase-arrow-glow" d="" />
+    <path id="action-showcase-arrow-path" class="action-showcase-arrow-path" d="" marker-end="url(#showcaseArrowHead)" />
+    <circle id="action-showcase-arrow-origin" class="action-showcase-arrow-origin" cx="0" cy="0" r="6" />
+  </svg>
+  <div id="action-showcase-target-ring" class="action-showcase-target-ring" style="display:none;">
+    <span class="action-showcase-target-badge">🎯 TARGET</span>
+  </div>
   <div class="action-showcase-card-container" onclick="event.stopPropagation()">
     <div id="action-showcase-banner" class="action-showcase-banner">
       <div id="action-showcase-tag" class="action-showcase-tag">OPPONENT ACTION</div>
@@ -6708,29 +6881,74 @@ function rollD20() { return rollD20Adv(false, false, false); }
 function rollDie(t) { return rollDieAdv(t, false, false, false); }
 
 function getSpecificAbilityText(card, ability) {
-    if (!card.abilities) return "Passive ability activated.";
-    const chunks = card.abilities.split('\n\n');
-    
-    // Filter out manual activated abilities (costs like [Mana], Exhaust, etc.)
-    const passiveChunks = chunks.filter(c => !c.match(/^(Pay|\[Mana|Exhaust|Discard|\[Gold)/i));
-    
-    // If only one passive ability exists on the card, return it immediately
-    if (passiveChunks.length === 1) return passiveChunks[0];
-    
-    // If multiple passives exist, find the one matching the current trigger event
-    for (const chunk of passiveChunks) {
+    if (ability && ability.text) return String(ability.text).trim();
+    if (!card || !card.abilities) return "Passive ability activated.";
+    const allLines = String(card.abilities).split(/\r?\n+/).map(c => c.trim()).filter(Boolean);
+    if (allLines.length === 0) return "Passive ability activated.";
+
+    const nonActLines = allLines.filter(c => typeof isActivatedAbilityChunk === 'function' ? !isActivatedAbilityChunk(c) : !c.match(/^(Pay|\[Mana|Exhaust|Discard|\[Gold)/i));
+    const pool = nonActLines.length > 0 ? nonActLines : allLines;
+    const nonReminderPool = pool.filter(c => typeof isKeywordReminderChunk === 'function' ? !isKeywordReminderChunk(c) : true);
+    const candidates = nonReminderPool.length > 0 ? nonReminderPool : pool;
+
+    if (candidates.length === 1) return candidates[0];
+
+    let bestChunk = candidates[0];
+    let bestScore = -1;
+    const trig = ability ? ability.trigger : '';
+    const cond = ability ? ability.condition : null;
+    const eff = ability ? ability.effect : null;
+    const effAct = eff ? eff.action : '';
+
+    for (const chunk of candidates) {
         const lower = chunk.toLowerCase();
-        if (ability.trigger === 'onPlay' && (lower.includes('comes into play') || lower.includes('played'))) return chunk;
-        if (ability.trigger === 'onStrikeDeclared' && lower.includes('strike')) return chunk;
-        if (ability.trigger === 'onDrawCard' && lower.includes('draw')) return chunk;
-        if (ability.trigger === 'onHeal' && (lower.includes('gain') || lower.includes('health') || lower.includes('healed'))) return chunk;
-        if (ability.trigger === 'onDefeat' && (lower.includes('defeat') || lower.includes('destroyed'))) return chunk;
-        if (ability.trigger === 'onDamageDealt' && lower.includes('damage')) return chunk;
-        if (ability.trigger === 'onTurnStart' && lower.includes('turn')) return chunk;
-        if (ability.trigger === 'onCounterstrike' && lower.includes('counterstrike')) return chunk;
+        let score = 0;
+        if (cond && cond.type === 'strikeCount' && cond.value !== undefined) {
+            if (new RegExp(`\\bstrike\\s*${cond.value}\\b`, 'i').test(lower)) score += 10;
+        }
+        if (cond && cond.type === 'proficiency' && cond.value !== undefined) {
+            if (new RegExp(`\\bproficiency\\s*${cond.value}\\b`, 'i').test(lower)) score += 8;
+        }
+        if (trig === 'onPlay' && (lower.includes('comes into play') || lower.includes('is played') || lower.includes('when you play'))) score += 6;
+        if (trig === 'onStrikeDeclared' && (lower.includes('strike') || lower.includes('attacks'))) score += 5;
+        if (trig === 'onDrawCard' && lower.includes('draw')) score += 6;
+        if (trig === 'onHeal' && (lower.includes('gain') || lower.includes('health') || lower.includes('heal'))) score += 6;
+        if (trig === 'onDefeat' && (lower.includes('defeat') || lower.includes('destroyed') || lower.includes('dies'))) score += 6;
+        if (trig === 'onDamageDealt' && lower.includes('damage')) score += 6;
+        if (trig === 'onDamageReduced' && (lower.includes('prevent') || lower.includes('reduce'))) score += 6;
+        if (trig === 'onTurnStart' && (lower.includes('start of your turn') || lower.includes('turn'))) score += 6;
+        if (trig === 'onEndPhase' && (lower.includes('end of') || lower.includes('end phase'))) score += 6;
+        if (trig === 'onCounterstrike' && lower.includes('counterstrike')) score += 7;
+        if (trig === 'onChanceWin' && (lower.includes('chance') || lower.includes('roll'))) score += 5;
+
+        if (effAct === 'dealDamage' && lower.includes('damage')) score += 3;
+        if (effAct === 'heal' && (lower.includes('heal') || lower.includes('health'))) score += 3;
+        if ((effAct === 'draw' || effAct === 'lookAndDraw' || effAct === 'lookAndDrawConditional') && lower.includes('draw')) score += 3;
+        if (effAct === 'addCharge' && lower.includes('charge')) score += 3;
+        if ((effAct === 'summonToken' || effAct === 'irithSummonCompanion') && (lower.includes('summon') || lower.includes('token') || lower.includes('elf companion'))) score += 4;
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestChunk = chunk;
+        }
     }
-    
-    return passiveChunks.join('<br><br>'); // Fallback
+    return bestChunk;
+}
+
+function getActivatedAbilityText(card, ability, abilityIdx) {
+    if (ability && ability.text) return String(ability.text).trim();
+    if (card && typeof buildAbilityLayout === 'function') {
+        const layout = buildAbilityLayout(card);
+        const match = layout.find(item => item.actIdx === abilityIdx);
+        if (match && match.text) return String(match.text).trim();
+    }
+    if (card && typeof card.abilities === 'string' && card.abilities.trim()) {
+        const lines = card.abilities.split(/\r?\n+/).map(c => c.trim()).filter(Boolean);
+        const actLine = lines.find(c => typeof isActivatedAbilityChunk === 'function' && isActivatedAbilityChunk(c));
+        if (actLine) return actLine;
+        return lines[0];
+    }
+    return `${card ? card.name : 'Card'}'s ability`;
 }
 
 async function showPassivePopup(card, text, fromNetwork = false) {
@@ -7264,10 +7482,11 @@ async function executeHook(card, eventType, context) {
                 if (checkKeyword(card, context.triggerPlayer, "doublePassives")) triggerCount = 2;
 
                 for (let i = 0; i < triggerCount; i++) {
-                    // 1. Show the Trigger Popup first!
+                    // 1. Show the Trigger Popup first (skip if a board-targeted showcase with arrow will be shown)
                     const act = ability.effect.action;
                     const specificText = getSpecificAbilityText(card, ability);
-                    if (["draw", "heal", "buffHealth", "dealDamage", "chanceRoll", "summonToken", "addCharge", "lookAndDraw", "lookAndDrawConditional", "searchDeck"].includes(act)) {
+                    const willShowTargetedShowcase = Boolean(targetedUnit && (context.triggerPlayer?.isAI || (onlineSession.active && typeof hasRemoteHumanOpponent === 'function' && hasRemoteHumanOpponent())));
+                    if (!willShowTargetedShowcase && ["draw", "heal", "buffHealth", "dealDamage", "chanceRoll", "summonToken", "addCharge", "lookAndDraw", "lookAndDrawConditional", "searchDeck"].includes(act)) {
                         await showPassivePopup(card, specificText + (i > 0 ? " (2nd Trigger)" : ""));
                     }
 
@@ -7413,7 +7632,9 @@ function evaluateCondition(condition, card, context) {
 async function executeEffect(effect, sourceCard, context, preResolvedTargets = null) {
   const p = context.triggerPlayer;
   if (preResolvedTargets) {
-      const preTgtType = effect.target || (effect.action === "multipleEffects" && effect.effects?.[0]?.target) || effect.successEffect?.target;
+      const preTgtType = effect.target ||
+        (effect.action === "multipleEffects" && Array.isArray(effect.effects) ? effect.effects.find(e => e && isBoardTargetType(e.target))?.target : null) ||
+        effect.successEffect?.target;
       const extTargets = isBoardTargetType(preTgtType) ? preResolvedTargets.filter(t => t && !t.hand) : [];
       narrateAbilityActivation({
         sourceCard,
@@ -7421,13 +7642,31 @@ async function executeEffect(effect, sourceCard, context, preResolvedTargets = n
         abilityText: context.abilityText || '',
         targets: extTargets
       });
+      if (p && sourceCard && !context._showcaseShownWithTarget && (context.isActivatedAbility || extTargets.length > 0)) {
+        const tgtInfo = extTargets.length > 0
+          ? findCardBoardInfo(extTargets[0])
+          : (findCardBoardInfo(sourceCard) || (preResolvedTargets[0] ? findCardBoardInfo(preResolvedTargets[0]) : null));
+        const isFlashSrc = Boolean(context.isFlashCard || sourceCard.type === "Flash");
+        const tag = isFlashSrc
+          ? `${p.name.toUpperCase()} PLAYED FLASH`
+          : (context.isActivatedAbility ? `${p.name.toUpperCase()} ACTIVATED ABILITY` : `${p.name.toUpperCase()} ABILITY TRIGGER`);
+        const baseDesc = context.abilityText || (isFlashSrc ? `Activated ${sourceCard.name} (${sourceCard.subtype || 'Action'})` : `Activated ${sourceCard.name}'s ability`);
+        const fullDesc = (extTargets.length > 0 && tgtInfo)
+          ? `${baseDesc}\n🎯 Targeting ${tgtInfo.playerName}'s ${tgtInfo.cardName}`
+          : baseDesc;
+        context._showcaseShownWithTarget = true;
+        await triggerCardPlayShowcase(p, sourceCard, tag, fullDesc, null, tgtInfo);
+      }
       await applyEffectAction(effect, preResolvedTargets, sourceCard, context);
       return;
   }
 
   let targetType = effect.target;
 
-  if (!targetType && effect.action === "multipleEffects" && effect.effects.length > 0) targetType = effect.effects[0].target;
+  if (!targetType && effect.action === "multipleEffects" && Array.isArray(effect.effects)) {
+    const subWithTgt = effect.effects.find(e => e && e.target);
+    if (subWithTgt) targetType = subWithTgt.target;
+  }
   if (!targetType && effect.successEffect) targetType = effect.successEffect.target;
   
   if (!targetType) {
@@ -7437,8 +7676,10 @@ async function executeEffect(effect, sourceCard, context, preResolvedTargets = n
       abilityText: context.abilityText || '',
       targets: []
     });
-    if (context.isActivatedAbility && p && sourceCard) {
-      await triggerCardPlayShowcase(p, sourceCard, `${p.name.toUpperCase()} ACTIVATED ABILITY`, context.abilityText || `Activated ${sourceCard.name}'s ability`);
+    if (context.isActivatedAbility && p && sourceCard && !context._showcaseShownWithTarget) {
+      const srcInfo = findCardBoardInfo(sourceCard);
+      context._showcaseShownWithTarget = true;
+      await triggerCardPlayShowcase(p, sourceCard, `${p.name.toUpperCase()} ACTIVATED ABILITY`, context.abilityText || `Activated ${sourceCard.name}'s ability`, null, srcInfo);
     }
     await applyEffectAction(effect, [sourceCard], sourceCard, context);
     return;
@@ -7492,11 +7733,20 @@ async function executeEffect(effect, sourceCard, context, preResolvedTargets = n
       abilityText: context.abilityText || '',
       targets: extTargets
     });
-    if (context.isActivatedAbility && p && sourceCard) {
-      const tgtInfo = extTargets.length > 0 ? findCardBoardInfo(extTargets[0]) : null;
-      const baseDesc = context.abilityText || `Activated ${sourceCard.name}'s ability`;
-      const fullDesc = tgtInfo ? `${baseDesc}\n🎯 Targeting ${tgtInfo.playerName}'s ${tgtInfo.cardName}` : baseDesc;
-      await triggerCardPlayShowcase(p, sourceCard, `${p.name.toUpperCase()} ACTIVATED ABILITY`, fullDesc, null, tgtInfo);
+    if (p && sourceCard && !context._showcaseShownWithTarget && (context.isActivatedAbility || extTargets.length > 0)) {
+      const tgtInfo = extTargets.length > 0
+        ? findCardBoardInfo(extTargets[0])
+        : (findCardBoardInfo(sourceCard) || (targets[0] ? findCardBoardInfo(targets[0]) : null));
+      const isFlashSrc = Boolean(context.isFlashCard || sourceCard.type === "Flash");
+      const tag = isFlashSrc
+        ? `${p.name.toUpperCase()} PLAYED FLASH`
+        : (context.isActivatedAbility ? `${p.name.toUpperCase()} ACTIVATED ABILITY` : `${p.name.toUpperCase()} ABILITY TRIGGER`);
+      const baseDesc = context.abilityText || (isFlashSrc ? `Activated ${sourceCard.name} (${sourceCard.subtype || 'Action'})` : `Activated ${sourceCard.name}'s ability`);
+      const fullDesc = (extTargets.length > 0 && tgtInfo)
+        ? `${baseDesc}\n🎯 Targeting ${tgtInfo.playerName}'s ${tgtInfo.cardName}`
+        : baseDesc;
+      context._showcaseShownWithTarget = true;
+      await triggerCardPlayShowcase(p, sourceCard, tag, fullDesc, null, tgtInfo);
     }
     await applyEffectAction(effect, targets, sourceCard, context);
   }
@@ -9858,10 +10108,13 @@ function handleCommonOnlineUIEvents(payload) {
     const localCard = (cardTitle ? (CARDS_BY_NAME[cardTitle] || CARDS_DATA[cardTitle] || CARDS_BY_NAME[cardTitle.toLowerCase()]) : null);
     const card = payload.card ? Object.assign({}, localCard || {}, payload.card) : (localCard || { name: cardTitle || 'Action', type: 'Action' });
 
-    let resolvedTargetSlotId = payload.targetSlotId || null;
-    if (!resolvedTargetSlotId && payload.targetInfo) {
+    let resolvedTargetSlotId = null;
+    if (payload.targetInfo) {
       const slotEl = getSlotElementForCardInfo(payload.targetInfo);
       if (slotEl && slotEl.id) resolvedTargetSlotId = slotEl.id;
+    }
+    if (!resolvedTargetSlotId && payload.targetSlotId) {
+      resolvedTargetSlotId = payload.targetSlotId;
     }
 
     showActionShowcase({
@@ -10038,6 +10291,8 @@ function handleCommonOnlineUIEvents(payload) {
     if (currentClash) {
       Object.assign(currentClash, payload.currentClash);
       currentClash._phaseState = 'resolved';
+      currentClash._readyPlayers = [];
+      currentClash._localCompleteClicked = false;
       if (!Array.isArray(currentClash._logChunks)) currentClash._logChunks = [];
       if (payload.logHTML) currentClash._logChunks.push(payload.logHTML);
       const wasOpen = document.getElementById('clash-modal')?.style.display === 'flex';
@@ -10081,8 +10336,17 @@ function handleCommonOnlineUIEvents(payload) {
           else if (AudioManager.playSlash1) AudioManager.playSlash1();
         }
       }
-      const acts = document.getElementById('clash-actions');
-      if (acts) acts.innerHTML = `<button class="btn btn-primary" onclick="closeClashAndApply()">Complete Strike</button>`;
+      renderClashResolvedActions();
+    }
+    return true;
+  }
+  if (payload.type === 'UI_CLASH_COMPLETE_STATUS') {
+    if (currentClash) {
+      currentClash._readyPlayers = Array.isArray(payload.readyPlayers) ? payload.readyPlayers : [];
+      currentClash._requiredCompleteCount = payload.requiredCount || 2;
+      if (currentClash._phaseState === 'resolved') {
+        renderClashResolvedActions();
+      }
     }
     return true;
   }
@@ -11196,7 +11460,7 @@ async function handleChallengerAction(payload) {
         targetArr[targetSlot] = card;
         ensureTeamSharedZones(pIdx);
         addLogEntry(`${p1.name} deployed <strong>${card.name}</strong> to ${payload.choice === "bz" ? "Battle Zone" : "Bench"}.`);
-        await triggerCardPlayShowcase(p1, card, `${p1.name.toUpperCase()} DEPLOYED ALLY`, `Deployed to ${payload.choice === "bz" ? "Battle Zone" : "Bench"}`);
+        await triggerCardPlayShowcase(p1, card, `${p1.name.toUpperCase()} DEPLOYED ALLY`, `Deployed to ${payload.choice === "bz" ? "Battle Zone" : "Bench"}`, null, findCardBoardInfo(card));
         await executeHook(card, 'onPlay', { triggerPlayer: p1 });
         await dispatchGlobalHook('onAllyEnterPlay', { triggerPlayer: p1, targetAlly: card });
         renderAll();
@@ -11259,7 +11523,7 @@ async function handleChallengerAction(payload) {
         if (!targetUnit.equipment) targetUnit.equipment = [];
         targetUnit.equipment.push(card);
         addLogEntry(`${p1.name} equipped <strong>${card.name}</strong> to ${targetUnit.name}.`);
-        await triggerCardPlayShowcase(p1, card, `${p1.name.toUpperCase()} EQUIPPED ITEM`, `Equipped ${card.name} onto ${targetUnit.name}`);
+        await triggerCardPlayShowcase(p1, card, `${p1.name.toUpperCase()} EQUIPPED ITEM`, `Equipped ${card.name} onto ${targetUnit.name}`, null, findCardBoardInfo(targetUnit));
         renderAll();
         broadcastOnlineState();
       }
@@ -11292,8 +11556,9 @@ async function handleChallengerAction(payload) {
     await resolveClashDamage();
     broadcastOnlineState();
   } else if (action === 'closeClashAndApply') {
-    await closeClashAndApply();
-    broadcastOnlineState();
+    await handleOnlineCompleteStrikeReady(p1.index);
+  } else if (action === 'completeStrikeReady') {
+    await handleOnlineCompleteStrikeReady(p1.index);
   } else if (action === 'rollClashDefender') {
     await rollClashDefender();
     broadcastOnlineState();
@@ -11981,11 +12246,156 @@ function hasRemoteHumanOpponent(forPlayerIndex = null) {
   return false;
 }
 
+let actionShowcaseHidClashModal = false;
+let activeShowcaseTargetSlotId = null;
+
+function clearActionShowcaseTargetArrow() {
+  activeShowcaseTargetSlotId = null;
+  const overlay = document.getElementById('action-showcase-overlay');
+  if (overlay) {
+    overlay.classList.remove('has-board-target', 'align-left', 'align-right', 'align-top', 'align-bottom');
+  }
+  const svg = document.getElementById('action-showcase-arrow-svg');
+  if (svg) svg.style.display = 'none';
+  const ring = document.getElementById('action-showcase-target-ring');
+  if (ring) ring.style.display = 'none';
+  document.querySelectorAll('.opponent-action-target').forEach(el => el.classList.remove('opponent-action-target'));
+}
+
+function positionActionShowcaseTargetArrow(targetSlotId) {
+  const overlay = document.getElementById('action-showcase-overlay');
+  const svg = document.getElementById('action-showcase-arrow-svg');
+  const glowPath = document.getElementById('action-showcase-arrow-glow');
+  const mainPath = document.getElementById('action-showcase-arrow-path');
+  const originDot = document.getElementById('action-showcase-arrow-origin');
+  const ring = document.getElementById('action-showcase-target-ring');
+  if (!overlay || !targetSlotId) {
+    clearActionShowcaseTargetArrow();
+    return;
+  }
+  const targetEl = document.getElementById(targetSlotId);
+  if (!targetEl) {
+    clearActionShowcaseTargetArrow();
+    return;
+  }
+  const tRect = targetEl.getBoundingClientRect();
+  if (!tRect || tRect.width <= 0 || tRect.height <= 0) {
+    clearActionShowcaseTargetArrow();
+    return;
+  }
+
+  activeShowcaseTargetSlotId = targetSlotId;
+  targetEl.classList.add('opponent-action-target');
+
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 720;
+  const tCx = tRect.left + tRect.width / 2;
+  const tCy = tRect.top + tRect.height / 2;
+
+  overlay.classList.add('has-board-target');
+  overlay.classList.remove('align-left', 'align-right', 'align-top', 'align-bottom');
+  const isPortraitNarrow = (vh > vw && vw < 760);
+  if (isPortraitNarrow) {
+    overlay.classList.add(tCy < vh * 0.5 ? 'align-bottom' : 'align-top');
+  } else {
+    overlay.classList.add(tCx < vw * 0.5 ? 'align-right' : 'align-left');
+  }
+
+  if (ring) {
+    const pad = 4;
+    ring.style.left = `${Math.max(2, tRect.left - pad)}px`;
+    ring.style.top = `${Math.max(2, tRect.top - pad)}px`;
+    ring.style.width = `${tRect.width + pad * 2}px`;
+    ring.style.height = `${tRect.height + pad * 2}px`;
+    ring.style.display = 'block';
+  }
+
+  const drawCurve = () => {
+    if (!svg || !glowPath || !mainPath || !originDot) return;
+    if (overlay.style.display !== 'flex' || activeShowcaseTargetSlotId !== targetSlotId) return;
+    const liveTRect = targetEl.getBoundingClientRect();
+    if (!liveTRect || liveTRect.width <= 0 || liveTRect.height <= 0) return;
+
+    const cardSlot = document.getElementById('action-showcase-card-slot');
+    const cardContainer = overlay.querySelector('.action-showcase-card-container');
+    const srcEl = (cardSlot && cardSlot.getBoundingClientRect().width > 0) ? cardSlot : cardContainer;
+    if (!srcEl) return;
+    const sRect = srcEl.getBoundingClientRect();
+
+    const liveTCx = liveTRect.left + liveTRect.width / 2;
+    const liveTCy = liveTRect.top + liveTRect.height / 2;
+    const sCx = sRect.left + sRect.width / 2;
+    const sCy = sRect.top + sRect.height / 2;
+
+    let sx = sCx;
+    let sy = sCy;
+    let ex = liveTCx;
+    let ey = liveTCy;
+
+    const dx = liveTCx - sCx;
+    const dy = liveTCy - sCy;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      sx = dx >= 0 ? (sRect.right + 4) : (sRect.left - 4);
+      sy = sCy;
+      ex = dx >= 0 ? (liveTRect.left - 8) : (liveTRect.right + 8);
+      ey = liveTCy;
+    } else {
+      sx = sCx;
+      sy = dy >= 0 ? (sRect.bottom + 4) : (sRect.top - 4);
+      ex = liveTCx;
+      ey = dy >= 0 ? (liveTRect.top - 8) : (liveTRect.bottom + 8);
+    }
+
+    const dist = Math.hypot(ex - sx, ey - sy);
+    if (dist < 16) {
+      svg.style.display = 'none';
+      return;
+    }
+
+    const mx = (sx + ex) / 2;
+    const my = (sy + ey) / 2;
+    const bend = Math.min(95, Math.max(28, dist * 0.22));
+    const nx = -(ey - sy) / dist;
+    const ny = (ex - sx) / dist;
+    const curveSign = (ny < 0) ? 1 : -1;
+    const cx = mx + nx * bend * curveSign;
+    const cy = my + ny * bend * curveSign;
+
+    const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    glowPath.setAttribute('d', d);
+    mainPath.setAttribute('d', d);
+    originDot.setAttribute('cx', sx.toFixed(1));
+    originDot.setAttribute('cy', sy.toFixed(1));
+    svg.style.display = 'block';
+  };
+
+  requestAnimationFrame(() => {
+    drawCurve();
+    setTimeout(drawCurve, 120);
+  });
+}
+
+window.addEventListener('resize', () => {
+  if (activeShowcaseTargetSlotId) {
+    const overlay = document.getElementById('action-showcase-overlay');
+    if (overlay && overlay.style.display === 'flex') {
+      positionActionShowcaseTargetArrow(activeShowcaseTargetSlotId);
+    }
+  }
+});
+
 function showActionShowcase({ card, actionTag, title, description, targetSlotId, duration = 0, playerIndex = null }) {
   return new Promise((resolve) => {
     actionShowcaseResolve = resolve;
     const overlay = document.getElementById('action-showcase-overlay');
     if (!overlay) { resolve(); return; }
+
+    // If a Clash Arena modal is currently covering the board, temporarily hide it so BOTH players see the board & target arrow
+    const clashModal = document.getElementById('clash-modal');
+    if (clashModal && clashModal.style.display === 'flex') {
+      actionShowcaseHidClashModal = true;
+      clashModal.style.display = 'none';
+    }
 
     const myIdx = getLocalPlayerIndex();
     const isActor = (playerIndex !== null && playerIndex !== undefined)
@@ -12040,14 +12450,12 @@ function showActionShowcase({ card, actionTag, title, description, targetSlotId,
       slotEl.innerHTML = '';
     }
 
-    // Highlight target slot if specified
-    document.querySelectorAll('.opponent-action-target').forEach(el => el.classList.remove('opponent-action-target'));
+    clearActionShowcaseTargetArrow();
+    overlay.style.display = 'flex';
     if (targetSlotId) {
-      const targetEl = document.getElementById(targetSlotId);
-      if (targetEl) targetEl.classList.add('opponent-action-target');
+      positionActionShowcaseTargetArrow(targetSlotId);
     }
 
-    overlay.style.display = 'flex';
     if (typeof AudioManager !== 'undefined' && AudioManager.playCardPlay) {
       AudioManager.playCardPlay();
     }
@@ -12085,7 +12493,15 @@ function dismissActionShowcase(fromNetwork = false) {
   }
   const overlay = document.getElementById('action-showcase-overlay');
   if (overlay) overlay.style.display = 'none';
-  document.querySelectorAll('.opponent-action-target').forEach(el => el.classList.remove('opponent-action-target'));
+  clearActionShowcaseTargetArrow();
+  if (actionShowcaseHidClashModal) {
+    actionShowcaseHidClashModal = false;
+    const clashModal = document.getElementById('clash-modal');
+    if (clashModal && typeof currentClash !== 'undefined' && currentClash && !currentClash._closing) {
+      clashModal.style.display = 'flex';
+      if (typeof renderClashScreen === 'function') renderClashScreen();
+    }
+  }
   if (onlineSession.active && !fromNetwork) {
     sendOnlineBroadcast({
       type: 'UI_ACTION_SHOWCASE_ACK'
@@ -13288,15 +13704,28 @@ function getBoardKeywordBadgesHTML(card, player, zone) {
     badges.push(`<span class="keyword-highlight board-kw-badge" data-keyword="${cleanName}" data-desc="${cleanDesc}" data-icon="${icon}" tabindex="0">${icon}</span>`);
   };
 
+  const addStatus = (defKey, statusClass, shortLabel = "") => {
+    const def = KEYWORD_DEFINITIONS[defKey] || findKeywordDef(defKey);
+    if (!def || seen.has("status_" + def.name)) return;
+    seen.add("status_" + def.name);
+    const cleanDesc = escapeHtmlAttr(def.shortDesc || def.fullText);
+    const cleanName = escapeHtmlAttr(def.name);
+    const icon = def.icon || "✨";
+    const labelHTML = shortLabel ? `<span>${shortLabel}</span>` : "";
+    badges.push(`<span class="keyword-highlight board-kw-badge status-badge ${statusClass}" data-keyword="${cleanName}" data-desc="${cleanDesc}" data-icon="${icon}" tabindex="0">${icon}${labelHTML}</span>`);
+  };
+
+  if (card.isFrozen) addStatus("Frozen", "status-frozen", "FROZEN");
+  if (card.isPoisoned) addStatus("Poison", "status-poison", "POISON");
+  if (card.isBlinded) addStatus("Blind", "status-blind", "BLIND");
+  if (zone === 'hero' && player && player.isCursed) addStatus("Curse", "status-curse", "CURSED");
+
   BOARD_KEYWORD_CHECKS.forEach(item => {
     if (checkKeyword(card, player, item.check)) {
       if (item.defKey === "Advantage" && seen.has("Double Advantage")) return;
       addKw(item.defKey);
     }
   });
-  if (card.isPoisoned) addKw("Poison");
-  if (card.isBlinded) addKw("Blind");
-  if (zone === 'hero' && player && player.isCursed) addKw("Curse");
 
   if (badges.length === 0) return "";
   return `<div class="board-kw-strip">${badges.join('')}</div>`;
@@ -13305,6 +13734,7 @@ function getBoardKeywordBadgesHTML(card, player, zone) {
 function createCardHTML(card, pIdx, zone, slot) {
   let isEx = card.isExhausted; if (zone === 'skill' || zone === 'hero') { isEx = gameState.players[pIdx].hero.isExhausted; }
   const ex = isEx ? "exhausted" : ""; 
+  const frozenClass = card.isFrozen ? "card-frozen" : ""; 
   const sel = (gameState.selectedAttacker && (gameState.selectedAttacker.playerIndex === pIdx || (isTeamsMode() && (zone === 'bz' || zone === 'bench') && isSameTeam(gameState.selectedAttacker.playerIndex, pIdx))) && gameState.selectedAttacker.slot === slot && (gameState.selectedAttacker.type === zone || (gameState.selectedAttacker.type === 'ally' && zone === 'bz') || (gameState.selectedAttacker.type === 'bench_ally' && zone === 'bench') || (gameState.selectedAttacker.type==='skill' && zone==='hero' && gameState.selectedAttacker.playerIndex === pIdx))) ? "selected-attacker" : "";
   
   let hpBar = "";
@@ -13352,7 +13782,7 @@ function createCardHTML(card, pIdx, zone, slot) {
       let atk = card.attack ? (getEffectiveAttackDie(card, p) || card.attack) : '-';
       let pow = getStat(card, 'power', p);
       let stats = `<div class="card-stats-row"><span>❤️${card.currentHealth}</span><span>⚔️${atk}</span></div><div class="card-stats-row"><span>💥${pow}</span><span>⚡${getStat(card, 'dexterity', p)}</span></div>`;
-      return `<div class="card-mini classic-mini hero-mini ${ex} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}"><div class="card-header"><div class="card-name">${card.name}</div></div><div class="card-stats" style="margin-bottom:3px;">${stats}</div>${hpBar}</div>`;
+      return `<div class="card-mini classic-mini hero-mini ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}"><div class="card-header"><div class="card-name">${card.name}</div></div><div class="card-stats" style="margin-bottom:3px;">${stats}</div>${hpBar}</div>`;
     }
     const artUrl = hasBoardCardArt(card) ? getBoardCardArtUrl(card) : getCardArtUrl(card);
     const safeName = (card.name || "").replace(/'/g, "\\'");
@@ -13365,7 +13795,7 @@ function createCardHTML(card, pIdx, zone, slot) {
     const atkBadgeHTML = atkVal !== "" ? `<div class="mini-atk-icon mini-atk-badge mini-hero-atk ${atkClass}"><span>${atkVal}</span></div>` : '';
 
     return `
-      <div class="card-mini hero-mini ${ex} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}">
+      <div class="card-mini hero-mini ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}">
         <img class="card-mini-img ${getCardImgFadeClass(artUrl)}" src="${artUrl}" alt="${card.name}" decoding="async" fetchpriority="high" onload="markCardImgLoaded(this)" onerror="${hasBoardCardArt(card) ? `handleBoardCardArtError('${safeName}', this)` : `handleCardArtError('${safeName}', this)`}">
         <div class="mini-stat-overlay">
           ${kwBadgesHTML}
@@ -13471,7 +13901,7 @@ function createCardHTML(card, pIdx, zone, slot) {
     const zoneClass = isSkill ? 'skill-mini' : (isAlly ? 'ally-mini' : (isSynergy ? 'synergy-mini' : ''));
 
     return `
-      <div class="card-mini ${zoneClass} ${allyEquipClass} ${ex} ${sel} ${deployAnimClass} ${activatableClass} ${chargedCardClass}"${allyEquipStyle} data-instance-id="${card.instanceId || ''}">
+      <div class="card-mini ${zoneClass} ${allyEquipClass} ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass} ${chargedCardClass}"${allyEquipStyle} data-instance-id="${card.instanceId || ''}">
         ${allyEquipBarsHTML}
         <img class="card-mini-img ${isFullCard ? 'board-crop-img' : ''} ${getCardImgFadeClass(artUrl)}" src="${artUrl}" alt="${card.name}" decoding="async" onload="markCardImgLoaded(this); if(this.naturalHeight > this.naturalWidth * 1.2) this.classList.add('board-crop-img');" onerror="handleBoardCardArtError('${safeName}', this)">
         ${ownerBadgeHTML}
@@ -13621,6 +14051,12 @@ function canActivateAbility(card, ab, p, zone, phase, omitActions = false) {
 }
 
 const KEYWORD_DEFINITIONS = {
+  "Frozen": {
+    name: "Frozen",
+    icon: "❄️",
+    shortDesc: "Exhausted and will not ready at the start of your next turn.",
+    fullText: "Frozen: This character is exhausted and will not ready at the start of its controller's next turn."
+  },
   "Freeze": {
     name: "Freeze",
     icon: "❄️",
@@ -14813,7 +15249,7 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
       await executeEffect(clonedEffect, card, {
         triggerPlayer: p,
         isActivatedAbility: true,
-        abilityText: `Spent ${costMana * spent} Mana: ${ability.text || (typeof card.abilities === 'string' ? card.abilities : card.name)}`
+        abilityText: `Spent ${costMana * spent} Mana: ${getActivatedAbilityText(card, ability, abilityIdx)}`
       });
       renderAll();
       if (onlineSession.active) broadcastOnlineState();
@@ -14839,7 +15275,7 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
       let contextData = {
         triggerPlayer: p,
         isActivatedAbility: true,
-        abilityText: ability.text || (typeof card.abilities === 'string' ? card.abilities : `${card.name}'s ability`)
+        abilityText: getActivatedAbilityText(card, ability, abilityIdx)
       };
       if (discardReq) {
           let discardedLevel = 0;
@@ -15482,9 +15918,7 @@ async function playFlashCard(player, cardIndex, networkData = null) {
   if (isItem) player.gold -= reqGold; else player.manaPool -= reqMana;
   player.hand.splice(cardIndex, 1); player.discard.push(card);
   
-  await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} PLAYED FLASH`, `Activated ${card.name} (${card.subtype || 'Action'})`);
-  
-  const context = { triggerPlayer: player };
+  const context = { triggerPlayer: player, isFlashCard: true };
   if (networkData) {
     if (networkData.chosenChoiceIdx !== undefined) context.chosenChoiceIdx = networkData.chosenChoiceIdx;
     if (networkData.targetInfo) {
@@ -15492,7 +15926,35 @@ async function playFlashCard(player, cardIndex, networkData = null) {
       context.targetUnit = resolveUnitFromTargetInfo(networkData.targetInfo);
     }
   }
+
+  const flashHasBoardTargetAbility = Boolean(
+    card.mechanics?.passiveAbilities?.some(ab =>
+      ab.trigger === "onPlay" && ab.effect && (
+        isBoardTargetType(ab.effect.target) ||
+        (ab.effect.successEffect && isBoardTargetType(ab.effect.successEffect.target)) ||
+        (ab.effect.action === "chooseOne" && Array.isArray(ab.effect.choices) && ab.effect.choices.some(ch => ch && isBoardTargetType(ch.target)))
+      )
+    )
+  );
+
+  if (context.targetInfo) {
+    const resolvedTgtInfo = (context.targetUnit ? findCardBoardInfo(context.targetUnit) : null) || context.targetInfo;
+    const tgtLabel = (resolvedTgtInfo && resolvedTgtInfo.cardName)
+      ? `\n🎯 Targeting ${resolvedTgtInfo.playerName || ''}'s ${resolvedTgtInfo.cardName}`
+      : '';
+    context._showcaseShownWithTarget = true;
+    await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} PLAYED FLASH`, `Activated ${card.name} (${card.subtype || 'Action'})${tgtLabel}`, null, resolvedTgtInfo);
+  } else if (!flashHasBoardTargetAbility) {
+    const selfHeroInfo = findCardBoardInfo(player.hero);
+    context._showcaseShownWithTarget = true;
+    await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} PLAYED FLASH`, `Activated ${card.name} (${card.subtype || 'Action'})`, null, selfHeroInfo);
+  }
+
   await executeHook(card, 'onPlay', context);
+  if (!context._showcaseShownWithTarget) {
+    const selfHeroInfo = findCardBoardInfo(player.hero);
+    await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} PLAYED FLASH`, `Activated ${card.name} (${card.subtype || 'Action'})`, null, selfHeroInfo);
+  }
   renderAll();
   if (typeof onTutorialAction === 'function') onTutorialAction('FLASH_PLAYED', { card });
   if (onlineSession.active) {
@@ -15617,7 +16079,7 @@ function promptDeployAlly(player, cardIndex) {
       targetArr[targetSlot] = card;
       ensureTeamSharedZones(player.index);
       addLogEntry(player.name + " deployed " + card.name + ".");
-      await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} DEPLOYED ALLY`, `Deployed to ${choice === "bz" ? "Battle Zone" : "Bench"}`);
+      await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} DEPLOYED ALLY`, `Deployed to ${choice === "bz" ? "Battle Zone" : "Bench"}`, null, findCardBoardInfo(card));
       if (typeof onTutorialAction === 'function') onTutorialAction('DEPLOY_DONE', { card, choice });
       await executeHook(card, 'onPlay', { triggerPlayer: player });
       await dispatchGlobalHook('onAllyEnterPlay', { triggerPlayer: player, targetAlly: card });
@@ -15682,7 +16144,7 @@ async function learnSkill(player, cardIndex) {
   if (isTeamsMode()) player.skillLearnedThisTurn = true;
   else gameState.skillLearnedThisTurn = true;
   addLogEntry(player.name + " learned Skill: <strong>" + card.name + "</strong>!"); 
-  await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} LEARNED SKILL`, `Learned Level ${targetLevel} Skill: ${card.name}`);
+  await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} LEARNED SKILL`, `Learned Level ${targetLevel} Skill: ${card.name}`, null, findCardBoardInfo(card));
   renderAll();
   if (typeof onTutorialAction === 'function') onTutorialAction('SKILL_LEARNED', { card });
   if (onlineSession.active) broadcastOnlineState();
@@ -15814,9 +16276,10 @@ function promptEquip(player, cardIndex) {
       card.charge = 0; card.chargeAddedThisTurn = 0; card.ownerIndex = player.index;
       if (t.isHero) t.targetPlayer.hero.equipment.push(card); 
       else { const ally = player.battleZone[t.slot]; if (!ally.equipment) ally.equipment = []; ally.equipment.push(card); }
-      const equippedName = t.isHero ? t.targetPlayer.hero.name : player.battleZone[t.slot].name;
+      const equippedUnit = t.isHero ? t.targetPlayer.hero : player.battleZone[t.slot];
+      const equippedName = equippedUnit.name;
       addLogEntry(`${player.name} equipped <strong>${card.name}</strong> to <strong>${equippedName}</strong>.`);
-      await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} EQUIPPED ITEM`, `Equipped ${card.name} onto ${equippedName}`);
+      await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} EQUIPPED ITEM`, `Equipped ${card.name} onto ${equippedName}`, null, findCardBoardInfo(equippedUnit));
       renderAll();
       if (typeof onTutorialAction === 'function') onTutorialAction('EQUIP_DONE', { card, target: t });
       if (onlineSession.active) broadcastOnlineState();
@@ -15863,7 +16326,7 @@ async function playSynergy(player, cardIndex) {
   card.ownerIndex = player.index;
   player.synergies[openSlot] = card;
   addLogEntry(player.name + " played Synergy: " + card.name + ".");
-  await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} PLAYED SYNERGY`, `Activated Synergy: ${card.name}`);
+  await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} PLAYED SYNERGY`, `Activated Synergy: ${card.name}`, null, findCardBoardInfo(card));
   await executeHook(card, 'onPlay', { triggerPlayer: player }); 
   renderAll();
   if (typeof onTutorialAction === 'function') onTutorialAction('SYNERGY_PLAYED', { card });
@@ -17057,8 +17520,7 @@ function renderClashScreen() {
       }
     }
   } else if (currentClash._phaseState === 'resolved') {
-    const acts = document.getElementById('clash-actions');
-    if (acts) acts.innerHTML = `<button class="btn btn-primary" onclick="closeClashAndApply()">Complete Strike</button>`;
+    renderClashResolvedActions();
   }
   if (typeof onTutorialAction === 'function') onTutorialAction('CLASH_OPENED', { currentClash });
 }
@@ -18120,7 +18582,11 @@ async function resolveClashDamage() {
       }
   }
 
-  document.getElementById('clash-actions').innerHTML = `<button class="btn btn-primary" onclick="this.disabled=true; closeClashAndApply()">Complete Strike</button>`;
+  currentClash._phaseState = 'resolved';
+  currentClash._completeReadySet = new Set();
+  currentClash._readyPlayers = [];
+  currentClash._localCompleteClicked = false;
+  renderClashResolvedActions();
   if (onlineSession.active) {
     sendOnlineBroadcast({
       type: 'UI_CLASH_RESOLVED',
@@ -18138,25 +18604,77 @@ async function resolveClashDamage() {
     });
   }
   if (currentClash.attackerPlayer?.isAI && currentClash.defenderPlayer?.isAI) {
-    setTimeout(() => { if (currentClash) closeClashAndApply(); }, 1200);
+    setTimeout(() => { if (currentClash) closeClashAndApply(true); }, 1200);
   }
   if (typeof dockTutorialHUDTopAfterClashRoll === 'function') dockTutorialHUDTopAfterClashRoll();
 }
 
-async function closeClashAndApply() {
-  if (!currentClash || currentClash._closing) return;
-  currentClash._closing = true;
-  if (onlineSession.active && onlineSession.role !== 'HOST') {
-    sendOnlineBroadcast({
-      type: 'CLIENT_ACTION',
-      action: 'closeClashAndApply',
-      playerIndex: getLocalPlayerIndex()
-    });
-    const modal = document.getElementById('clash-modal');
-    if (modal) modal.style.display = 'none';
-    currentClash = null;
+function renderClashResolvedActions() {
+  const acts = document.getElementById('clash-actions');
+  if (!acts || !currentClash) return;
+  if (onlineSession.active) {
+    const myIdx = Number(getLocalPlayerIndex());
+    const readyList = Array.isArray(currentClash._readyPlayers) ? currentClash._readyPlayers.map(Number) : [];
+    const localReady = Boolean(currentClash._localCompleteClicked || readyList.includes(myIdx));
+    const oppReady = readyList.some(idx => idx !== myIdx);
+    if (localReady) {
+      acts.innerHTML = `<div style="text-align:center; padding:12px; color:#94a3b8; font-size:1.05rem; font-weight:bold;">⏳ Waiting on opponent to complete strike...</div>`;
+      return;
+    }
+    const hintHTML = oppReady
+      ? `<div style="text-align:center; font-size:0.85rem; color:#38bdf8; margin-bottom:8px; font-weight:bold;">✓ Opponent is ready — click Complete Strike when you're done reviewing</div>`
+      : '';
+    acts.innerHTML = `${hintHTML}<button class="btn btn-primary" onclick="this.disabled=true; closeClashAndApply()">Complete Strike</button>`;
     return;
   }
+  acts.innerHTML = `<button class="btn btn-primary" onclick="this.disabled=true; closeClashAndApply()">Complete Strike</button>`;
+}
+
+async function handleOnlineCompleteStrikeReady(playerIndex) {
+  if (!currentClash || currentClash._closing) return;
+  if (!onlineSession.active || onlineSession.role !== 'HOST') return;
+  if (!currentClash._completeReadySet) currentClash._completeReadySet = new Set();
+  currentClash._completeReadySet.add(Number(playerIndex));
+  const readyPlayers = Array.from(currentClash._completeReadySet);
+  currentClash._readyPlayers = readyPlayers;
+
+  const requiredHumans = (gameState.players || [])
+    .filter(p => p && !p.isAI && !p.isEliminated)
+    .map(p => Number(p.index));
+
+  const allReady = requiredHumans.length <= 1 || requiredHumans.every(idx => currentClash._completeReadySet.has(idx));
+  if (!allReady) {
+    sendOnlineBroadcast({
+      type: 'UI_CLASH_COMPLETE_STATUS',
+      readyPlayers,
+      requiredCount: requiredHumans.length
+    });
+    if (currentClash._phaseState === 'resolved') {
+      renderClashResolvedActions();
+    }
+    return;
+  }
+  await closeClashAndApply(true);
+}
+
+async function closeClashAndApply(forceClose = false) {
+  if (!currentClash || currentClash._closing) return;
+  if (onlineSession.active && !forceClose) {
+    if (currentClash._localCompleteClicked) return;
+    currentClash._localCompleteClicked = true;
+    renderClashResolvedActions();
+    if (onlineSession.role !== 'HOST') {
+      sendOnlineBroadcast({
+        type: 'CLIENT_ACTION',
+        action: 'completeStrikeReady',
+        playerIndex: getLocalPlayerIndex()
+      });
+      return;
+    }
+    await handleOnlineCompleteStrikeReady(getLocalPlayerIndex());
+    return;
+  }
+  currentClash._closing = true;
   document.getElementById('clash-modal').style.display = 'none';
   const clash = currentClash;
   const attackerPlayer = gameState.players[clash.aInfo.playerIndex];
@@ -19216,7 +19734,7 @@ async function aiTryActivateAbilities(activeP, phaseName, diff, options = {}) {
           await executeEffect(clonedEffect, card, {
             triggerPlayer: activeP,
             isActivatedAbility: true,
-            abilityText: `Spent ${spend * costPerPt} Mana: ${ability.text || (typeof card.abilities === 'string' ? card.abilities : card.name)}`
+            abilityText: `Spent ${spend * costPerPt} Mana: ${getActivatedAbilityText(card, ability, abilityIdx)}`
           });
           renderAll();
         }
@@ -19325,7 +19843,7 @@ async function aiTryActivateAbilities(activeP, phaseName, diff, options = {}) {
       let contextData = {
         triggerPlayer: activeP,
         isActivatedAbility: true,
-        abilityText: ability.text || (typeof card.abilities === 'string' ? card.abilities : `${card.name}'s ability`)
+        abilityText: getActivatedAbilityText(card, ability, abilityIdx)
       };
       if (discardReq) {
         const validDiscards = activeP.hand.filter(c => !discardReq.type || c.type === discardReq.type);
