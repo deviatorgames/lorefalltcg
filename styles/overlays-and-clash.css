@@ -756,6 +756,32 @@
   .stat-gain-mana { box-shadow: 0 0 18px rgba(56, 189, 248, 0.95) !important; color: #7dd3fc !important; }
   .stat-gain-gold { box-shadow: 0 0 18px rgba(250, 204, 21, 0.95) !important; color: #fde047 !important; }
   .stat-gain-charge { box-shadow: 0 0 18px rgba(56, 189, 248, 0.95) !important; }
+  .board-breakthrough-dmg {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    transform: translate(-50%, -50%);
+    z-index: 60;
+    pointer-events: none;
+    white-space: nowrap;
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: clamp(0.95rem, 2vw, 1.3rem);
+    font-weight: 900;
+    color: #ff4d6d;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid #f43f5e;
+    border-radius: 999px;
+    padding: 3px 11px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.98);
+    box-shadow: 0 4px 18px rgba(244, 63, 94, 0.75);
+    animation: breakthroughPopFloat 1.15s cubic-bezier(0.18, 0.89, 0.32, 1.15) forwards;
+  }
+  @keyframes breakthroughPopFloat {
+    0% { opacity: 0; transform: translate(-50%, -25%) scale(0.6); }
+    18% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+    72% { opacity: 1; transform: translate(-50%, -68%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -95%) scale(0.95); }
+  }
 
   @keyframes statFloatUp {
     0%   { opacity: 0; transform: translate(-50%, 4px) scale(0.8); }
