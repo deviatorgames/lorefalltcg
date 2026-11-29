@@ -10188,11 +10188,23 @@ function handleCommonOnlineUIEvents(payload) {
     return true;
   }
   if (payload.type === 'UI_PROMPT_DEFENDER') {
+    if (Number(payload.targetPlayerIndex) !== Number(getLocalPlayerIndex())) return true;
     const opp = (gameState && gameState.players) ? gameState.players[payload.targetPlayerIndex] : null;
     if (opp) {
       let targetUnit = (payload.tType === 'hero') ? opp.hero : (payload.tType === 'bz' ? opp.battleZone[payload.tSlot] : opp.bench[payload.tSlot]);
       if (targetUnit) {
         promptDefenderDeclarationAsync(resolveLiveAttackerInfo(payload.aInfo), opp, payload.tType, payload.tSlot, targetUnit);
+      }
+    }
+    return true;
+  }
+  if (payload.type === 'UI_OPEN_ATTACKER_WAITING') {
+    if (Number(payload.aInfo?.playerIndex) !== Number(getLocalPlayerIndex())) return true;
+    const opp = (gameState && gameState.players) ? gameState.players[payload.targetPlayerIndex] : null;
+    if (opp) {
+      let targetUnit = (payload.tType === 'hero') ? opp.hero : (payload.tType === 'bz' ? opp.battleZone[payload.tSlot] : opp.bench[payload.tSlot]);
+      if (targetUnit) {
+        openClashAttackerWaiting(resolveLiveAttackerInfo(payload.aInfo), opp, payload.tType, payload.tSlot, targetUnit);
       }
     }
     return true;
@@ -11534,6 +11546,31 @@ async function handleChallengerAction(payload) {
     let targetUnit = (payload.tType === 'hero') ? opp.hero : (payload.tType === 'bz' ? opp.battleZone[payload.tSlot] : opp.bench[payload.tSlot]);
     if (targetUnit) {
       const liveAInfo = resolveLiveAttackerInfo(payload.aInfo);
+      const atkPlayer = gameState.players[liveAInfo.playerIndex] || p1;
+      const tgtInfo = {
+        playerIndex: oppIdx,
+        targetType: payload.tType,
+        targetSlot: payload.tSlot,
+        playerName: opp.name,
+        cardName: targetUnit.name
+      };
+      if (!opp.isAI) {
+        await triggerCardPlayShowcase(
+          atkPlayer,
+          liveAInfo.card,
+          `${atkPlayer.name.toUpperCase()} DECLARED STRIKE`,
+          `Targeting ${opp.name}'s ${targetUnit.name}`,
+          null,
+          tgtInfo
+        );
+        sendOnlineBroadcast({
+          type: 'UI_OPEN_ATTACKER_WAITING',
+          aInfo: liveAInfo,
+          targetPlayerIndex: oppIdx,
+          tType: payload.tType,
+          tSlot: payload.tSlot
+        });
+      }
       if (!opp.isAI && oppIdx !== 0) {
         sendOnlineBroadcast({
           type: 'UI_PROMPT_DEFENDER',
@@ -13457,12 +13494,14 @@ function renderPlayer(pIdx, explicitPrx = null) {
   }
   const prev = lastRenderedPlayerStats[pIdx];
   const curCards = {};
-  const trackUnit = (u, slotEl) => {
-    if (!u || !u.instanceId) return;
+  const trackUnit = (u, slotEl, fallbackKey = '') => {
+    if (!u) return;
+    const uKey = u.instanceId || fallbackKey;
+    if (!uKey) return;
     const hp = u.currentHealth ?? u.health ?? 0;
     const chg = u.charge ?? 0;
-    curCards[u.instanceId] = { hp, chg };
-    const prevU = prev?.cards?.[u.instanceId];
+    curCards[uKey] = { hp, chg };
+    const prevU = prev?.cards?.[uKey];
     if (prevU && slotEl) {
       if (hp > prevU.hp) {
         triggerStatGainFlash(slotEl.querySelector('.mini-hp') || slotEl, `+${hp - prevU.hp} HP`, 'stat-gain-hp');
@@ -13515,12 +13554,12 @@ function renderPlayer(pIdx, explicitPrx = null) {
     if (prx === 'p1' || prx === 'p2') {
       const bzEl = document.getElementById(prx + "-bz-" + s);
       const benchEl = document.getElementById(prx + "-bench-" + s);
-      trackUnit(p.battleZone[s], bzEl);
-      trackUnit(p.bench[s], benchEl);
+      trackUnit(p.battleZone[s], bzEl, `${prx}:bz:${s}:${p.battleZone[s]?.name || ''}`);
+      trackUnit(p.bench[s], benchEl, `${prx}:bench:${s}:${p.bench[s]?.name || ''}`);
       trackEquip(p.battleZone[s]?.equipment, bzEl, `${prx}:bz:${s}`, '.ally-equip-bar');
       trackEquip(p.bench[s]?.equipment, benchEl, `${prx}:bench:${s}`, '.ally-equip-bar');
     }
-    trackUnit(p.skills[s], document.getElementById(prx + "-skill-" + s));
+    trackUnit(p.skills[s], document.getElementById(prx + "-skill-" + s), `${prx}:skill:${s}:${p.skills[s]?.name || ''}`);
   }
 
   lastRenderedPlayerStats[pIdx] = {
@@ -14925,11 +14964,26 @@ function handleCardInteraction(pIdx, zone, slot) {
             tType: zone,
             tSlot: slot
           });
-          openClashAttackerWaiting(aInfo, p, zone, slot, card);
           return;
         }
 
         if (onlineSession.active && onlineSession.role === 'HOST' && !p.isAI) {
+          const atkPlayer = gameState.players[aInfo.playerIndex];
+          const tgtInfo = {
+            playerIndex: pIdx,
+            targetType: zone,
+            targetSlot: slot,
+            playerName: p.name,
+            cardName: card.name
+          };
+          await triggerCardPlayShowcase(
+            atkPlayer,
+            aInfo.card,
+            `${atkPlayer.name.toUpperCase()} DECLARED STRIKE`,
+            `Targeting ${p.name}'s ${card.name}`,
+            null,
+            tgtInfo
+          );
           openClashAttackerWaiting(aInfo, p, zone, slot, card);
           sendOnlineBroadcast({
             type: 'UI_PROMPT_DEFENDER',
@@ -16342,6 +16396,9 @@ function modifyCharge(playerIndex, zone, slotIndex, delta, spenderIndex = null) 
   if (PHASES[gameState.currentPhaseIndex] !== "COMMAND") return;
 
   if (onlineSession.active && onlineSession.role !== 'HOST' && spenderIndex === null) {
+    if (delta > 0 && spender.manaPool >= 1 && typeof AudioManager !== 'undefined' && AudioManager.playManaPowerUp) {
+      AudioManager.playManaPowerUp();
+    }
     sendOnlineBroadcast({
       type: 'CLIENT_ACTION',
       playerIndex: spenderIdx,
@@ -16408,6 +16465,12 @@ function modifyCharge(playerIndex, zone, slotIndex, delta, spenderIndex = null) 
   if (delta > 0) {
     if (spender.manaPool < 1) { showToast("No Mana left!"); return; }
     spender.manaPool -= 1; unit.charge = (unit.charge || 0) + 1; unit.chargeAddedThisTurn = (unit.chargeAddedThisTurn || 0) + 1;
+    if (typeof AudioManager !== 'undefined' && AudioManager.playManaPowerUp) {
+      AudioManager.playManaPowerUp();
+    }
+    if (onlineSession.active) {
+      sendOnlineBroadcast({ type: 'UI_SOUND', sound: 'mana' });
+    }
   } else if (delta < 0) {
     if ((unit.chargeAddedThisTurn || 0) <= 0) { showToast("Can only remove Charge added this Phase!"); return; }
     unit.charge -= 1; unit.chargeAddedThisTurn -= 1; spender.manaPool += 1;
