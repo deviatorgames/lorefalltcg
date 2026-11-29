@@ -1149,24 +1149,7 @@ function handleCommonOnlineUIEvents(payload) {
     return true;
   }
   if (payload.type === 'UI_ABILITY_NARRATION') {
-    const myIdx = Number(getLocalPlayerIndex());
-    if (onlineSession.role === 'HOST' && Number(payload.actorIndex) === myIdx) {
-      return true;
-    }
-    activeAbilityHighlights = {
-      sourceInfo: payload.sourceInfo || null,
-      targetInfos: Array.isArray(payload.targetInfos) ? payload.targetInfos : [],
-      sourceName: payload.sourceName || 'Card',
-      expiresAt: Date.now() + 3600
-    };
-    applyAbilityBoardHighlights();
-    showAbilityNarrationBanner({
-      actorName: payload.actorName,
-      sourceName: payload.sourceName,
-      abilityText: payload.abilityText,
-      targetInfos: Array.isArray(payload.targetInfos) ? payload.targetInfos : [],
-      sourceInfo: payload.sourceInfo || null
-    });
+    if (typeof showAbilityNarrationBanner === 'function') showAbilityNarrationBanner();
     return true;
   }
   if (payload.type === 'UI_ACTION_SHOWCASE_ACK') {

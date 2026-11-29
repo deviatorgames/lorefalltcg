@@ -1628,37 +1628,13 @@ async function rollClashDefender() {
   }
 
   const isRanged = (counterActor.attackType === "Ranged");
+  const counterVolleyMod = counterActor.mechanics?.staticModifiers?.find(m => m.effect?.action === "volleyOfArrows");
+  const hasCounterVolley = Boolean(counterVolleyMod || counterActor.mechanics?.volleyOfArrowsMaxHits);
+  const maxCounterArrows = (counterVolleyMod && counterVolleyMod.effect?.maxHits) || counterActor.mechanics?.volleyOfArrowsMaxHits || 5;
 
   if (isRanged) {
-      let accRollObj = rollD20AdvDetailed(isAdv, isDisadv, isDoubleAdv, aptitudeVal);
-      let accRoll = accRollObj.finalRoll;
-      let totalAcc = accRoll + dex + accMod;
-      let forceWin = charWithStats.temp_autoChanceWin || counterActor.temp_autoChanceWin;
-      if (charWithStats.temp_autoChanceWin) delete charWithStats.temp_autoChanceWin;
-      if (counterActor.temp_autoChanceWin) delete counterActor.temp_autoChanceWin;
-      
-      await performAnimatedRoll("Counter Accuracy", `<strong>${charName}</strong> is rolling Accuracy!${advText}`, accRoll, dex + accMod, 11, forceWin, accRollObj, currentClash.defenderPlayer.index);
-      if (forceWin) totalAcc = 99;
-
-      let counterHit = (accRoll === 20 || totalAcc >= 11);
-      if (counterHit) {
-          await dispatchGlobalHook('onChanceWin', { triggerPlayer: currentClash.defenderPlayer, rollerUnit: charWithStats });
-      }
-
-      if (counterHit && !isCrit && hasCritChance) {
-          let confirmRollObj = rollD20AdvDetailed(isAdv, isDisadv, isDoubleAdv, aptitudeVal);
-          let confirmRoll = confirmRollObj.finalRoll;
-          let confirmTotal = confirmRoll + dex;
-          if (forceWin) confirmTotal = 99;
-          await performAnimatedRoll("Counter Crit Confirm", `<strong>${charName}</strong> is confirming the Critical Hit!${advText}`, confirmRoll, dex, 11, forceWin, confirmRollObj, currentClash.defenderPlayer.index);
-          if (confirmTotal >= 11) {
-              isCrit = true;
-              await dispatchGlobalHook('onChanceWin', { triggerPlayer: currentClash.defenderPlayer, rollerUnit: charWithStats });
-          }
-          logMsg += `<span style="color:#f59e0b; font-size:0.8rem;">Counter Ranged Crit Confirm: ${confirmRoll} + Dex:${dex} = ${confirmTotal} ${isCrit?'(SUCCESS)':'(FAIL)'}</span><br>`;
-      }
-
-      if (counterHit) {
+      if (hasCounterVolley) {
+          let hits = 0;
           let baseRng = getStat(counterActor, 'rangedAttack', currentClash.defenderPlayer);
           let bonusRng = (charWithStats !== counterActor) ? (getStat(charWithStats, 'rangedAttack', currentClash.defenderPlayer) || 0) : 0;
           let weaponBonusRng = 0;
@@ -1673,24 +1649,93 @@ async function rollClashDefender() {
                   if (!isFreeCounter) eq.charge = Math.max(0, (eq.charge || 0) - reqWCharge);
               }
           }
-          let totalRng = baseRng + bonusRng + weaponBonusRng;
-          currentClash.defDamage = totalRng * (isCrit ? 2 : 1);
-          logMsg += `Counter Accuracy: ${totalAcc} ${advText} <span style="color:#10b981; font-weight:bold;">(HIT)</span><br>`;
-          const bonusParts = [];
-          if (bonusRng > 0 && charWithStats !== counterActor) {
-              bonusParts.push(`Hero: +${bonusRng}`);
-              logMsg += `<span style="color:var(--mana);">Hero Counter Bonus (${charWithStats.name}): +${bonusRng}</span><br>`;
+          for (let arrow = 1; arrow <= maxCounterArrows; arrow++) {
+              let accRollObj = rollD20AdvDetailed(isAdv, isDisadv, isDoubleAdv, aptitudeVal);
+              let accRoll = accRollObj.finalRoll;
+              let totalAcc = accRoll + dex + accMod;
+              await performAnimatedRoll(`Counter Volley Arrow #${arrow}`, `<strong>${charName}</strong> fires Arrow #${arrow}!${advText}`, accRoll, dex + accMod, 11, false, accRollObj, currentClash.defenderPlayer.index);
+              if (accRoll === 20 || totalAcc >= 11) {
+                  hits++;
+                  logMsg += `Counter Arrow #${arrow}: ${totalAcc} <span style="color:#10b981; font-weight:bold;">(HIT)</span><br>`;
+                  await dispatchGlobalHook('onChanceWin', { triggerPlayer: currentClash.defenderPlayer, rollerUnit: charWithStats });
+              } else {
+                  logMsg += `Counter Arrow #${arrow}: ${totalAcc} <span style="color:#f43f5e; font-weight:bold;">(MISS)</span><br>`;
+                  break;
+              }
           }
-          if (weaponBonusRng > 0) {
-              bonusParts.push(`Weapon: +${weaponBonusRng}`);
-              logMsg += `<span style="color:var(--gold);">Counter Weapon Bonus (${weaponNames.join(', ')}): +${weaponBonusRng}</span><br>`;
+          currentClash.defDamage = hits > 0 ? (hits * baseRng + bonusRng + weaponBonusRng) : 0;
+          if (hits > 0) {
+              if (bonusRng > 0 && charWithStats !== counterActor) {
+                  logMsg += `<span style="color:var(--mana);">Hero Counter Bonus (${charWithStats.name}): +${bonusRng}</span><br>`;
+              }
+              if (weaponBonusRng > 0) {
+                  logMsg += `<span style="color:var(--gold);">Counter Weapon Bonus (${weaponNames.join(', ')}): +${weaponBonusRng}</span><br>`;
+              }
           }
-          const bonusDetailStr = bonusParts.length > 0 ? ` (${bonusParts.join(', ')})` : '';
-          logMsg += `Damage: <strong style="color:#10b981; font-size:1.1rem;">${currentClash.defDamage}</strong> (Base: ${baseRng}, Bonus: ${totalRng - baseRng}${bonusDetailStr})`;
-          if (isCrit) logMsg += " <span class='log-crit'>(CRIT!)</span>";
+          logMsg += `Counter Volley Total Hits: <strong>${hits}</strong> &rarr; Damage: <strong style="color:#10b981; font-size:1.1rem;">${currentClash.defDamage}</strong>`;
       } else {
-          currentClash.defDamage = 0;
-          logMsg += `Counter Accuracy: ${totalAcc} ${advText} <span style="color:#f43f5e; font-weight:bold;">(MISS)</span>`;
+          let accRollObj = rollD20AdvDetailed(isAdv, isDisadv, isDoubleAdv, aptitudeVal);
+          let accRoll = accRollObj.finalRoll;
+          let totalAcc = accRoll + dex + accMod;
+          let forceWin = charWithStats.temp_autoChanceWin || counterActor.temp_autoChanceWin;
+          if (charWithStats.temp_autoChanceWin) delete charWithStats.temp_autoChanceWin;
+          if (counterActor.temp_autoChanceWin) delete counterActor.temp_autoChanceWin;
+          
+          await performAnimatedRoll("Counter Accuracy", `<strong>${charName}</strong> is rolling Accuracy!${advText}`, accRoll, dex + accMod, 11, forceWin, accRollObj, currentClash.defenderPlayer.index);
+          if (forceWin) totalAcc = 99;
+
+          let counterHit = (accRoll === 20 || totalAcc >= 11);
+          if (counterHit) {
+              await dispatchGlobalHook('onChanceWin', { triggerPlayer: currentClash.defenderPlayer, rollerUnit: charWithStats });
+          }
+
+          if (counterHit && !isCrit && hasCritChance) {
+              let confirmRollObj = rollD20AdvDetailed(isAdv, isDisadv, isDoubleAdv, aptitudeVal);
+              let confirmRoll = confirmRollObj.finalRoll;
+              let confirmTotal = confirmRoll + dex;
+              if (forceWin) confirmTotal = 99;
+              await performAnimatedRoll("Counter Crit Confirm", `<strong>${charName}</strong> is confirming the Critical Hit!${advText}`, confirmRoll, dex, 11, forceWin, confirmRollObj, currentClash.defenderPlayer.index);
+              if (confirmTotal >= 11) {
+                  isCrit = true;
+                  await dispatchGlobalHook('onChanceWin', { triggerPlayer: currentClash.defenderPlayer, rollerUnit: charWithStats });
+              }
+              logMsg += `<span style="color:#f59e0b; font-size:0.8rem;">Counter Ranged Crit Confirm: ${confirmRoll} + Dex:${dex} = ${confirmTotal} ${isCrit?'(SUCCESS)':'(FAIL)'}</span><br>`;
+          }
+
+          if (counterHit) {
+              let baseRng = getStat(counterActor, 'rangedAttack', currentClash.defenderPlayer);
+              let bonusRng = (charWithStats !== counterActor) ? (getStat(charWithStats, 'rangedAttack', currentClash.defenderPlayer) || 0) : 0;
+              let weaponBonusRng = 0;
+              let weaponNames = [];
+              const defActiveWeapons = currentClash.defActiveWeapons || [];
+              for (let eq of defActiveWeapons) {
+                  const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
+                  const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
+                  if (eq !== counterActor && eqAtkType === "Ranged" && eq.rangedAttack && (isFreeCounter || (eq.charge || 0) >= reqWCharge)) {
+                      weaponBonusRng += Number(eq.rangedAttack);
+                      weaponNames.push(`${eq.name} +${eq.rangedAttack}`);
+                      if (!isFreeCounter) eq.charge = Math.max(0, (eq.charge || 0) - reqWCharge);
+                  }
+              }
+              let totalRng = baseRng + bonusRng + weaponBonusRng;
+              currentClash.defDamage = totalRng * (isCrit ? 2 : 1);
+              logMsg += `Counter Accuracy: ${totalAcc} ${advText} <span style="color:#10b981; font-weight:bold;">(HIT)</span><br>`;
+              const bonusParts = [];
+              if (bonusRng > 0 && charWithStats !== counterActor) {
+                  bonusParts.push(`Hero: +${bonusRng}`);
+                  logMsg += `<span style="color:var(--mana);">Hero Counter Bonus (${charWithStats.name}): +${bonusRng}</span><br>`;
+              }
+              if (weaponBonusRng > 0) {
+                  bonusParts.push(`Weapon: +${weaponBonusRng}`);
+                  logMsg += `<span style="color:var(--gold);">Counter Weapon Bonus (${weaponNames.join(', ')}): +${weaponBonusRng}</span><br>`;
+              }
+              const bonusDetailStr = bonusParts.length > 0 ? ` (${bonusParts.join(', ')})` : '';
+              logMsg += `Damage: <strong style="color:#10b981; font-size:1.1rem;">${currentClash.defDamage}</strong> (Base: ${baseRng}, Bonus: ${totalRng - baseRng}${bonusDetailStr})`;
+              if (isCrit) logMsg += " <span class='log-crit'>(CRIT!)</span>";
+          } else {
+              currentClash.defDamage = 0;
+              logMsg += `Counter Accuracy: ${totalAcc} ${advText} <span style="color:#f43f5e; font-weight:bold;">(MISS)</span>`;
+          }
       }
   } else {
       // Melee Counterstrike

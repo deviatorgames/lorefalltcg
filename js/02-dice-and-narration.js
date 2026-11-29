@@ -357,42 +357,15 @@ function applyAbilityBoardHighlights() {
   }
 }
 
-function showAbilityNarrationBanner({ actorName, sourceName, abilityText, targetInfos = [], sourceInfo = null }) {
+function showAbilityNarrationBanner() {
   const banner = document.getElementById('ability-narration-banner');
-  if (!banner) return;
-  const myIdx = Number(getLocalPlayerIndex());
-  const localTargeted = targetInfos.some(t => Number(t.playerIndex) === myIdx);
-
-  let targetHTML = '';
-  if (targetInfos.length > 0) {
-    const targetNames = targetInfos.map(t => {
-      const isMine = Number(t.playerIndex) === myIdx;
-      return isMine
-        ? `<strong style="color:#fda4af;">YOUR ${t.cardName}</strong>`
-        : `<strong style="color:#fca5a5;">${t.playerName}'s ${t.cardName}</strong>`;
-    }).join(', ');
-    targetHTML = `<div style="margin-top:4px; font-size:0.86rem; color:#fecdd3; font-weight:700;">🎯 Targeting ${targetNames}</div>`;
+  if (banner) banner.classList.remove('visible');
+  if (abilityNarrationHideTimer) {
+    clearTimeout(abilityNarrationHideTimer);
+    abilityNarrationHideTimer = null;
   }
-
-  const cleanAbility = abilityText ? String(abilityText).replace(/\n+/g, ' ').trim() : 'Activated ability';
-  const truncatedAbility = cleanAbility.length > 140 ? cleanAbility.slice(0, 137) + '...' : cleanAbility;
-
-  banner.classList.toggle('has-local-target', localTargeted);
-  banner.innerHTML = `
-    <div style="font-size:0.72rem; letter-spacing:1.2px; text-transform:uppercase; color:#38bdf8; font-weight:900;">
-      ⚡ ${actorName || 'Player'} — ${sourceName || 'Card'}
-    </div>
-    <div style="font-size:0.86rem; color:#e2e8f0; margin-top:2px;">${truncatedAbility}</div>
-    ${targetHTML}
-  `;
-  banner.classList.add('visible');
-
-  if (abilityNarrationHideTimer) clearTimeout(abilityNarrationHideTimer);
-  abilityNarrationHideTimer = setTimeout(() => {
-    banner.classList.remove('visible');
-    activeAbilityHighlights = null;
-    clearAbilityBoardHighlights();
-  }, 3600);
+  activeAbilityHighlights = null;
+  clearAbilityBoardHighlights();
 }
 
 function narrateAbilityActivation({ sourceCard, sourcePlayer, abilityText = '', targets = [], fromNetwork = false }) {
@@ -402,41 +375,12 @@ function narrateAbilityActivation({ sourceCard, sourcePlayer, abilityText = '', 
     .map(t => findCardBoardInfo(t))
     .filter(Boolean);
 
-  const actorName = sourcePlayer ? sourcePlayer.name : (sourceInfo ? sourceInfo.playerName : 'Player');
-  const actorIndex = sourcePlayer ? sourcePlayer.index : (sourceInfo ? sourceInfo.playerIndex : 0);
   const sourceName = sourceCard.name || (sourceInfo ? sourceInfo.cardName : 'Card');
   const finalAbilityText = abilityText || (typeof sourceCard.abilities === 'string' ? sourceCard.abilities : '') || 'Ability activated';
-
-  activeAbilityHighlights = {
-    sourceInfo,
-    targetInfos,
-    sourceName,
-    expiresAt: Date.now() + 3600
-  };
-  applyAbilityBoardHighlights();
-  showAbilityNarrationBanner({
-    actorName,
-    sourceName,
-    abilityText: finalAbilityText,
-    targetInfos,
-    sourceInfo
-  });
 
   if (targetInfos.length > 0) {
     const tgtSummary = targetInfos.map(t => `${t.playerName}'s ${t.cardName}`).join(', ');
     addLogEntry(`<span style="color:#38bdf8;">⚡ <strong>${sourceName}</strong></span> targets <span style="color:#fb7185;">🎯 <strong>${tgtSummary}</strong></span> (${finalAbilityText}).`);
-  }
-
-  if (onlineSession.active && !fromNetwork) {
-    sendOnlineBroadcast({
-      type: 'UI_ABILITY_NARRATION',
-      actorName,
-      actorIndex,
-      sourceName,
-      abilityText: finalAbilityText,
-      sourceInfo,
-      targetInfos
-    });
   }
 }
 

@@ -2563,7 +2563,7 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
       await executeEffect(clonedEffect, card, {
         triggerPlayer: p,
         isActivatedAbility: true,
-        abilityText: `Spent ${costMana * spent} Mana: ${getActivatedAbilityText(card, ability, abilityIdx)}`
+        abilityText: `Spent ${costMana * spent} Mana: ${getActivatedAbilityText(card, ability, abilityIndex)}`
       });
       renderAll();
       if (onlineSession.active) broadcastOnlineState();
@@ -2589,7 +2589,7 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
       let contextData = {
         triggerPlayer: p,
         isActivatedAbility: true,
-        abilityText: getActivatedAbilityText(card, ability, abilityIdx)
+        abilityText: getActivatedAbilityText(card, ability, abilityIndex)
       };
       if (discardReq) {
           let discardedLevel = 0;
