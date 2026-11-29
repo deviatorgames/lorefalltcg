@@ -2061,3 +2061,102 @@
     0% { transform: translateY(0); }
     100% { transform: translateY(-10px); }
   }
+
+  /* Multi-Die & Equipment Bonus Roll UI */
+  .roll-dice-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 16px 0 12px 0;
+  }
+  .roll-die-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 78px;
+    min-height: 82px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s ease, opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .roll-die-box.is-bonus {
+    border-color: rgba(245, 158, 11, 0.65);
+    background: rgba(30, 27, 18, 0.88);
+  }
+  .roll-die-box.is-chosen {
+    border-radius: 50%;
+    min-width: 90px;
+    min-height: 90px;
+    border: 3px solid #10b981;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(15, 23, 42, 0.96) 72%);
+    box-shadow: 0 0 22px rgba(16, 185, 129, 0.65), inset 0 0 10px rgba(16, 185, 129, 0.25);
+    transform: scale(1.1);
+  }
+  .roll-die-box.is-discarded {
+    opacity: 0.45;
+    transform: scale(0.9);
+    border-color: rgba(148, 163, 184, 0.35);
+  }
+  .roll-die-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 2px;
+  }
+  .roll-die-box.is-bonus .roll-die-label {
+    color: #fbbf24;
+  }
+  .roll-die-box.is-chosen .roll-die-label {
+    color: #6ee7b7;
+  }
+  .roll-die-val {
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--mana);
+  }
+  .roll-die-box.is-bonus .roll-die-val {
+    color: #fbbf24;
+  }
+  .roll-die-box.is-chosen .roll-die-val {
+    color: #ecfdf5;
+  }
+  .roll-flat-bonus-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1.5px solid #f59e0b;
+    color: #fde68a;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+  .clash-equip-bonus-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(180, 83, 9, 0.22));
+    border: 1px solid rgba(251, 191, 36, 0.7);
+    color: #fef3c7;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
