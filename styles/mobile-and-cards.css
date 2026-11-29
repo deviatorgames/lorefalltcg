@@ -1,0 +1,1459 @@
+  /* Mobile Landscape / Ultra-Compact Layout (Phones in Landscape & Compressed Heights) */
+  @media (max-height: 560px), ((max-width: 950px) and (orientation: landscape)) {
+    #game-screen {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+    }
+    .top-bar {
+      height: 28px !important;
+      min-height: 28px !important;
+      padding: 0 8px !important;
+      font-size: 0.72rem !important;
+    }
+    .phase-tracker { gap: 3px !important; }
+    .phase-step { padding: 1px 6px !important; font-size: 0.65rem !important; }
+    .strike-counter { gap: 4px !important; font-size: 0.72rem !important; }
+    .strike-pip { width: 8px !important; height: 8px !important; }
+    #turn-indicator { font-size: 0.74rem !important; }
+    #btn-fullscreen-toggle, #btn-audio-settings-bar, #btn-quit-match, #btn-session-exit {
+      padding: 2px 7px !important;
+      font-size: 0.68rem !important;
+      gap: 3px !important;
+    }
+
+    .board-container {
+      height: calc(100dvh - 28px) !important;
+      max-height: calc(100dvh - 28px) !important;
+      overflow: hidden !important;
+      display: grid !important;
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+      gap: 2px !important;
+      padding: 1px 4px !important;
+    }
+
+    .player-half {
+      height: 100% !important;
+      min-height: 0 !important;
+      min-width: 0 !important;
+      padding: 2px 4px !important;
+      gap: 4px !important;
+      border-radius: 4px !important;
+    }
+    .support-zone {
+      padding: 2px 4px !important;
+      gap: 1px !important;
+    }
+    .hero-zone {
+      padding: 1px 4px !important;
+    }
+    .board-zone {
+      gap: 2px !important;
+    }
+    .side-column {
+      width: 105px !important;
+      padding: 3px !important;
+      gap: 2px !important;
+    }
+    #p2-board-deck-piles {
+      display: none !important;
+    }
+    #half-p2 .side-column {
+      justify-content: flex-start !important;
+    }
+    #p1-side-col {
+      justify-content: flex-start !important;
+      margin-bottom: 26px !important;
+      padding-bottom: 26px !important;
+      gap: 2px !important;
+    }
+    .stats-card {
+      padding: 2px 4px !important;
+      gap: 1px !important;
+    }
+    .stat-badge {
+      font-size: 0.62rem !important;
+    }
+    #p1-action-controls {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 3px !important;
+      margin-top: 2px !important;
+      width: 100% !important;
+    }
+    #btn-trade {
+      padding: 2px 4px !important;
+      font-size: 0.62rem !important;
+      white-space: nowrap !important;
+    }
+    #btn-next-phase {
+      padding: 4px 6px !important;
+      font-size: 0.72rem !important;
+      font-weight: 800 !important;
+      white-space: nowrap !important;
+    }
+    .zone-label {
+      font-size: 0.52rem !important;
+      margin-bottom: 0 !important;
+    }
+    .slot-row, .battle-slots, .bench-line {
+      gap: 3px !important;
+    }
+
+    .card-slot:not(.hero-card-slot) {
+      height: 100% !important;
+      max-height: clamp(48px, 16vh, 74px) !important;
+      aspect-ratio: 10 / 7 !important;
+      border-radius: 4px !important;
+    }
+    .hero-card-slot {
+      height: 98% !important;
+      max-height: clamp(105px, 34vh, 155px) !important;
+      aspect-ratio: 5 / 7 !important;
+      border-radius: 5px !important;
+    }
+
+    /* Mobile Teams Mode: 1 Hero under the other + compact dual Support Zones */
+    #game-screen.teams-mode .hero-zone .zone-label {
+      display: none !important;
+    }
+    #game-screen.teams-mode .hero-slots-wrap {
+      flex-direction: column !important;
+      gap: 2px !important;
+    }
+    #game-screen.teams-mode .hero-card-slot {
+      height: 48% !important;
+      max-height: clamp(42px, 16vh, 72px) !important;
+    }
+    #game-screen.teams-mode .support-zone {
+      flex: 0 1 auto !important;
+      width: fit-content !important;
+      padding: 1px 2px !important;
+      gap: 1px !important;
+    }
+    #game-screen.teams-mode .support-zone .slot-row {
+      gap: 2px !important;
+    }
+    #game-screen.teams-mode .support-zone .card-slot:not(.hero-card-slot) {
+      aspect-ratio: 1.05 / 1 !important;
+      max-height: clamp(32px, 11.5vh, 48px) !important;
+      max-width: clamp(36px, 6.8vw, 54px) !important;
+    }
+    #game-screen.teams-mode .board-zone .card-slot:not(.hero-card-slot) {
+      max-width: calc((100% - 8px) / 3) !important;
+    }
+    #game-screen.teams-mode .side-column {
+      width: 96px !important;
+      padding: 2px !important;
+      gap: 1px !important;
+    }
+    #game-screen.teams-mode .stats-card {
+      padding: 1px 3px !important;
+      gap: 0px !important;
+    }
+    #game-screen.teams-mode .stat-badge {
+      font-size: 0.54rem !important;
+      line-height: 1.1 !important;
+    }
+    /* Mobile FFA Mode Opponent Bar */
+    #game-screen.ffa-mode #ffa-opponent-bar {
+      padding: 2px 6px !important;
+      gap: 4px !important;
+      height: 24px !important;
+    }
+    #game-screen.ffa-mode .board-container {
+      height: calc(100dvh - 52px) !important;
+      max-height: calc(100dvh - 52px) !important;
+    }
+    .ffa-opp-tab {
+      padding: 1px 6px !important;
+      font-size: 0.62rem !important;
+      gap: 4px !important;
+    }
+
+    .hero-card-slot .mini-mana, .hero-card-slot .mini-gold, .hero-card-slot .mini-dex,
+    .hero-card-slot .mini-hp, .hero-card-slot .mini-pow, .hero-card-slot .mini-atk-icon,
+    .hero-card-slot .mini-atk-badge, .hero-card-slot .mini-charge-icon, .hero-card-slot .charge-meter {
+      width: 22px !important;
+      height: 22px !important;
+    }
+    .hero-card-slot .mini-mana, .hero-card-slot .mini-mana span,
+    .hero-card-slot .mini-gold, .hero-card-slot .mini-gold span,
+    .hero-card-slot .mini-dex, .hero-card-slot .mini-dex span,
+    .hero-card-slot .mini-hp, .hero-card-slot .mini-hp span,
+    .hero-card-slot .mini-pow, .hero-card-slot .mini-pow span,
+    .hero-card-slot .mini-atk-icon, .hero-card-slot .mini-atk-icon span,
+    .hero-card-slot .mini-atk-badge, .hero-card-slot .mini-atk-badge span {
+      font-size: 0.95rem !important;
+      line-height: 1 !important;
+    }
+    .hero-card-slot .mini-charge-icon span, .hero-card-slot .charge-meter span {
+      font-size: 0.68rem !important;
+      line-height: 1 !important;
+    }
+
+    .card-slot:not(.hero-card-slot) .mini-mana, .card-slot:not(.hero-card-slot) .mini-gold, .card-slot:not(.hero-card-slot) .mini-dex,
+    .card-slot:not(.hero-card-slot) .mini-hp, .card-slot:not(.hero-card-slot) .mini-pow, .card-slot:not(.hero-card-slot) .mini-atk-icon,
+    .card-slot:not(.hero-card-slot) .mini-atk-badge, .card-slot:not(.hero-card-slot) .mini-charge-icon, .card-slot:not(.hero-card-slot) .charge-meter {
+      width: 17px !important;
+      height: 17px !important;
+    }
+    .card-slot:not(.hero-card-slot) .mini-mana, .card-slot:not(.hero-card-slot) .mini-mana span,
+    .card-slot:not(.hero-card-slot) .mini-gold, .card-slot:not(.hero-card-slot) .mini-gold span,
+    .card-slot:not(.hero-card-slot) .mini-dex, .card-slot:not(.hero-card-slot) .mini-dex span,
+    .card-slot:not(.hero-card-slot) .mini-hp, .card-slot:not(.hero-card-slot) .mini-hp span,
+    .card-slot:not(.hero-card-slot) .mini-pow, .card-slot:not(.hero-card-slot) .mini-pow span,
+    .card-slot:not(.hero-card-slot) .mini-atk-icon, .card-slot:not(.hero-card-slot) .mini-atk-icon span,
+    .card-slot:not(.hero-card-slot) .mini-atk-badge, .card-slot:not(.hero-card-slot) .mini-atk-badge span {
+      font-size: 0.72rem !important;
+      line-height: 1 !important;
+    }
+    .card-slot:not(.hero-card-slot) .mini-charge-icon span, .card-slot:not(.hero-card-slot) .charge-meter span {
+      font-size: 0.54rem !important;
+      line-height: 1 !important;
+    }
+
+    /* Mobile landscape live stat placement overrides */
+    .mini-stat-overlay .mini-skill-atk,
+    .skill-mini .mini-atk-icon {
+      bottom: 1px !important;
+      left: 1px !important;
+    }
+    .mini-stat-overlay .mini-skill-charge,
+    .skill-mini .mini-charge-icon {
+      bottom: 1px !important;
+      right: 1px !important;
+    }
+    .mini-stat-overlay .mini-ally-charge,
+    .ally-mini .mini-charge-icon {
+      top: 1px !important;
+      left: 1px !important;
+    }
+    .mini-stat-overlay .mini-ally-atk,
+    .ally-mini .mini-atk-icon {
+      bottom: 1px !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+    }
+    .mini-stat-overlay .mini-hero-atk,
+    .hero-mini .mini-atk-icon {
+      bottom: 1px !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+    }
+
+    /* Player Bottom Bar as Slide-Up Mobile Drawer */
+    .player-bottom-bar {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: -320px !important;
+      height: clamp(130px, 46vh, 185px) !important;
+      z-index: 350 !important;
+      overflow: visible !important;
+      flex-direction: column !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      background: linear-gradient(180deg, #111827 0%, #07090e 100%) !important;
+      border-top: 2px solid var(--mana) !important;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.92) !important;
+      transition: bottom 0.26s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s ease !important;
+    }
+    .player-bottom-bar.drawer-open {
+      bottom: 0 !important;
+    }
+    .player-bottom-bar.is-being-dragged {
+      transition: none !important;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.65) !important;
+    }
+    .mobile-hand-backdrop {
+      background: rgba(0, 0, 0, 0.22) !important;
+      backdrop-filter: none !important;
+    }
+    body.mobile-hand-dragging .player-bottom-bar {
+      transform: translateY(75%) !important;
+      opacity: 0.55 !important;
+      pointer-events: none !important;
+    }
+    .mobile-drawer-header {
+      display: flex !important;
+    }
+    .mobile-drawer-content {
+      display: flex !important;
+      padding: 4px 10px !important;
+      overflow: visible !important;
+    }
+    .player-bottom-piles {
+      padding: 2px 4px !important;
+      gap: 4px !important;
+    }
+    .player-bottom-piles .pile-box {
+      width: 44px !important;
+      height: 64px !important;
+      flex: 0 0 44px !important;
+      font-size: 0.58rem !important;
+    }
+    .player-bottom-piles .pile-label {
+      font-size: 0.48rem !important;
+    }
+    .player-bottom-piles .pile-count {
+      font-size: 0.85rem !important;
+    }
+    .player-bottom-piles .pile-box.hand-counter-box {
+      display: none !important;
+    }
+    .hand-card {
+      height: clamp(75px, 30vh, 105px) !important;
+      margin-left: var(--hand-overlap, -24px) !important;
+    }
+    .hand-card:hover {
+      transform: translateY(-28px) scale(1.22) !important;
+      z-index: 100 !important;
+    }
+
+    /* Floating Pill Display (only when game screen is active) */
+    #game-screen.active .mobile-hand-pill {
+      display: flex !important;
+    }
+
+    /* Floating Previews & Modals Sized to Viewport Without Scrolling */
+    #arena-hover-preview {
+      width: clamp(140px, 22vh, 190px) !important;
+      max-height: 94vh !important;
+      left: 10px !important;
+      pointer-events: auto !important;
+    }
+    #arena-hover-preview.side-right,
+    #arena-hover-preview.preview-right {
+      left: auto !important;
+      right: 10px !important;
+    }
+    .fc-modal-layout {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 10px !important;
+      max-height: 96vh !important;
+      max-width: 98vw !important;
+      overflow: hidden !important;
+    }
+    .fc-card-col {
+      max-height: 92vh !important;
+      flex-shrink: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .fc-container {
+      width: auto !important;
+      height: clamp(150px, 86vh, 390px) !important;
+      aspect-ratio: 5 / 7 !important;
+      padding: 4px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+    }
+    .fc-card-art-frame {
+      height: 100% !important;
+      width: auto !important;
+      aspect-ratio: 5 / 7 !important;
+      container-type: inline-size !important;
+    }
+    .fc-card-full-img {
+      height: 100% !important;
+      width: 100% !important;
+      object-fit: contain !important;
+    }
+    .fc-card-art-frame .fc-icon-mana,
+    .fc-card-art-frame .fc-icon-gold,
+    .fc-card-art-frame .fc-icon-dex {
+      width: clamp(18px, 6.5vh, 32px) !important;
+      width: clamp(18px, 15cqw, 32px) !important;
+      height: clamp(18px, 6.5vh, 32px) !important;
+      height: clamp(18px, 15cqw, 32px) !important;
+    }
+    .fc-card-art-frame .fc-icon-mana span,
+    .fc-card-art-frame .fc-icon-gold span,
+    .fc-card-art-frame .fc-icon-dex span {
+      font-size: clamp(0.7rem, 4.2vh, 1.25rem) !important;
+      font-size: clamp(0.7rem, 9.8cqw, 1.25rem) !important;
+    }
+    .fc-card-art-frame .fc-icon-hp {
+      width: clamp(22px, 8.2vh, 42px) !important;
+      width: clamp(22px, 20cqw, 42px) !important;
+      height: clamp(22px, 8.2vh, 42px) !important;
+      height: clamp(22px, 20cqw, 42px) !important;
+    }
+    .fc-card-art-frame .fc-icon-hp span {
+      font-size: clamp(0.7rem, 4.2vh, 1.25rem) !important;
+      font-size: clamp(0.7rem, 9.8cqw, 1.25rem) !important;
+      padding-bottom: clamp(2px, 0.8vh, 4px) !important;
+      padding-bottom: clamp(2px, 2.3cqw, 4px) !important;
+    }
+    .fc-card-art-frame .fc-icon-pow {
+      width: clamp(20px, 7.5vh, 38px) !important;
+      width: clamp(20px, 17.6cqw, 38px) !important;
+      height: clamp(20px, 7.5vh, 38px) !important;
+      height: clamp(20px, 17.6cqw, 38px) !important;
+    }
+    .fc-card-art-frame .fc-icon-pow span {
+      font-size: clamp(0.7rem, 4.2vh, 1.25rem) !important;
+      font-size: clamp(0.7rem, 9.8cqw, 1.25rem) !important;
+    }
+    .fc-card-art-frame .fc-icon-atk {
+      width: clamp(18px, 6.8vh, 34px) !important;
+      width: clamp(18px, 15.3cqw, 34px) !important;
+      height: clamp(18px, 6.8vh, 34px) !important;
+      height: clamp(18px, 15.3cqw, 34px) !important;
+    }
+    .fc-card-art-frame .fc-icon-atk span {
+      font-size: clamp(0.75rem, 4.5vh, 1.35rem) !important;
+      font-size: clamp(0.75rem, 10.6cqw, 1.35rem) !important;
+    }
+    .fc-card-art-frame .fc-icon-atk span.fc-long-val {
+      font-size: clamp(0.55rem, 2.8vh, 0.85rem) !important;
+      font-size: clamp(0.55rem, 6.1cqw, 0.85rem) !important;
+    }
+    .fc-card-art-frame .fc-icon-charge {
+      width: clamp(18px, 6.8vh, 34px) !important;
+      width: clamp(18px, 15.3cqw, 34px) !important;
+      height: clamp(18px, 6.8vh, 34px) !important;
+      height: clamp(18px, 15.3cqw, 34px) !important;
+    }
+    .fc-card-art-frame .fc-icon-charge span {
+      font-size: clamp(0.55rem, 3.2vh, 0.95rem) !important;
+      font-size: clamp(0.55rem, 7.4cqw, 0.95rem) !important;
+    }
+    .fc-side-panel {
+      max-height: clamp(150px, 88vh, 410px) !important;
+      width: clamp(220px, 36vw, 340px) !important;
+      padding: 8px 12px !important;
+      font-size: 0.78rem !important;
+    }
+    .fc-side-header {
+      padding-bottom: 5px !important;
+      margin-bottom: 6px !important;
+    }
+    .fc-side-card-name {
+      font-size: 0.95rem !important;
+    }
+    .fc-side-card-meta {
+      font-size: 0.68rem !important;
+    }
+    .fc-side-abilities-list {
+      gap: 5px !important;
+      margin-bottom: 6px !important;
+    }
+    .fc-side-ability-card {
+      padding: 5px 7px !important;
+      font-size: 0.72rem !important;
+    }
+    .fc-actions {
+      margin-top: 6px !important;
+      padding-top: 6px !important;
+      gap: 4px !important;
+    }
+    .fc-actions button {
+      padding: 6px 8px !important;
+      font-size: 0.75rem !important;
+    }
+    .log-toggle-btn {
+      bottom: 4px !important;
+      right: 4px !important;
+      padding: 2px 8px !important;
+      font-size: 0.65rem !important;
+      height: 22px !important;
+      line-height: 1 !important;
+      z-index: 200 !important;
+    }
+    .combat-log-pane {
+      right: 4px !important;
+      bottom: 28px !important;
+      width: 270px !important;
+      max-height: 175px !important;
+      font-size: 0.72rem !important;
+    }
+
+    /* Menu Screen & Elements on Mobile Landscape */
+    #menu-screen {
+      padding: 3px 8px !important;
+      gap: 3px !important;
+      justify-content: flex-start !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+    .menu-top-bar {
+      height: 26px !important;
+      min-height: 26px !important;
+      padding: 1px 8px !important;
+      margin-bottom: 1px !important;
+      border-radius: 6px !important;
+    }
+    .menu-brand-icon {
+      font-size: 0.92rem !important;
+    }
+    .menu-brand-title {
+      font-size: 0.76rem !important;
+      letter-spacing: 0.8px !important;
+    }
+    .menu-ctrl-btn {
+      padding: 2px 7px !important;
+      font-size: 0.68rem !important;
+      gap: 3px !important;
+      border-radius: 5px !important;
+    }
+    .mobile-guidance-banner {
+      padding: 2px 8px !important;
+      gap: 6px !important;
+      margin-bottom: 2px !important;
+      border-radius: 6px !important;
+    }
+    .mgb-icon {
+      font-size: 0.9rem !important;
+    }
+    .mgb-text {
+      font-size: 0.65rem !important;
+      line-height: 1.15 !important;
+    }
+    .mgb-title {
+      font-size: 0.68rem !important;
+    }
+    .mgb-action-btn {
+      padding: 2px 8px !important;
+      font-size: 0.65rem !important;
+    }
+    .title-logo {
+      margin: 1px 0 !important;
+    }
+    .title-logo h1 {
+      font-size: 1.15rem !important;
+      letter-spacing: 2px !important;
+      margin: 0 !important;
+      line-height: 1 !important;
+    }
+    .title-logo h2 {
+      font-size: 0.62rem !important;
+      letter-spacing: 1px !important;
+      margin: 0 !important;
+    }
+    .arena-menu-cards-row {
+      display: flex;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      gap: 6px !important;
+      width: 100% !important;
+      max-width: 98vw !important;
+      margin: 2px 0 0 !important;
+      padding: 0 !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+    }
+    #arena-main-menu[style*="display: none"],
+    #arena-main-menu[style*="display:none"],
+    #arena-main-menu.menu-hidden,
+    .menu-hidden {
+      display: none !important;
+    }
+    .arena-menu-card {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      height: auto !important;
+      min-height: clamp(120px, 42vh, 175px) !important;
+      max-height: clamp(135px, 48vh, 190px) !important;
+      padding: 6px 8px !important;
+      border-radius: 8px !important;
+      border-width: 1.5px !important;
+      justify-content: space-between !important;
+    }
+    .arena-menu-card .menu-card-icon {
+      font-size: 1.35rem !important;
+      margin-bottom: 1px !important;
+    }
+    .arena-menu-card .menu-card-title {
+      font-size: 0.8rem !important;
+      margin-bottom: 1px !important;
+      line-height: 1.1 !important;
+    }
+    .arena-menu-card .menu-card-desc {
+      font-size: 0.6rem !important;
+      line-height: 1.18 !important;
+      margin: 2px 0 4px !important;
+      display: -webkit-box !important;
+      -webkit-line-clamp: 2 !important;
+      -webkit-box-orient: vertical !important;
+      overflow: hidden !important;
+    }
+    .arena-menu-card .menu-card-btn {
+      font-size: 0.64rem !important;
+      padding: 3px 6px !important;
+      letter-spacing: 0.4px !important;
+      margin-top: auto !important;
+    }
+
+    /* Submenus: Single Player, Multiplayer, Tutorial */
+    #cat-panel-single, #cat-panel-multi, #cat-panel-tut {
+      gap: 4px !important;
+      padding: 2px 0 !important;
+      max-height: calc(100dvh - 36px) !important;
+    }
+    .submenu-header-bar {
+      padding: 2px 6px !important;
+      height: 26px !important;
+      margin-bottom: 1px !important;
+    }
+    .submenu-header-bar button {
+      padding: 2px 8px !important;
+      font-size: 0.7rem !important;
+    }
+    .submenu-header-bar div {
+      font-size: 0.82rem !important;
+    }
+    .mode-select {
+      gap: 4px !important;
+      margin: 2px 0 !important;
+    }
+    .mode-select button {
+      padding: 3px 8px !important;
+      font-size: 0.7rem !important;
+    }
+    #opponent-deck-row {
+      padding: 2px 8px !important;
+      gap: 6px !important;
+      font-size: 0.7rem !important;
+    }
+    #opponent-deck-row span {
+      font-size: 0.68rem !important;
+    }
+    #opponent-deck-select {
+      padding: 2px 8px !important;
+      font-size: 0.72rem !important;
+    }
+    #btn-start-battle {
+      padding: 5px 22px !important;
+      font-size: 0.82rem !important;
+      margin-top: 2px !important;
+    }
+    .deck-selection-box {
+      gap: 6px !important;
+      max-height: clamp(80px, 30vh, 135px) !important;
+      padding: 3px !important;
+      margin-top: 1px !important;
+    }
+    .deck-card-option {
+      width: clamp(130px, 22vw, 175px) !important;
+      padding: 5px 8px !important;
+      border-radius: 6px !important;
+    }
+    .deck-card-option h3 {
+      font-size: 0.78rem !important;
+      margin-bottom: 1px !important;
+    }
+    .deck-card-option p {
+      font-size: 0.62rem !important;
+      margin-bottom: 2px !important;
+      line-height: 1.2 !important;
+    }
+    .deck-card-option .hero-badge {
+      font-size: 0.58rem !important;
+      padding: 1px 5px !important;
+    }
+
+    /* Clash Screen UI Overrides on Mobile Landscape */
+    #clash-modal .clash-box {
+      width: 98vw !important;
+      max-width: min(98vw, 760px) !important;
+      max-height: 98vh !important;
+      padding: 4px 8px !important;
+      gap: 3px !important;
+      overflow-y: auto !important;
+      margin: 0 auto !important;
+    }
+    .clash-arena {
+      gap: 8px !important;
+      margin-top: 2px !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .clash-combatant {
+      width: clamp(120px, 26vw, 170px) !important;
+      flex: 0 0 clamp(120px, 26vw, 170px) !important;
+      gap: 2px !important;
+    }
+    .clash-combatant h3 {
+      font-size: 0.75rem !important;
+      margin: 0 !important;
+      line-height: 1.1 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 100% !important;
+    }
+    .clash-card-wrapper {
+      min-height: 0 !important;
+      height: auto !important;
+      margin: 2px 0 !important;
+      width: 100% !important;
+      display: flex !important;
+      justify-content: center !important;
+    }
+    .clash-card-wrapper .fc-container {
+      width: 100% !important;
+      max-width: 165px !important;
+      height: clamp(135px, 64vh, 250px) !important;
+      padding: 3px !important;
+      font-size: 0.68rem !important;
+    }
+    .clash-card-wrapper .fc-art {
+      height: clamp(60px, 26vh, 100px) !important;
+    }
+    .clash-center {
+      flex: 0 1 230px !important;
+      max-width: 240px !important;
+      min-width: 120px !important;
+      padding: 3px 6px !important;
+      gap: 3px !important;
+    }
+    .clash-log {
+      font-size: 0.68rem !important;
+      min-height: 24px !important;
+      max-height: 110px !important;
+      overflow-y: auto !important;
+      margin-bottom: 2px !important;
+      line-height: 1.2 !important;
+    }
+    .dice-btn {
+      font-size: 0.74rem !important;
+      padding: 4px 8px !important;
+      border-radius: 6px !important;
+    }
+    .clash-hp-bar {
+      height: 12px !important;
+    }
+    .clash-hp-text {
+      font-size: 0.62rem !important;
+      line-height: 12px !important;
+    }
+
+    /* Action Showcase Overlay (Play Card / Declare Strike Pop-up) Sizing on Mobile Landscape */
+    .action-showcase-card-container {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 12px !important;
+      max-height: 94vh !important;
+      max-width: 95vw !important;
+    }
+    .action-showcase-card-slot {
+      width: clamp(88px, 24dvh, 132px) !important;
+      max-height: 76dvh !important;
+      border-radius: 8px !important;
+      flex-shrink: 0 !important;
+    }
+    .action-showcase-card-slot img {
+      max-height: 76dvh !important;
+      object-fit: contain !important;
+    }
+    .action-showcase-banner {
+      padding: 6px 12px !important;
+      max-width: 280px !important;
+      border-radius: 8px !important;
+      text-align: left !important;
+    }
+    .action-showcase-tag {
+      font-size: 0.58rem !important;
+      letter-spacing: 1px !important;
+      margin-bottom: 2px !important;
+    }
+    .action-showcase-title {
+      font-size: 0.95rem !important;
+      line-height: 1.15 !important;
+    }
+    .action-showcase-desc {
+      font-size: 0.70rem !important;
+      margin-top: 3px !important;
+      line-height: 1.2 !important;
+    }
+    .action-showcase-ack-btn {
+      padding: 4px 14px !important;
+      font-size: 0.72rem !important;
+      margin-top: 6px !important;
+    }
+    .action-showcase-overlay.align-left {
+      padding-left: 10px !important;
+    }
+    .action-showcase-overlay.align-right {
+      padding-right: 10px !important;
+    }
+    .action-showcase-arrow-path {
+      stroke-width: 4 !important;
+    }
+    .action-showcase-arrow-glow {
+      stroke-width: 8 !important;
+    }
+    .action-showcase-target-badge {
+      font-size: 0.56rem !important;
+      top: -18px !important;
+      padding: 1px 6px !important;
+    }
+
+    /* Modal Dialogs (Scout Hand, Dialogs) on Mobile Landscape */
+    .modal-overlay {
+      padding: 4px !important;
+    }
+    .modal-box {
+      padding: 6px 10px !important;
+      gap: 4px !important;
+      max-height: 98vh !important;
+      max-width: 98vw !important;
+      border-radius: 8px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+    .modal-box h3 {
+      font-size: 0.84rem !important;
+      margin: 0 !important;
+      line-height: 1.15 !important;
+    }
+    .modal-box.wide-modal {
+      max-width: 98vw !important;
+      width: 98vw !important;
+    }
+    #modal-body {
+      font-size: 0.72rem !important;
+      line-height: 1.2 !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+    .scout-header-row {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      gap: 6px !important;
+      margin-bottom: 2px !important;
+      flex-shrink: 0 !important;
+    }
+    .scout-instruction-text {
+      font-size: 0.65rem !important;
+      line-height: 1.15 !important;
+      color: #cbd5e1 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .scout-btn-row {
+      display: flex !important;
+      gap: 4px !important;
+      flex-shrink: 0 !important;
+    }
+    .scout-quick-btn {
+      padding: 2px 6px !important;
+      font-size: 0.62rem !important;
+    }
+    .scout-grid {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      gap: 5px !important;
+      flex: 1 1 auto !important;
+      max-height: clamp(75px, 38vh, 120px) !important;
+      padding: 2px 4px !important;
+      margin-top: 2px !important;
+    }
+    .scout-card {
+      flex: 0 0 clamp(68px, 14vw, 92px) !important;
+      width: auto !important;
+      min-height: 0 !important;
+      padding: 2px !important;
+      border-radius: 6px !important;
+    }
+    .scout-card img {
+      max-height: clamp(55px, 26vh, 90px) !important;
+      width: auto !important;
+      object-fit: contain !important;
+    }
+    .scout-badge {
+      font-size: 0.54rem !important;
+      padding: 1px 3px !important;
+      margin-top: 2px !important;
+    }
+    #modal-actions {
+      gap: 6px !important;
+      margin-top: 2px !important;
+      flex-shrink: 0 !important;
+    }
+    #modal-actions button {
+      padding: 3px 10px !important;
+      font-size: 0.72rem !important;
+    }
+    #audio-settings-modal .modal-box {
+      max-height: 96vh !important;
+      max-width: 440px !important;
+      padding: 8px 12px !important;
+      gap: 6px !important;
+      overflow-y: auto !important;
+    }
+    #audio-settings-modal .audio-control-card {
+      padding: 5px 10px !important;
+      border-radius: 6px !important;
+    }
+
+    /* Targeting Banner mobile landscape overrides */
+    #targeting-banner {
+      top: 32px !important;
+      padding: 4px 10px !important;
+      gap: 6px !important;
+      max-width: 94vw !important;
+      border-radius: 6px !important;
+    }
+    #targeting-card-preview {
+      width: 32px !important;
+      height: 44px !important;
+    }
+    #targeting-text {
+      font-size: 0.76rem !important;
+    }
+    #targeting-ability {
+      font-size: 0.65rem !important;
+      max-width: 240px !important;
+    }
+    #targeting-banner button {
+      padding: 3px 8px !important;
+      font-size: 0.7rem !important;
+    }
+  }
+
+  /* Card Mini Render (10:7 for Board Slots [pixels 60 to 760], 5:7 for Hero Slot) */
+  .card-mini {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 10 / 7;
+    border-radius: 6px;
+    background: #0c0f14;
+    border: 1.5px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    font-size: 0.72rem;
+    position: relative;
+    pointer-events: none;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+    overflow: hidden;
+  }
+  .hero-card-slot .card-mini {
+    aspect-ratio: 5 / 7 !important;
+  }
+  .card-mini.classic-mini {
+    background: linear-gradient(145deg, #16202c, #0e1520);
+    border: 1.5px solid var(--card-border);
+    justify-content: space-between;
+    padding: 4px 6px;
+    overflow: hidden;
+    aspect-ratio: 10 / 7;
+    box-sizing: border-box;
+  }
+  .hero-card-slot .card-mini.classic-mini {
+    aspect-ratio: 5 / 7 !important;
+    padding: 6px 8px;
+  }
+  .card-mini.classic-mini .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    color: #fff;
+    gap: 4px;
+    width: 100%;
+  }
+  .card-mini.classic-mini .card-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    font-size: 0.68rem;
+    color: #f8fafc;
+    font-weight: 700;
+  }
+  .card-mini.classic-mini .card-type-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    font-size: 0.58rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin: 1px 0;
+  }
+  .card-mini.classic-mini .card-type-tag {
+    font-size: 0.58rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-mini.classic-mini .card-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-weight: 700;
+    background: rgba(0,0,0,0.45);
+    padding: 2px 4px;
+    border-radius: 4px;
+    margin-top: auto;
+    font-size: 0.62rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .card-mini.classic-mini .card-stats-row {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    gap: 2px;
+  }
+  .card-mini.classic-mini .charge-meter {
+    top: -4px;
+    right: -4px;
+    transform: none;
+    background: #2e1065;
+    border: 1px solid var(--charge);
+    color: #e9d5ff;
+    padding: 1px 5px;
+    border-radius: 8px;
+    font-size: 0.6rem;
+  }
+  .card-mini.classic-mini .health-bar-container {
+    position: relative;
+    width: 100%;
+    height: 4px;
+    background: #334155;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+
+  .card-slot:hover .card-mini { border-color: var(--mana); box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4); transform: translateY(-2px); }
+  .card-mini.exhausted { opacity: 0.6; filter: grayscale(0.5); transform: rotate(3deg); }
+  .card-slot.targetable .card-mini { border-color: #f43f5e; box-shadow: 0 0 12px rgba(244, 63, 94, 0.85); animation: pulseRed 1s infinite alternate; }
+  .card-mini.selected-attacker { border-color: #38bdf8; box-shadow: 0 0 14px #38bdf8; }
+  .card-mini.has-activatable-ability {
+    border-color: #10b981 !important;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.75), inset 0 0 8px rgba(16, 185, 129, 0.35);
+    animation: pulseActivatable 1.6s infinite alternate ease-in-out;
+  }
+  .card-slot:hover .card-mini.has-activatable-ability {
+    border-color: #34d399 !important;
+    box-shadow: 0 0 20px rgba(52, 211, 153, 0.95), inset 0 0 12px rgba(52, 211, 153, 0.5);
+    transform: translateY(-3px) scale(1.02);
+  }
+  @keyframes pulseActivatable {
+    0% { box-shadow: 0 0 8px rgba(16, 185, 129, 0.5), inset 0 0 4px rgba(16, 185, 129, 0.2); }
+    100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.95), inset 0 0 12px rgba(16, 185, 129, 0.5); }
+  }
+  @keyframes pulseRed { from { box-shadow: 0 0 4px #f43f5e; } to { box-shadow: 0 0 14px #f43f5e; } }
+  @keyframes pulseMana { from { box-shadow: inset 0 0 4px var(--mana); } to { box-shadow: inset 0 0 20px var(--mana); } }
+  @keyframes pulseStrike { from { box-shadow: 0 0 6px rgba(244, 63, 94, 0.5); } to { box-shadow: 0 0 18px rgba(244, 63, 94, 0.95); } }
+
+  .card-mini-img { 
+    width: 100%; 
+    height: 100%; 
+    object-fit: fill; 
+    position: absolute; 
+    inset: 0; 
+    z-index: 1; 
+    pointer-events: none; 
+    display: block; 
+    border-radius: 5px; 
+    transform: translateZ(0); 
+    backface-visibility: hidden; 
+  }
+  /* Precise crop from pixel 60 to 760 of full 1000x1400 card art (capturing card name banner + artwork) */
+  .card-mini-img.board-crop-img { position: absolute; left: 0; top: -8.5714%; width: 100%; height: 200%; object-fit: fill; border-radius: 0; transform: translateZ(0); backface-visibility: hidden; }
+  .card-slot {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+  .mini-stat-overlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: visible; }
+  .board-kw-strip {
+    position: absolute; top: 3px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 2px; align-items: center; justify-content: center;
+    max-width: calc(100% - 54px); flex-wrap: wrap;
+    pointer-events: auto; z-index: 7;
+  }
+  .board-kw-badge {
+    width: 19px; height: 19px; border-radius: 50%;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.75);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.85);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; line-height: 1; cursor: help;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+    text-decoration: none !important;
+  }
+  .board-kw-badge:hover {
+    transform: scale(1.22);
+    border-color: #facc15;
+  }
+  .board-kw-badge.status-badge {
+    width: auto;
+    min-width: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: #f8fafc;
+  }
+  .board-kw-badge.status-frozen {
+    background: rgba(8, 47, 73, 0.96);
+    border-color: #38bdf8;
+    color: #bae6fd;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+  }
+  .board-kw-badge.status-poison {
+    background: rgba(5, 46, 22, 0.96);
+    border-color: #22c55e;
+    color: #bbf7d0;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+  }
+  .board-kw-badge.status-blind {
+    background: rgba(69, 26, 3, 0.96);
+    border-color: #f59e0b;
+    color: #fde68a;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+  }
+  .board-kw-badge.status-curse {
+    background: rgba(59, 7, 100, 0.96);
+    border-color: #c084fc;
+    color: #e9d5ff;
+    box-shadow: 0 0 8px rgba(192, 132, 252, 0.7);
+  }
+  .card-mini.card-frozen {
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.7), inset 0 0 16px rgba(125, 211, 252, 0.35);
+    border-color: #38bdf8 !important;
+  }
+  .card-mini.card-frozen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(186, 230, 253, 0.16), rgba(14, 165, 233, 0.22));
+    pointer-events: none;
+    z-index: 2;
+    border-radius: inherit;
+  }
+
+  /* Board State Live Stats: compact card-accurate icons with large legible numbers */
+  .mini-mana {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 26px;
+    height: 26px;
+    background: var(--icon-mana) center / contain no-repeat;
+    color: #fff;
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-indent: -1px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
+    text-shadow: 0 1px 3px #000, 0 0 4px #000;
+  }
+  .mini-mana span {
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .mini-gold {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 25px;
+    height: 25px;
+    background: var(--icon-gold) center / contain no-repeat;
+    color: #fff;
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-indent: -1.5px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
+    text-shadow: 0 1px 3px #000, 0 0 4px #000;
+  }
+  .mini-gold span {
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .mini-dex {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 24px;
+    height: 26px;
+    background: var(--icon-dex) center / contain no-repeat;
+    color: #fff;
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-indent: -1px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
+    text-shadow: 0 1px 3px #000, 0 0 4px #000;
+  }
+  .mini-dex span {
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .mini-atk-icon, .mini-atk-badge {
+    position: absolute;
+    top: 60%;
+    left: 2px;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: contain !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
+  }
+  .mini-atk-melee {
+    background-image: var(--icon-melee) !important;
+  }
+  .mini-atk-ranged {
+    background-image: var(--icon-ranged) !important;
+  }
+  .mini-atk-icon span, .mini-atk-badge span {
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    text-align: center;
+    text-shadow: 0 1px 3px #000, 0 0 4px #000;
+    position: relative;
+    left: 0;
+    top: 0;
+  }
+  .mini-charge-icon, .charge-meter {
+    position: absolute;
+    top: 60%;
+    right: 2px;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 24px;
+    height: 24px;
+    background: var(--icon-charge) center / contain no-repeat !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 0.8rem;
+    font-weight: 800;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    text-shadow: 0 1px 3px #000, 0 0 3px #000;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
+  }
+  .mini-charge-icon span, .charge-meter span {
+    font-size: 0.72rem;
+    line-height: 1;
+    font-weight: 800;
+    display: inline-block;
+    text-align: center;
+  }
+  .mini-hp {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    width: 25px;
+    height: 28px;
+    background: var(--icon-health) center / contain no-repeat;
+    color: #fff;
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 3px;
+    text-indent: -1px;
+    letter-spacing: -0.5px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
+    text-shadow: 0 1px 3px #000, 0 0 4px #000;
+  }
+  .mini-hp span {
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .mini-pow {
+    position: absolute;
+    bottom: 1px;
+    right: 1px;
+    width: 26px;
+    height: 26px;
+    background: var(--icon-power) center / contain no-repeat;
+    color: #fff;
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-indent: -1.5px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
+    text-shadow: 0 1px 3px #000, 0 0 4px #000;
+  }
+  .mini-pow span {
+    font-family: 'Runa Serif', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .mini-equip-pill { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); z-index: 3; background: rgba(15, 23, 42, 0.92); border: 1px solid var(--gold); color: var(--gold); padding: 1px 5px; border-radius: 8px; font-size: 0.55rem; font-weight: 800; white-space: nowrap; }
+
+  /* Board Only Live Stat Positioning Overrides */
+  /* 1. Skill live board stats: Attack in bottom-left corner, Charge in bottom-right corner */
+  .mini-stat-overlay .mini-skill-atk,
+  .skill-mini .mini-atk-icon {
+    top: auto !important;
+    bottom: 2px !important;
+    left: 2px !important;
+    right: auto !important;
+    transform: none !important;
+  }
+  .mini-stat-overlay .mini-skill-charge,
+  .skill-mini .mini-charge-icon {
+    top: auto !important;
+    bottom: 2px !important;
+    right: 2px !important;
+    left: auto !important;
+    transform: none !important;
+  }
+
+  /* 2. Ally live board stats: Charge in top-left (where mana was), Attack in middle bottom */
+  .mini-stat-overlay .mini-ally-charge,
+  .ally-mini .mini-charge-icon {
+    top: 2px !important;
+    left: 2px !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+  }
+  .mini-stat-overlay .mini-ally-atk,
+  .ally-mini .mini-atk-icon {
+    top: auto !important;
+    bottom: 2px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+
+  /* 3. Hero live board stats: Attack in middle bottom when equipped/attacking */
+  .mini-stat-overlay .mini-hero-atk,
+  .hero-mini .mini-atk-icon {
+    top: auto !important;
+    bottom: 2px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+  .board-quick-strike-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.92);
+    z-index: 8;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1.5px solid #fbbf24;
+    background: linear-gradient(135deg, rgba(185, 28, 28, 0.94), rgba(217, 119, 6, 0.94));
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), 0 0 10px rgba(245, 158, 11, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .card-mini:hover .board-quick-strike-btn,
+  .card-slot:hover .board-quick-strike-btn,
+  .board-quick-strike-btn:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .board-quick-strike-btn:hover {
+    transform: translate(-50%, -50%) scale(1.08);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.95), 0 0 14px rgba(251, 191, 36, 0.85);
+  }
+
+  .deck-hero-art-banner {
+    position: relative;
+    width: 100%;
+    height: 92px;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 8px;
+    background: #0b1220;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .deck-hero-art-banner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 24%;
+    transform: scale(1.24);
+    transform-origin: 50% 24%;
+    display: block;
+    pointer-events: none;
+  }
+  .deck-hero-art-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(21, 29, 40, 0.88) 0%, rgba(21, 29, 40, 0.15) 45%, transparent 100%);
+    pointer-events: none;
+  }
+
+  .pile-box.discard-pile { cursor: pointer; transition: all 0.2s ease; }
+  .pile-box.discard-pile:hover { border-color: var(--gold); background: rgba(30, 41, 59, 0.9); transform: translateY(-1px); }
+
+  .health-bar-container { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: rgba(15, 23, 42, 0.9); z-index: 4; overflow: hidden; }
+  .health-bar-fill { height: 100%; background: var(--health); transition: width 0.3s; }
+
