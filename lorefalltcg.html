@@ -14860,7 +14860,7 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
     </div>
   `;
 }
-function handleCardInteraction(pIdx, zone, slot) {
+async function handleCardInteraction(pIdx, zone, slot) {
   const p = gameState.players[pIdx];
   let card = null;
   
