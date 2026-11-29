@@ -1025,8 +1025,24 @@ function renderClashScreen() {
   const aCardHTML = `<div class="fc-container" style="width:325px; margin:0; padding:8px; box-shadow:0 8px 30px rgba(0,0,0,0.7);">${generateFullCardView(currentClash.attacker, currentClash.attackerPlayer, currentClash.aInfo.type, currentClash.aInfo.slot, false, "COMBAT", true)}</div>`;
   const dCardHTML = `<div class="fc-container" style="width:325px; margin:0; padding:8px; box-shadow:0 8px 30px rgba(0,0,0,0.7);">${generateFullCardView(dUnit, currentClash.defenderPlayer, currentClash.tType, currentClash.tSlot, false, "COMBAT", true)}</div>`;
 
-  document.getElementById('clash-attacker-col').innerHTML = `<h3 style="color:var(--mana);">${aUnit.name}</h3><div class="clash-card-wrapper">${aCardHTML}</div><div class="clash-hp-bar"><div class="clash-hp-fill" id="clash-a-fill"></div><div class="clash-hp-text" id="clash-a-hp"></div></div>`;
-  document.getElementById('clash-defender-col').innerHTML = `<h3 style="color:var(--health);">${dUnit.name}</h3><div class="clash-card-wrapper">${dCardHTML}</div><div class="clash-hp-bar"><div class="clash-hp-fill" id="clash-d-fill"></div><div class="clash-hp-text" id="clash-d-hp"></div></div>`;
+  const formatEquipBanner = (weapons) => {
+    if (!Array.isArray(weapons) || weapons.length === 0) return "";
+    const labels = weapons.map(eq => {
+      if (!eq) return null;
+      const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
+      if (eqAtkType === "Ranged" && eq.rangedAttack) return `${eq.name} (+${eq.rangedAttack} Ranged)`;
+      if (eq.attack && eqAtkType !== "Ranged") return `${eq.name} (+${eq.temp_overrideAttackDie || eq.attack})`;
+      const pMod = eq.powerModifier !== undefined ? eq.powerModifier : eq.power;
+      if (pMod) return `${eq.name} (Bonus +${pMod} POW)`;
+      return eq.name;
+    }).filter(Boolean);
+    return labels.length > 0 ? `<div class="clash-equip-bonus-banner">⚔️ Using Equipment Bonus: ${labels.join(' • ')}</div>` : "";
+  };
+  const aEquipBanner = formatEquipBanner(currentClash.aInfo.activeWeapons);
+  const dEquipBanner = formatEquipBanner(currentClash.defActiveWeapons);
+
+  document.getElementById('clash-attacker-col').innerHTML = `<h3 style="color:var(--mana);">${aUnit.name}</h3><div class="clash-card-wrapper">${aCardHTML}</div>${aEquipBanner}<div class="clash-hp-bar"><div class="clash-hp-fill" id="clash-a-fill"></div><div class="clash-hp-text" id="clash-a-hp"></div></div>`;
+  document.getElementById('clash-defender-col').innerHTML = `<h3 style="color:var(--health);">${dUnit.name}</h3><div class="clash-card-wrapper">${dCardHTML}</div>${dEquipBanner}<div class="clash-hp-bar"><div class="clash-hp-fill" id="clash-d-fill"></div><div class="clash-hp-text" id="clash-d-hp"></div></div>`;
 
   updateClashHPBars();
   const clashLogEl = document.getElementById('clash-log');
@@ -1424,9 +1440,56 @@ async function rollClashAttacker() {
           totalDieRoll = baseFlat * (isCrit ? 2 : 1);
           logMsg += `Slice and Dice (Dagger Equipped): <strong>${totalDieRoll}</strong> flat damage ${isCrit ? "<span class='log-crit'>(CRIT!)</span>" : ""}<br>`;
       } else {
+          const activeWeaponsPre = currentClash.aInfo.activeWeapons || [];
+          const hasMainAdv = (isAdv || isDisadv || isDoubleAdv || aptitudeVal > 0);
+          const meleeFlatBonuses = [];
+          const simultaneousBonusDice = [];
+          const bundledWeaponSet = new Set();
+          let bundledStaticMods = false;
+
+          for (let eq of activeWeaponsPre) {
+              const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
+              if (eq.attack && eqAtkType !== "Ranged") {
+                  let wDie = eq.temp_overrideAttackDie || eq.attack;
+                  let eqAdv = checkKeyword(eq, currentClash.attackerPlayer, "advantage");
+                  let eqDisadv = checkKeyword(eq, currentClash.attackerPlayer, "disadvantage");
+                  let eqDouble = checkKeyword(eq, currentClash.attackerPlayer, "doubleAdvantage");
+                  let eqApt = getAptitudeVal(eq, currentClash.attackerPlayer);
+                  if (!hasMainAdv && !eqAdv && !eqDisadv && !eqDouble && eqApt === 0) {
+                      let rObj = rollDieAdvDetailed(wDie, false, false, false, 0);
+                      simultaneousBonusDice.push({ label: eq.name, dieType: wDie, rollVal: rObj.finalRoll });
+                      bundledWeaponSet.add(eq);
+                  }
+              } else if (eqAtkType !== "Ranged" && (eq.powerModifier || eq.power)) {
+                  const pMod = eq.powerModifier !== undefined ? eq.powerModifier : eq.power;
+                  meleeFlatBonuses.push({ name: eq.name, amount: pMod });
+              }
+          }
+          if (!hasMainAdv && aUnit.mechanics && aUnit.mechanics.staticModifiers) {
+              for (let mod of aUnit.mechanics.staticModifiers) {
+                  if (mod.effect && mod.effect.action === "bonusAttackDie") {
+                      if (evaluateCondition(mod.condition, aUnit, { triggerPlayer: currentClash.attackerPlayer })) {
+                          let mult = 1;
+                          if (mod.effect.multiplier === "LeviathanCounter") mult = aUnit.LeviathanCounters || 0;
+                          for (let i = 0; i < mult; i++) {
+                              let rObj = rollDieAdvDetailed(mod.effect.value, false, false, false, 0);
+                              simultaneousBonusDice.push({ label: "Bonus Die", dieType: mod.effect.value, rollVal: rObj.finalRoll });
+                          }
+                          bundledStaticMods = true;
+                      }
+                  }
+              }
+          }
+
+          const equipCallout = activeWeaponsPre.length > 0
+              ? `<div style="color:#fbbf24; font-weight:700; margin-top:4px;">⚔️ Using Equipment Bonus: ${activeWeaponsPre.map(w => w.name).join(', ')}</div>`
+              : "";
+
           let rollObj = rollDieAdvDetailed(dieType, isAdv, isDisadv, isDoubleAdv, aptitudeVal);
+          if (simultaneousBonusDice.length > 0) rollObj.bonusDice = simultaneousBonusDice;
+          if (meleeFlatBonuses.length > 0) rollObj.flatBonuses = meleeFlatBonuses;
           let dieRoll1 = rollObj.finalRoll;
-          await performAnimatedRoll("Melee Attack", `<strong>${aUnit.name}</strong> is rolling their attack! (${dieType})${advText}`, dieRoll1, 0, null, false, rollObj, currentClash.attackerPlayer.index);
+          await performAnimatedRoll("Melee Attack", `<strong>${aUnit.name}</strong> is rolling their attack! (${dieType})${advText}${equipCallout}`, dieRoll1, 0, null, false, rollObj, currentClash.attackerPlayer.index);
 
           const rerollAbility = currentClash.attacker.mechanics?.passiveAbilities?.find(a => a.trigger === "onDieRoll" && a.condition?.value === 1 && a.effect?.action === "rerollDie");
           if (dieRoll1 === 1 && rerollAbility) {
@@ -1455,14 +1518,32 @@ async function rollClashAttacker() {
           } else {
               logMsg += `Melee Dice: ${rollDisp} ${advText}<br>`;
           }
+          currentClash._bundledWeaponSet = bundledWeaponSet;
+          currentClash._bundledStaticMods = bundledStaticMods;
+          currentClash._simultaneousBonusDice = simultaneousBonusDice;
       }
 
       currentClash.atkSkillDieRoll = totalDieRoll;
       let extraDiceTotal = 0;
       const activeWeapons = currentClash.aInfo.activeWeapons || [];
+      const bundledWeaponSet = currentClash._bundledWeaponSet || new Set();
+      const bundledStaticMods = !!currentClash._bundledStaticMods;
+      const simultaneousBonusDice = currentClash._simultaneousBonusDice || [];
+      delete currentClash._bundledWeaponSet;
+      delete currentClash._bundledStaticMods;
+      delete currentClash._simultaneousBonusDice;
+
+      if (simultaneousBonusDice.length > 0) {
+          for (let bd of simultaneousBonusDice) {
+              extraDiceTotal += bd.rollVal;
+              logMsg += `${bd.label === "Bonus Die" ? "Bonus Die" : `Equipment Die (${bd.label} - ${bd.dieType})`}: ${bd.rollVal}<br>`;
+          }
+      }
+
       for (let eq of activeWeapons) {
           const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
           if (eq.attack && eqAtkType !== "Ranged") {
+              if (bundledWeaponSet.has(eq)) continue;
               let wDie = eq.temp_overrideAttackDie || eq.attack;
               let eqAdv = checkKeyword(eq, currentClash.attackerPlayer, "advantage");
               let eqDisadv = checkKeyword(eq, currentClash.attackerPlayer, "disadvantage");
@@ -1487,7 +1568,7 @@ async function rollClashAttacker() {
           }
       }
       
-      if (aUnit.mechanics && aUnit.mechanics.staticModifiers) {
+      if (!bundledStaticMods && aUnit.mechanics && aUnit.mechanics.staticModifiers) {
           for (let mod of aUnit.mechanics.staticModifiers) {
               if (mod.effect && mod.effect.action === "bonusAttackDie") {
                   if (evaluateCondition(mod.condition, aUnit, { triggerPlayer: currentClash.attackerPlayer })) {
@@ -1757,11 +1838,62 @@ async function rollClashDefender() {
       }
 
       let totalDieRoll = 0;
+      const defActiveWeapons = currentClash.defActiveWeapons || [];
+      const hasCounterAdv = (isAdv || isDisadv || isDoubleAdv || aptitudeVal > 0);
+      const counterFlatBonuses = [];
+      const simultaneousCounterBonusDice = [];
+      const bundledCounterWeaponSet = new Set();
+      let bundledCounterStaticMods = false;
+      const eligibleDefWeapons = [];
+
+      for (let eq of defActiveWeapons) {
+          const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
+          const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
+          if (eq !== counterActor && eqAtkType === "Melee" && (isFreeCounter || (eq.charge || 0) >= reqWCharge)) {
+              eligibleDefWeapons.push(eq);
+              if (eq.attack) {
+                  let wDie = eq.temp_overrideAttackDie || eq.attack;
+                  let eqAdv = checkKeyword(eq, currentClash.defenderPlayer, "advantage");
+                  let eqDisadv = checkKeyword(eq, currentClash.defenderPlayer, "disadvantage");
+                  let eqDouble = checkKeyword(eq, currentClash.defenderPlayer, "doubleAdvantage");
+                  let eqApt = getAptitudeVal(eq, currentClash.defenderPlayer);
+                  if (counterActor.attack && !hasCounterAdv && !eqAdv && !eqDisadv && !eqDouble && eqApt === 0) {
+                      let rObj = rollDieAdvDetailed(wDie, false, false, false, 0);
+                      simultaneousCounterBonusDice.push({ label: eq.name, dieType: wDie, rollVal: rObj.finalRoll });
+                      bundledCounterWeaponSet.add(eq);
+                  }
+              } else if (eq.powerModifier || eq.power) {
+                  const pMod = eq.powerModifier !== undefined ? eq.powerModifier : eq.power;
+                  counterFlatBonuses.push({ name: eq.name, amount: pMod });
+              }
+          }
+      }
+      if (counterActor.attack && !hasCounterAdv && charWithStats.mechanics && charWithStats.mechanics.staticModifiers) {
+          for (let mod of charWithStats.mechanics.staticModifiers) {
+              if (mod.effect && mod.effect.action === "bonusAttackDie") {
+                  if (evaluateCondition(mod.condition, charWithStats, { triggerPlayer: currentClash.defenderPlayer })) {
+                      let mult = 1;
+                      if (mod.effect.multiplier === "LeviathanCounter") mult = charWithStats.LeviathanCounters || 0;
+                      for (let i = 0; i < mult; i++) {
+                          let rObj = rollDieAdvDetailed(mod.effect.value, false, false, false, 0);
+                          simultaneousCounterBonusDice.push({ label: "Bonus Die", dieType: mod.effect.value, rollVal: rObj.finalRoll });
+                      }
+                      bundledCounterStaticMods = true;
+                  }
+              }
+          }
+      }
+
       if (counterActor.attack) {
           const cDie = getEffectiveAttackDie(counterActor, currentClash.defenderPlayer) || counterActor.attack || "D4"; 
+          const counterEquipCallout = eligibleDefWeapons.length > 0
+              ? `<div style="color:#fbbf24; font-weight:700; margin-top:4px;">⚔️ Using Equipment Bonus: ${eligibleDefWeapons.map(w => w.name).join(', ')}</div>`
+              : "";
           let rollObj = rollDieAdvDetailed(cDie, isAdv, isDisadv, isDoubleAdv, aptitudeVal);
+          if (simultaneousCounterBonusDice.length > 0) rollObj.bonusDice = simultaneousCounterBonusDice;
+          if (counterFlatBonuses.length > 0) rollObj.flatBonuses = counterFlatBonuses;
           let dieRoll1 = rollObj.finalRoll;
-          await performAnimatedRoll("Counterstrike Roll", `<strong>${charName}</strong> rolls Counterstrike! (${cDie})${advText}`, dieRoll1, 0, null, false, rollObj, currentClash.defenderPlayer.index);
+          await performAnimatedRoll("Counterstrike Roll", `<strong>${charName}</strong> rolls Counterstrike! (${cDie})${advText}${counterEquipCallout}`, dieRoll1, 0, null, false, rollObj, currentClash.defenderPlayer.index);
           totalDieRoll = dieRoll1;
           
           const rerollAbility = counterActor.mechanics?.passiveAbilities?.find(a => a.trigger === "onDieRoll" && a.condition?.value === 1 && a.effect?.action === "rerollDie");
@@ -1795,30 +1927,37 @@ async function rollClashDefender() {
       currentClash.defSkillDieRoll = totalDieRoll;
       let extraDiceTotal = 0;
       let counterWeaponPow = 0;
-      const defActiveWeapons = currentClash.defActiveWeapons || [];
+      if (simultaneousCounterBonusDice.length > 0) {
+          for (let bd of simultaneousCounterBonusDice) {
+              extraDiceTotal += bd.rollVal;
+              logMsg += `${bd.label === "Bonus Die" ? "Bonus Die" : `Equipment Die (${bd.label} - ${bd.dieType})`}: ${bd.rollVal}<br>`;
+          }
+      }
       for (let eq of defActiveWeapons) {
           const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
           const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
           if (eq !== counterActor && eqAtkType === "Melee" && (isFreeCounter || (eq.charge || 0) >= reqWCharge)) {
               if (eq.attack) {
-                  let wDie = eq.temp_overrideAttackDie || eq.attack;
-                  let eqAdv = checkKeyword(eq, currentClash.defenderPlayer, "advantage");
-                  let eqDisadv = checkKeyword(eq, currentClash.defenderPlayer, "disadvantage");
-                  let eqDouble = checkKeyword(eq, currentClash.defenderPlayer, "doubleAdvantage");
-                  let eqApt = getAptitudeVal(eq, currentClash.defenderPlayer);
-                          
-                  let eqAdvText = "";
-                  if (eqApt > 0) eqAdvText = ` <em style='color:#38bdf8;'>(Aptitude ${eqApt}x Advantage: ${eqApt + 1} Rolls)</em>`;
-                  else if (eqDouble) eqAdvText = " <em style='color:#38bdf8;'>(Double Advantage)</em>";
-                  else if (eqAdv) eqAdvText = " <em style='color:#38bdf8;'>(Advantage)</em>";
-                  else if (eqDisadv) eqAdvText = " <em style='color:#f43f5e;'>(Disadvantage)</em>";
+                  if (!bundledCounterWeaponSet.has(eq)) {
+                      let wDie = eq.temp_overrideAttackDie || eq.attack;
+                      let eqAdv = checkKeyword(eq, currentClash.defenderPlayer, "advantage");
+                      let eqDisadv = checkKeyword(eq, currentClash.defenderPlayer, "disadvantage");
+                      let eqDouble = checkKeyword(eq, currentClash.defenderPlayer, "doubleAdvantage");
+                      let eqApt = getAptitudeVal(eq, currentClash.defenderPlayer);
+                              
+                      let eqAdvText = "";
+                      if (eqApt > 0) eqAdvText = ` <em style='color:#38bdf8;'>(Aptitude ${eqApt}x Advantage: ${eqApt + 1} Rolls)</em>`;
+                      else if (eqDouble) eqAdvText = " <em style='color:#38bdf8;'>(Double Advantage)</em>";
+                      else if (eqAdv) eqAdvText = " <em style='color:#38bdf8;'>(Advantage)</em>";
+                      else if (eqDisadv) eqAdvText = " <em style='color:#f43f5e;'>(Disadvantage)</em>";
 
-                  let rObj = rollDieAdvDetailed(wDie, eqAdv, eqDisadv, eqDouble, eqApt);
-                  let r = rObj.finalRoll;
-                  await performAnimatedRoll("Equipment Counter Roll", `<strong>${charName}</strong> rolls for ${eq.name}! (${wDie})${eqAdvText}`, r, 0, null, false, rObj, currentClash.defenderPlayer.index);
-                  extraDiceTotal += r;
-                  let eqRollDisp = (rObj && rObj.allRolls && rObj.allRolls.length > 1) ? `[${rObj.allRolls.join(', ')}] &rarr; Highest: ${r}` : `${r}`;
-                  logMsg += `Equipment Die (${wDie}): ${eqRollDisp} ${eqAdvText}<br>`;
+                      let rObj = rollDieAdvDetailed(wDie, eqAdv, eqDisadv, eqDouble, eqApt);
+                      let r = rObj.finalRoll;
+                      await performAnimatedRoll("Equipment Counter Roll", `<strong>${charName}</strong> rolls for ${eq.name}! (${wDie})${eqAdvText}`, r, 0, null, false, rObj, currentClash.defenderPlayer.index);
+                      extraDiceTotal += r;
+                      let eqRollDisp = (rObj && rObj.allRolls && rObj.allRolls.length > 1) ? `[${rObj.allRolls.join(', ')}] &rarr; Highest: ${r}` : `${r}`;
+                      logMsg += `Equipment Die (${wDie}): ${eqRollDisp} ${eqAdvText}<br>`;
+                  }
               } else if (eq.powerModifier || eq.power) {
                   const pMod = eq.powerModifier !== undefined ? eq.powerModifier : eq.power;
                   counterWeaponPow += pMod;
@@ -1828,7 +1967,7 @@ async function rollClashDefender() {
           }
       }
 
-      if (charWithStats.mechanics && charWithStats.mechanics.staticModifiers) {
+      if (!bundledCounterStaticMods && charWithStats.mechanics && charWithStats.mechanics.staticModifiers) {
           for (let mod of charWithStats.mechanics.staticModifiers) {
               if (mod.effect && mod.effect.action === "bonusAttackDie") {
                   if (evaluateCondition(mod.condition, charWithStats, { triggerPlayer: currentClash.defenderPlayer })) {

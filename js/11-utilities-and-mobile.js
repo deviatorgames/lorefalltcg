@@ -66,22 +66,55 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
         if (forceWin) {
             sendOnlineBroadcast({
                 type: 'UI_ROLL_FORCE_WIN',
-                title, text, modifier, targetVal, forceWin, rollerIndex
+                title, text, modifier, targetVal, forceWin, rollDetails, rollerIndex
             });
         } else {
             sendOnlineBroadcast({
                 type: 'UI_ROLL_PREPARE',
-                title, text, modifier, targetVal, forceWin, rollerIndex
+                title, text, modifier, targetVal, forceWin, rollDetails, rollerIndex
             });
         }
     }
     return new Promise(resolve => {
         const modal = document.getElementById('game-modal');
         document.getElementById('modal-title').innerText = title;
-        let resultHTML = forceWin ? "<div style='color:#10b981; font-weight:bold; font-size:1.4rem; margin-top:15px; text-align:center;'>AUTO-SUCCESS!</div>" : `
-            <div style="font-size:4.5rem; font-weight:bold; color:var(--mana); text-align:center; margin: 15px 0; transition: transform 0.1s;" id="animated-roll-val">?</div>
-            <div id="roll-calc-text" style="text-align:center; font-size:1.1rem; opacity:0; transition: opacity 0.3s;"></div>
-        `;
+
+        const parseMaxDie = (dStr) => {
+            const m = String(dStr || "D20").match(/D(\d+)/i);
+            return m ? parseInt(m[1], 10) : 20;
+        };
+        let dieMatch = text.match(/\((D\d+)\)/i);
+        let dieType = dieMatch ? dieMatch[1].toUpperCase() : "D20";
+
+        const buildDiceRowHTML = (details) => {
+            const advCount = (details && Array.isArray(details.allRolls) && details.allRolls.length > 1) ? details.allRolls.length : 1;
+            const bonusDice = (details && Array.isArray(details.bonusDice)) ? details.bonusDice : [];
+            const flatBonuses = (details && Array.isArray(details.flatBonuses)) ? details.flatBonuses : [];
+
+            let html = `<div class="roll-dice-row" id="animated-roll-row">`;
+            if (advCount > 1) {
+                for (let i = 0; i < advCount; i++) {
+                    html += `<div class="roll-die-box" data-adv-idx="${i}"><div class="roll-die-label">${dieType} #${i + 1}</div><div class="roll-die-val">?</div></div>`;
+                }
+            } else {
+                html += `<div class="roll-die-box" data-main-die="1"><div class="roll-die-label">${dieType}</div><div class="roll-die-val" id="animated-roll-val">?</div></div>`;
+            }
+            bonusDice.forEach((b, idx) => {
+                const bLabel = b.label || 'Bonus';
+                const bDie = b.dieType || 'D6';
+                html += `<div class="roll-die-box is-bonus" data-bonus-idx="${idx}"><div class="roll-die-label">${bLabel} (${bDie})</div><div class="roll-die-val">?</div></div>`;
+            });
+            flatBonuses.forEach(fb => {
+                const fbText = fb.label ? fb.label : `${fb.name ? fb.name + ': ' : ''}Bonus +${fb.amount}`;
+                html += `<div class="roll-flat-bonus-pill">⚔️ ${fbText}</div>`;
+            });
+            html += `</div>`;
+            return html;
+        };
+
+        let resultHTML = forceWin
+            ? "<div style='color:#10b981; font-weight:bold; font-size:1.4rem; margin-top:15px; text-align:center;'>AUTO-SUCCESS!</div>"
+            : `${buildDiceRowHTML(rollDetails)}<div id="roll-calc-text" style="text-align:center; font-size:1.1rem; opacity:0; transition: opacity 0.3s;"></div>`;
         document.getElementById('modal-body').innerHTML = `<div style="text-align:center; font-size:1.1rem;">${text}</div>${resultHTML}`;
         const c = document.getElementById('modal-actions'); 
         c.innerHTML = "";
@@ -115,9 +148,6 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
                 autoDismissTimer = setTimeout(finishAndResolve, 1800);
             }
         } else {
-            let dieMatch = text.match(/\((D\d+)\)/);
-            let dieType = dieMatch ? dieMatch[1] : "D20";
-
             let rollStarted = false;
             const startRollAnimation = (fVal = finalRoll, rDetails = rollDetails) => {
                 if (rollStarted) return;
@@ -127,25 +157,76 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
                     AudioManager.playDiceRoll();
                 }
                 if (c.contains(btn)) btn.style.display = 'none';
-                const el = document.getElementById('animated-roll-val');
+
+                const actualDetails = rDetails || rollDetails;
+                const rowContainer = document.getElementById('animated-roll-row');
+                if (rowContainer && actualDetails) {
+                    const existingAdvCount = rowContainer.querySelectorAll('[data-adv-idx]').length;
+                    const neededAdvCount = (Array.isArray(actualDetails.allRolls) && actualDetails.allRolls.length > 1) ? actualDetails.allRolls.length : 0;
+                    const existingBonusCount = rowContainer.querySelectorAll('[data-bonus-idx]').length;
+                    const neededBonusCount = Array.isArray(actualDetails.bonusDice) ? actualDetails.bonusDice.length : 0;
+                    if (existingAdvCount !== neededAdvCount || existingBonusCount !== neededBonusCount) {
+                        rowContainer.outerHTML = buildDiceRowHTML(actualDetails);
+                    }
+                }
+
                 let startTime = Date.now();
                 let delay = 30; // Starts fast
+                const maxDie = parseMaxDie(dieType);
+
                 function flash() {
                     let elapsed = Date.now() - startTime;
+                    const rowEl = document.getElementById('animated-roll-row');
                     if (elapsed > 1100) {
                         const actualFinal = (fVal !== null && fVal !== undefined) ? fVal : finalRoll;
-                        const actualDetails = rDetails || rollDetails;
-                        el.innerText = actualFinal;
-                        el.style.transform = "scale(1.3)";
-                        setTimeout(() => el.style.transform = "scale(1)", 150);
-                        
-                        let total = actualFinal + modifier;
+                        const advBoxes = rowEl ? Array.from(rowEl.querySelectorAll('[data-adv-idx]')) : [];
+                        const mainBox = rowEl ? rowEl.querySelector('[data-main-die]') : null;
+                        const bonusBoxes = rowEl ? Array.from(rowEl.querySelectorAll('[data-bonus-idx]')) : [];
+
+                        if (advBoxes.length > 0 && actualDetails && Array.isArray(actualDetails.allRolls)) {
+                            const chosenIdx = actualDetails.allRolls.indexOf(actualFinal);
+                            advBoxes.forEach((box, idx) => {
+                                const valEl = box.querySelector('.roll-die-val');
+                                const v = actualDetails.allRolls[idx];
+                                if (valEl && v !== undefined) valEl.innerText = v;
+                                if (idx === chosenIdx) {
+                                    box.classList.add('is-chosen');
+                                } else {
+                                    box.classList.add('is-discarded');
+                                }
+                            });
+                        } else if (mainBox) {
+                            const valEl = mainBox.querySelector('.roll-die-val');
+                            if (valEl) {
+                                valEl.innerText = actualFinal;
+                                mainBox.style.transform = "scale(1.18)";
+                                setTimeout(() => { mainBox.style.transform = "scale(1)"; }, 160);
+                            }
+                        }
+
+                        const bonusDiceArr = (actualDetails && Array.isArray(actualDetails.bonusDice)) ? actualDetails.bonusDice : [];
+                        let bonusDiceSum = 0;
+                        let bonusBreakdown = "";
+                        bonusDiceArr.forEach((b, idx) => {
+                            const bVal = (b && b.rollVal !== undefined && b.rollVal !== null) ? b.rollVal : 0;
+                            bonusDiceSum += bVal;
+                            const bBox = bonusBoxes[idx];
+                            if (bBox) {
+                                const valEl = bBox.querySelector('.roll-die-val');
+                                if (valEl) valEl.innerText = bVal;
+                                bBox.style.transform = "scale(1.15)";
+                                setTimeout(() => { bBox.style.transform = "scale(1)"; }, 160);
+                            }
+                            bonusBreakdown += `${b.label || 'Bonus Die'} (${b.dieType || 'D6'}): +${bVal}<br>`;
+                        });
+
+                        let total = actualFinal + bonusDiceSum + modifier;
                         let isSuccess = targetVal ? (total >= targetVal) : null;
                         let resultMsg = isSuccess === true ? "<div style='color:#10b981; font-weight:bold; font-size:1.4rem; margin-top:10px;'>SUCCESS!</div>" : (isSuccess === false ? "<div style='color:#f43f5e; font-weight:bold; font-size:1.4rem; margin-top:10px;'>FAILED!</div>" : "");
-                        
+
                         let rollsBreakdown = "";
                         if (actualDetails && actualDetails.allRolls && actualDetails.allRolls.length > 1) {
-                            const rollsLabel = actualDetails.aptitudeVal > 0 
+                            const rollsLabel = actualDetails.aptitudeVal > 0
                                 ? `Aptitude (${actualDetails.aptitudeVal}x Adv, ${actualDetails.allRolls.length} rolls)`
                                 : (actualDetails.isDoubleAdv ? `Double Advantage (3 rolls)` : (actualDetails.isDisadv && !actualDetails.isAdv ? `Disadvantage (2 rolls)` : `Advantage (2 rolls)`));
                             const keptWord = (actualDetails.isDisadv && !actualDetails.isAdv && !actualDetails.isDoubleAdv && actualDetails.aptitudeVal === 0) ? "Lowest" : "Highest";
@@ -153,9 +234,9 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
                         }
 
                         const calcText = document.getElementById('roll-calc-text');
-                        calcText.innerHTML = `${rollsBreakdown}Base Roll: ${actualFinal}<br>Modifier: +${modifier}<br>Total: <strong>${total}</strong>${resultMsg}`;
+                        calcText.innerHTML = `${rollsBreakdown}Base Roll: ${actualFinal}<br>${bonusBreakdown}Modifier: +${modifier}<br>Total: <strong>${total}</strong>${resultMsg}`;
                         calcText.style.opacity = 1;
-                        
+
                         c.innerHTML = "";
                         const contBtn = document.createElement('button');
                         contBtn.className = 'btn btn-primary';
@@ -169,8 +250,17 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
                             autoDismissTimer = setTimeout(finishAndResolve, 2400);
                         }
                     } else {
-                        let maxDie = parseInt(dieType.replace(/\D/g, "")) || 20;
-                        el.innerText = Math.floor(Math.random() * maxDie) + 1;
+                        if (rowEl) {
+                            rowEl.querySelectorAll('[data-adv-idx] .roll-die-val, [data-main-die] .roll-die-val').forEach(vEl => {
+                                vEl.innerText = Math.floor(Math.random() * maxDie) + 1;
+                            });
+                            const bonusDiceArr = (actualDetails && Array.isArray(actualDetails.bonusDice)) ? actualDetails.bonusDice : [];
+                            rowEl.querySelectorAll('[data-bonus-idx]').forEach((bBox, idx) => {
+                                const bMax = parseMaxDie((bonusDiceArr[idx] && bonusDiceArr[idx].dieType) || 'D6');
+                                const vEl = bBox.querySelector('.roll-die-val');
+                                if (vEl) vEl.innerText = Math.floor(Math.random() * bMax) + 1;
+                            });
+                        }
                         delay += (elapsed > 600 ? 15 : 0);
                         setTimeout(flash, delay);
                     }
@@ -187,11 +277,13 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
 
             const btn = document.createElement('button');
             btn.className = 'btn btn-primary';
+            const bonusDiceMeta = (rollDetails && Array.isArray(rollDetails.bonusDice)) ? rollDetails.bonusDice : [];
+            const diceBtnDesc = bonusDiceMeta.length > 0 ? `${dieType} + ${bonusDiceMeta.map(b => b.dieType || 'D6').join(' + ')}` : dieType;
 
             if (isOpponent) {
                 const rollerPlayer = (gameState && gameState.players && rollerIndex !== null && rollerIndex !== undefined) ? gameState.players[rollerIndex] : null;
                 const rollerName = rollerPlayer ? rollerPlayer.name : "Opponent";
-                btn.innerText = `⏳ Waiting for ${rollerName} to roll ${dieType}...`;
+                btn.innerText = `⏳ Waiting for ${rollerName} to roll ${diceBtnDesc}...`;
                 btn.style.background = "linear-gradient(135deg, #475569, #334155)";
                 btn.style.width = "100%";
                 btn.style.padding = "16px";
@@ -208,7 +300,7 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
                     setTimeout(() => startRollAnimation(finalRoll, rollDetails), 350);
                 }
             } else {
-                btn.innerText = `🎲 Roll ${dieType}`;
+                btn.innerText = `🎲 Roll ${diceBtnDesc}`;
                 btn.style.background = "linear-gradient(135deg, #f43f5e, #be123c)";
                 btn.style.width = "100%";
                 btn.style.padding = "16px";
