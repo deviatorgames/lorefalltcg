@@ -1295,9 +1295,23 @@ function handleCommonOnlineUIEvents(payload) {
   if (payload.type === 'UI_BOARD_SLASH') {
     if (payload.targetInfo) {
       const remaining = Math.max(0, (window._clashSlashEndAt || 0) - Date.now());
-      if (remaining > 0) setTimeout(() => playBoardSlashAnimation(payload.targetInfo), remaining + 40);
-      else playBoardSlashAnimation(payload.targetInfo);
+      if (remaining > 0) setTimeout(() => playBoardSlashAnimation(payload.targetInfo, payload.sound || 'slash1'), remaining + 40);
+      else playBoardSlashAnimation(payload.targetInfo, payload.sound || 'slash1');
     }
+    return true;
+  }
+  if (payload.type === 'UI_GAME_OVER') {
+    const showWinModal = () => {
+      if (typeof presentVictoryHeroShowcase === 'function') {
+        const winP = (payload.winnerIndex !== null && payload.winnerIndex !== undefined && gameState?.players)
+          ? gameState.players[payload.winnerIndex]
+          : null;
+        presentVictoryHeroShowcase(payload.title || 'VICTORY!', payload.headlineHTML || '', winP, true);
+      }
+    };
+    const holdRemaining = Math.max(0, (window._boardSlashHoldUntil || 0) - Date.now(), (window._clashSlashEndAt || 0) - Date.now());
+    if (holdRemaining > 0) setTimeout(showWinModal, holdRemaining + 350);
+    else showWinModal();
     return true;
   }
   if (payload.type === 'UI_DRAW_ANIMATION') {

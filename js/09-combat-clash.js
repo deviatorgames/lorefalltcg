@@ -1929,7 +1929,7 @@ function playClashSlashAnimation(colId) {
   playSlashAnimationOnContainer(wrapper, 'clash-card-hit-anim');
 }
 
-function playBoardSlashAnimation(targetInfo) {
+function playBoardSlashAnimation(targetInfo, soundType = 'slash1') {
   window._boardSlashHoldUntil = Math.max(window._boardSlashHoldUntil || 0, Date.now() + 950);
   const slotEl = getSlotElementForCardInfo(targetInfo);
   playSlashAnimationOnContainer(slotEl, 'board-card-hit-anim');
@@ -1941,8 +1941,9 @@ function playBoardSlashAnimation(targetInfo) {
     slotEl.appendChild(dmgEl);
     setTimeout(() => { if (dmgEl.isConnected) dmgEl.remove(); }, 1200);
   }
-  if (typeof AudioManager !== 'undefined' && AudioManager.playSlash1) {
-    AudioManager.playSlash1();
+  if (typeof AudioManager !== 'undefined') {
+    if (soundType === 'slash2' && AudioManager.playSlash2) AudioManager.playSlash2();
+    else if (AudioManager.playSlash1) AudioManager.playSlash1();
   }
 }
 
@@ -2683,6 +2684,15 @@ function handlePlayerElimination(player) {
   player.manaPool = 0;
   addLogEntry(`<strong style="color:#ef4444;">💀 ${player.name} (${player.hero.name}) has been defeated!</strong>`);
 
+  if (!player._defeatSlashShown) {
+    player._defeatSlashShown = true;
+    const heroTargetInfo = { playerIndex: player.index, zone: 'hero', slot: 0, label: 'DEFEATED!' };
+    playBoardSlashAnimation(heroTargetInfo, 'slash2');
+    if (onlineSession.active && onlineSession.role === 'HOST') {
+      sendOnlineBroadcast({ type: 'UI_BOARD_SLASH', targetInfo: heroTargetInfo, sound: 'slash2' });
+    }
+  }
+
   // Official Teams Rule: When a player's Hero reaches 0 HP, that player is eliminated,
   // all Allies and Equipment they controlled on the field are immediately removed from play,
   // and their Hero no longer generates Mana.
@@ -2744,24 +2754,163 @@ function handlePlayerElimination(player) {
   }
 }
 
+function presentVictoryHeroShowcase(title, headlineHTML, winningPlayer, fromNetwork = false) {
+  const hero = winningPlayer?.hero || null;
+  let heroVisualHTML = '';
+  if (hero) {
+    if (typeof hasCardArt === 'function' && hasCardArt(hero)) {
+      const artUrl = getCardArtUrl(hero);
+      const safeName = (hero.name || '').replace(/'/g, "\\'");
+      heroVisualHTML = `
+        <div style="display:flex; justify-content:center; margin:6px 0 12px;">
+          <div style="width:min(220px, 56vw); border-radius:12px; overflow:hidden; border:2px solid var(--gold); box-shadow:0 16px 40px rgba(0,0,0,0.92), 0 0 28px rgba(250,204,21,0.45); background:#0f172a;">
+            <img src="${artUrl}" alt="${safeName}" style="width:100%; height:auto; display:block;" onerror="handleCardArtError('${safeName}', this)">
+          </div>
+        </div>
+      `;
+    } else if (typeof generateClassicFullCardView === 'function') {
+      heroVisualHTML = `<div style="width:min(240px, 60vw); margin:6px auto 12px;">${generateClassicFullCardView(hero, winningPlayer, 'hero', 0, false, 'END', true)}</div>`;
+    }
+  }
+
+  const subLine = winningPlayer
+    ? `<div style="text-align:center; font-size:0.9rem; color:#cbd5e1; margin-top:4px;">Victor: <strong style="color:#38bdf8;">${winningPlayer.name}</strong>${hero ? ` • <strong>${hero.name}</strong> (${Math.max(0, hero.currentHealth || 0)} HP remaining)` : ''}</div>`
+    : '';
+
+  if (onlineSession.active && onlineSession.role === 'HOST' && !fromNetwork) {
+    sendOnlineBroadcast({
+      type: 'UI_GAME_OVER',
+      title,
+      headlineHTML,
+      winnerIndex: winningPlayer ? winningPlayer.index : null
+    });
+  }
+
+  const returnAction = () => {
+    if (onlineSession.active && typeof exitOnlineSession === 'function') exitOnlineSession(true);
+    else location.reload();
+  };
+
+  showModal(
+    title,
+    `${heroVisualHTML}${headlineHTML}${subLine}`,
+    [{ text: "Return to Menu", action: returnAction }]
+  );
+}
+
+async function resolveSimultaneousDefeatRollOff(tiedPlayers, modeLabel = '1V1') {
+  const candidates = (tiedPlayers || []).filter(p => p && p.hero);
+  if (candidates.length === 0) {
+    presentVictoryHeroShowcase("GAME OVER", `<h2 style='color:var(--gold); text-align:center;'>TIE GAME!</h2>`, null);
+    return;
+  }
+  if (candidates.length === 1) {
+    const solo = candidates[0];
+    presentVictoryHeroShowcase("VICTORY!", `<h2 style='color:var(--gold); text-align:center; margin:0;'>🏆 ${solo.name} IS THE VICTOR!</h2>`, solo);
+    return;
+  }
+
+  addLogEntry(`<strong style="color:var(--gold);">Simultaneous Defeat!</strong> Heroes roll Chance (D20 + Dexterity) to determine the Victor!`);
+
+  let pool = [...candidates];
+  let round = 1;
+  let winner = null;
+  let lastSummary = [];
+
+  while (!winner) {
+    const results = [];
+    for (const p of pool) {
+      const hero = p.hero;
+      const dex = (typeof getStat === 'function' ? getStat(hero, 'dexterity', p) : hero.dexterity) || 0;
+      const isAdv = typeof checkKeyword === 'function' ? checkKeyword(hero, p, "advantage") : false;
+      const isDisadv = typeof checkKeyword === 'function' ? checkKeyword(hero, p, "disadvantage") : false;
+      const isDoubleAdv = typeof checkKeyword === 'function' ? checkKeyword(hero, p, "doubleAdvantage") : false;
+      const aptVal = typeof getAptitudeVal === 'function' ? getAptitudeVal(hero, p) : 0;
+
+      const rollObj = (typeof rollD20AdvDetailed === 'function')
+        ? rollD20AdvDetailed(isAdv, isDisadv, isDoubleAdv, aptVal)
+        : { finalRoll: Math.floor(Math.random() * 20) + 1, allRolls: null };
+      const dieRoll = rollObj.finalRoll;
+      const total = dieRoll + dex;
+      const title = round > 1 ? `Sudden Death Tiebreaker #${round}` : "Simultaneous Defeat Chance Roll";
+
+      await performAnimatedRoll(
+        title,
+        `<strong>${hero.name}</strong> (${p.name}) rolls D20 + Dexterity (${dex}) for Victory!`,
+        dieRoll,
+        dex,
+        null,
+        false,
+        rollObj,
+        p.index
+      );
+      addLogEntry(`<strong>${hero.name}</strong> (${p.name}) rolled ${dieRoll} + Dex ${dex} = <strong style="color:var(--gold);">${total}</strong>`);
+      results.push({ player: p, total, dieRoll, dex });
+    }
+
+    lastSummary = results.map(r => `${r.player.hero.name}: ${r.total}`);
+    const maxTotal = Math.max(...results.map(r => r.total));
+    const top = results.filter(r => r.total === maxTotal);
+    if (top.length === 1) {
+      winner = top[0].player;
+    } else {
+      pool = top.map(t => t.player);
+      round++;
+      addLogEntry(`<strong style="color:#f59e0b;">Roll-off tied at ${maxTotal}! Re-rolling...</strong>`);
+    }
+  }
+
+  let modalTitle = "VICTORY!";
+  let headlineHTML = `<h2 style='color:var(--gold); text-align:center; margin:0;'>🏆 ${winner.name} IS THE VICTOR!</h2>`;
+  if (modeLabel === 'TEAMS') {
+    const teamNum = winner.index < 2 ? 1 : 2;
+    const tPlayers = teamNum === 1 ? [gameState.players[0], gameState.players[1]] : [gameState.players[2], gameState.players[3]];
+    const teamText = `TEAM ${teamNum} (${tPlayers[0]?.name.split(' (')[0]} & ${tPlayers[1]?.name.split(' (')[0]})`;
+    modalTitle = "GAME OVER — TEAMS (2v2)";
+    headlineHTML = `<h2 style='color:var(--gold); text-align:center; margin:0;'>🏆 ${teamText} — VICTORY!</h2>`;
+  } else if (modeLabel === 'FFA') {
+    modalTitle = "GAME OVER — FREE FOR ALL";
+    headlineHTML = `<h2 style='color:var(--gold); text-align:center; margin:0;'>👑 ${winner.name} IS THE VICTOR!</h2>`;
+  }
+  headlineHTML += `<div style="text-align:center; font-size:0.85rem; color:#fbbf24; margin-top:6px;">Won Simultaneous Defeat Chance Roll (${lastSummary.join(' vs ')})</div>`;
+
+  presentVictoryHeroShowcase(modalTitle, headlineHTML, winner);
+}
+
 function checkGameOver() {
+  if (gameState.gameOver) return;
+  let hadElimination = false;
+  const newlyEliminated = [];
   gameState.players.forEach(p => {
     if (p && p.hero && p.hero.currentHealth <= 0 && !p.isEliminated) {
+      hadElimination = true;
+      newlyEliminated.push(p);
       handlePlayerElimination(p);
     }
   });
+
+  const delayMs = hadElimination ? 2000 : 0;
 
   if (isTeamsMode()) {
     const team1Alive = (gameState.players[0] && !gameState.players[0].isEliminated) || (gameState.players[1] && !gameState.players[1].isEliminated);
     const team2Alive = (gameState.players[2] && !gameState.players[2].isEliminated) || (gameState.players[3] && !gameState.players[3].isEliminated);
     if (!team1Alive || !team2Alive) {
       gameState.gameOver = true;
+      if (!team1Alive && !team2Alive) {
+        const t1HeroP = newlyEliminated.find(p => p.index < 2) || gameState.players[0];
+        const t2HeroP = newlyEliminated.find(p => p.index >= 2) || gameState.players[2];
+        setTimeout(() => resolveSimultaneousDefeatRollOff([t1HeroP, t2HeroP], 'TEAMS'), delayMs);
+        return;
+      }
+      const winningPlayer = (team1Alive && !team2Alive)
+        ? (gameState.players.find((p, i) => i < 2 && p && !p.isEliminated) || gameState.players[0])
+        : (gameState.players.find((p, i) => i >= 2 && p && !p.isEliminated) || gameState.players[2]);
       const winnerText = (team1Alive && !team2Alive)
         ? `TEAM 1 (${gameState.players[0]?.name.split(' (')[0]} & ${gameState.players[1]?.name.split(' (')[0]})`
-        : ((!team1Alive && team2Alive)
-            ? `TEAM 2 (${gameState.players[2]?.name.split(' (')[0]} & ${gameState.players[3]?.name.split(' (')[0]})`
-            : "TIE");
-      showModal("GAME OVER — TEAMS (2v2)", `<h2 style='color:var(--gold); text-align:center;'>🏆 ${winnerText} WINS!</h2>`, [{ text: "Return to Menu", action: () => location.reload() }]);
+        : `TEAM 2 (${gameState.players[2]?.name.split(' (')[0]} & ${gameState.players[3]?.name.split(' (')[0]})`;
+      setTimeout(() => {
+        presentVictoryHeroShowcase("GAME OVER — TEAMS (2v2)", `<h2 style='color:var(--gold); text-align:center;'>🏆 ${winnerText} — VICTORY!</h2>`, winningPlayer);
+      }, delayMs);
     }
     return;
   }
@@ -2770,8 +2919,15 @@ function checkGameOver() {
     const livingPlayers = gameState.players.filter(p => p && !p.isEliminated && p.hero.currentHealth > 0);
     if (livingPlayers.length <= 1) {
       gameState.gameOver = true;
-      const winner = livingPlayers.length === 1 ? livingPlayers[0].name : "Tie!";
-      showModal("GAME OVER — FREE FOR ALL", `<h2 style='color:var(--gold); text-align:center;'>👑 ${winner} IS THE LAST HERO STANDING!</h2>`, [{ text: "Return to Menu", action: () => location.reload() }]);
+      if (livingPlayers.length === 0) {
+        const tied = newlyEliminated.length >= 2 ? newlyEliminated : gameState.players.filter(p => p && p.hero);
+        setTimeout(() => resolveSimultaneousDefeatRollOff(tied, 'FFA'), delayMs);
+        return;
+      }
+      const winningPlayer = livingPlayers[0];
+      setTimeout(() => {
+        presentVictoryHeroShowcase("GAME OVER — FREE FOR ALL", `<h2 style='color:var(--gold); text-align:center;'>👑 ${winningPlayer.name} IS THE VICTOR!</h2>`, winningPlayer);
+      }, delayMs);
     }
     return;
   }
@@ -2780,15 +2936,22 @@ function checkGameOver() {
   if (!p1Alive || !p2Alive) {
     gameState.gameOver = true;
     if (gameState.gameMode === "TUTORIAL") {
-      showTutorialVictoryModal();
+      setTimeout(() => showTutorialVictoryModal(), delayMs);
       return;
     }
     if (gameState.gameMode === "INDEPTH_TUTORIAL") {
-      showInDepthVictoryModal();
+      setTimeout(() => showInDepthVictoryModal(), delayMs);
       return;
     }
-    const winner = (p1Alive && !p2Alive) ? gameState.players[0].name : ((!p1Alive && p2Alive) ? gameState.players[1].name : "Tie!");
-    showModal("GAME OVER", "<h2 style='color:var(--gold); text-align:center;'>" + winner + " WINS!</h2>", [{ text: "Return to Menu", action: () => location.reload() }]);
+    if (!p1Alive && !p2Alive) {
+      setTimeout(() => resolveSimultaneousDefeatRollOff([gameState.players[0], gameState.players[1]], '1V1'), delayMs);
+      return;
+    }
+    const winningPlayer = (p1Alive && !p2Alive) ? gameState.players[0] : gameState.players[1];
+    const headlineHTML = `<h2 style='color:var(--gold); text-align:center; margin:0;'>🏆 ${winningPlayer.name} IS THE VICTOR!</h2>`;
+    setTimeout(() => {
+      presentVictoryHeroShowcase("VICTORY!", headlineHTML, winningPlayer);
+    }, delayMs);
   }
 }
 
