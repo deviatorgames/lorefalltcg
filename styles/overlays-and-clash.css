@@ -2055,7 +2055,6 @@
     font-size: 2.2rem;
     filter: drop-shadow(0 4px 12px rgba(0,0,0,0.9));
     animation: tutPointerBounce 0.8s infinite alternate ease-in-out;
-    transition: top 0.15s ease, left 0.15s ease;
   }
   @keyframes tutPointerBounce {
     0% { transform: translateY(0); }
