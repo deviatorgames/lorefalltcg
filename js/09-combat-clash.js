@@ -1933,6 +1933,14 @@ function playBoardSlashAnimation(targetInfo) {
   window._boardSlashHoldUntil = Math.max(window._boardSlashHoldUntil || 0, Date.now() + 950);
   const slotEl = getSlotElementForCardInfo(targetInfo);
   playSlashAnimationOnContainer(slotEl, 'board-card-hit-anim');
+  if (slotEl && targetInfo && targetInfo.label) {
+    slotEl.querySelectorAll('.board-breakthrough-dmg').forEach(el => el.remove());
+    const dmgEl = document.createElement('div');
+    dmgEl.className = 'board-breakthrough-dmg';
+    dmgEl.textContent = targetInfo.label;
+    slotEl.appendChild(dmgEl);
+    setTimeout(() => { if (dmgEl.isConnected) dmgEl.remove(); }, 1200);
+  }
   if (typeof AudioManager !== 'undefined' && AudioManager.playSlash1) {
     AudioManager.playSlash1();
   }
@@ -2425,11 +2433,11 @@ async function closeClashAndApply(forceClose = false) {
   const breakthroughHeroTargetsSafe = [];
   if (clash && !clash.evaded && clash.atkHit && clash.breakthrough > 0 && clash.tType === 'bz') {
     const btHeroPlayer = clash.breakthroughHeroPlayer || gameState.players[tUnit.ownerIndex ?? clash.defenderPlayer.index] || clash.defenderPlayer;
-    if (btHeroPlayer) breakthroughHeroTargetsSafe.push({ playerIndex: btHeroPlayer.index, zone: 'hero', slot: 0 });
+    if (btHeroPlayer) breakthroughHeroTargetsSafe.push({ playerIndex: btHeroPlayer.index, zone: 'hero', slot: 0, label: `${clash.breakthrough} Breakthrough` });
   }
   if (clash && clash.defDamage > 0 && clash.counterBreakthrough > 0) {
     const aBtOwner = gameState.players[aUnit.ownerIndex ?? attackerPlayer.index] || attackerPlayer;
-    if (aBtOwner) breakthroughHeroTargetsSafe.push({ playerIndex: aBtOwner.index, zone: 'hero', slot: 0 });
+    if (aBtOwner) breakthroughHeroTargetsSafe.push({ playerIndex: aBtOwner.index, zone: 'hero', slot: 0, label: `${clash.counterBreakthrough} Breakthrough` });
   }
   if (breakthroughHeroTargetsSafe.length > 0) {
     window._boardSlashHoldUntil = Date.now() + 1000;
