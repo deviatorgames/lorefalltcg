@@ -1188,6 +1188,7 @@ function scheduleCombatAutoEndCheck() {
   if (document.getElementById('action-showcase-overlay')?.style.display === 'flex') return;
 
   if (!hasAnyAvailableStrikes(gameState.activePlayerIndex)) {
+    const slashHold = Math.max(0, (window._boardSlashHoldUntil || 0) - Date.now());
     window._combatAutoEndTimer = setTimeout(async () => {
       window._combatAutoEndTimer = null;
       if (!gameState || gameState.gameOver) return;
@@ -1207,7 +1208,7 @@ function scheduleCombatAutoEndCheck() {
       if (onlineSession.active && onlineSession.role === 'HOST') {
         broadcastOnlineState();
       }
-    }, 1650);
+    }, 1650 + slashHold);
   }
 }
 
@@ -1263,10 +1264,21 @@ function checkCinematicTurnAndStrikeBanners() {
   }
   lastCinematicBannerState.phaseName = phaseName;
 
-  // 3. Strike progression inside Combat Phase (wait until clash modal is closed!)
+  // 3. Strike progression inside Combat Phase (wait until clash & defender response & breakthrough slash finish!)
   const clashModal = document.getElementById('clash-modal');
-  const isClashOpen = Boolean(clashModal && clashModal.style.display === 'flex');
-  if (phaseName === "COMBAT" && !isClashOpen && strikesUsed > lastCinematicBannerState.strikesUsed) {
+  const isClashActive = Boolean(currentClash || window._defenderResponseOpen || (clashModal && clashModal.style.display === 'flex'));
+  if (phaseName === "COMBAT" && !isClashActive && strikesUsed > lastCinematicBannerState.strikesUsed) {
+    const slashHoldRemaining = Math.max(0, (window._boardSlashHoldUntil || 0) - Date.now());
+    if (slashHoldRemaining > 0) {
+      if (!window._cinematicSlashWaitTimer) {
+        window._cinematicSlashWaitTimer = setTimeout(() => {
+          window._cinematicSlashWaitTimer = null;
+          checkCinematicTurnAndStrikeBanners();
+          if (typeof scheduleCombatAutoEndCheck === 'function') scheduleCombatAutoEndCheck();
+        }, slashHoldRemaining + 60);
+      }
+      return;
+    }
     lastCinematicBannerState.strikesUsed = strikesUsed;
     if (strikesUsed >= maxStrikes) {
       enqueueCinematicBanner('ALL STRIKES USED', 'COMBAT PHASE COMPLETE', 'theme-exhausted');

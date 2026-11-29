@@ -1371,6 +1371,9 @@ function handleCommonOnlineUIEvents(payload) {
     return true;
   }
   if (payload.type === 'UI_CLASH_END') {
+    if (payload.hasBreakthrough) {
+      window._boardSlashHoldUntil = Math.max(window._boardSlashHoldUntil || 0, Date.now() + 1000);
+    }
     const remaining = Math.max(0, (window._clashSlashEndAt || 0) - Date.now());
     const closeModalNow = () => {
       const modal = document.getElementById('clash-modal');
@@ -1585,6 +1588,7 @@ function handleChallengerNetworkEvent(payload) {
     if (exitBtn) exitBtn.style.display = 'block';
 
     addLogEntry(`Online <strong>${gameState.multiplayerType || '1V1'}</strong> Match Started!`);
+    if (typeof preloadAllDeckImages === 'function') preloadAllDeckImages();
     renderAll();
     startOnlineTurnOrderRollOff();
   } else if (payload.type === 'ONLINE_ROLLOFF_ROLL') {
@@ -1813,6 +1817,7 @@ async function launchOnlineMatchAsHost() {
   });
 
   addLogEntry(`Online <strong>${gType}</strong> Match Started (${gameState.players.length} Players)!`);
+  if (typeof preloadAllDeckImages === 'function') preloadAllDeckImages();
   renderAll();
 
   startOnlineTurnOrderRollOff();

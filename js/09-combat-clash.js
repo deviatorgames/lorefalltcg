@@ -1930,6 +1930,7 @@ function playClashSlashAnimation(colId) {
 }
 
 function playBoardSlashAnimation(targetInfo) {
+  window._boardSlashHoldUntil = Math.max(window._boardSlashHoldUntil || 0, Date.now() + 950);
   const slotEl = getSlotElementForCardInfo(targetInfo);
   playSlashAnimationOnContainer(slotEl, 'board-card-hit-anim');
   if (typeof AudioManager !== 'undefined' && AudioManager.playSlash1) {
@@ -2430,10 +2431,13 @@ async function closeClashAndApply(forceClose = false) {
     const aBtOwner = gameState.players[aUnit.ownerIndex ?? attackerPlayer.index] || attackerPlayer;
     if (aBtOwner) breakthroughHeroTargetsSafe.push({ playerIndex: aBtOwner.index, zone: 'hero', slot: 0 });
   }
+  if (breakthroughHeroTargetsSafe.length > 0) {
+    window._boardSlashHoldUntil = Date.now() + 1000;
+  }
   currentClash = null;
   checkGameOver(); renderAll();
   if (onlineSession.active) {
-    sendOnlineBroadcast({ type: 'UI_CLASH_END' });
+    sendOnlineBroadcast({ type: 'UI_CLASH_END', hasBreakthrough: breakthroughHeroTargetsSafe.length > 0 });
     if (onlineSession.role === 'HOST') broadcastOnlineState();
   }
 
