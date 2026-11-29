@@ -990,13 +990,19 @@ function modifyCharge(playerIndex, zone, slotIndex, delta, spenderIndex = null) 
     const steps = typeof getActiveTutorialSteps === 'function' ? getActiveTutorialSteps() : [];
     const currentStep = steps[tutorialState.stepIndex];
     if (currentStep) {
-      if (currentStep.id === 'charge_sniper_add' || currentStep.id === 'charge_bench_add') {
+      if (currentStep.id === 'charge_sniper_add' || currentStep.id === 'charge_bench_add' || currentStep.id === 'charge_sniper_select' || currentStep.id === 'charge_bench_select') {
         const needed = Math.max(1, (unit.chargeReq || 3) - (unit.charge || 0));
         const spend = Math.min(needed, spender.manaPool);
         spender.manaPool -= spend;
         unit.charge = (unit.charge || 0) + spend;
         unit.chargeAddedThisTurn = (unit.chargeAddedThisTurn || 0) + spend;
+        if (spend > 0 && typeof AudioManager !== 'undefined' && AudioManager.playManaPowerUp) {
+          AudioManager.playManaPowerUp();
+        }
         renderAll();
+        if (spenderIndex === null && typeof onTutorialAction === 'function') {
+          onTutorialAction('CHARGE_MODIFIED', { pIdx: playerIndex, zone, slot: slotIndex, delta: spend, fromBoard: true });
+        }
         return;
       }
       if (currentStep.id === 'id_turn2_add_sniper_bench_charge' && (unit.charge || 0) >= 1) {
@@ -1034,6 +1040,9 @@ function modifyCharge(playerIndex, zone, slotIndex, delta, spenderIndex = null) 
   renderAll();
   if (onlineSession.active) {
     broadcastOnlineState();
+  }
+  if (spenderIndex === null && typeof onTutorialAction === 'function') {
+    onTutorialAction('CHARGE_MODIFIED', { pIdx: playerIndex, zone, slot: slotIndex, delta, fromBoard: true });
   }
 }
 

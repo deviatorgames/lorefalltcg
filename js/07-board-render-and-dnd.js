@@ -91,7 +91,13 @@ async function onBoardSlotDrop(e, pIdx, toZone, toSlot) {
       });
       return;
     }
-    swapPlayerSlots(actingIdx, fromZone, fromSlot, toZone, toSlot);
+    const swapped = await swapPlayerSlots(actingIdx, fromZone, fromSlot, toZone, toSlot);
+    if (swapped && fromZone === 'bench' && toZone === 'bz') {
+      if (typeof closeCardDetail === 'function') closeCardDetail();
+      if (typeof onTutorialAction === 'function') {
+        onTutorialAction('DEPLOYED_FROM_BENCH', { playerIndex: actingIdx, benchSlot: fromSlot, fromDrag: true });
+      }
+    }
   }
 }
 
@@ -295,8 +301,22 @@ async function swapPlayerSlots(pIdx, fromZone, fromSlot, toZone, toSlot, isAICal
   const sourceUnit = fromArr[fromSlot];
   const targetUnit = toArr[toSlot];
 
-  if (!sourceUnit) return;
-  if (fromZone === toZone && fromSlot === toSlot) return;
+  if (!sourceUnit) return false;
+  if (fromZone === toZone && fromSlot === toSlot) return false;
+
+  if (typeof tutorialState !== 'undefined' && tutorialState && tutorialState.active && !isAICall) {
+    const steps = typeof getActiveTutorialSteps === 'function' ? getActiveTutorialSteps() : [];
+    const currentStep = steps[tutorialState.stepIndex];
+    const stepId = currentStep ? currentStep.id : null;
+    const allowBastionMove = (stepId === 'id_turn2_select_bastion_bench' || stepId === 'id_turn2_deploy_bastion_bz') &&
+      fromZone === 'bench' && toZone === 'bz' && sourceUnit.name === 'Bastion Defender';
+    const allowSniperMove = (stepId === 'id_turn3_select_sniper_bench' || stepId === 'id_turn3_deploy_sniper_bz') &&
+      fromZone === 'bench' && toZone === 'bz' && sourceUnit.name === 'Windrider Sniper';
+    if (!allowBastionMove && !allowSniperMove) {
+      showToast("Moving card slots is disabled during this tutorial step!");
+      return false;
+    }
+  }
 
   // Bench Lock validation
   if (fromZone === 'bench' && toZone === 'bz' && sourceUnit.benchLocked) {
@@ -395,6 +415,7 @@ async function swapPlayerSlots(pIdx, fromZone, fromSlot, toZone, toSlot, isAICal
   if (onlineSession.active) {
     broadcastOnlineState();
   }
+  return true;
 }
 
 function updateSlotContentSafe(el, newHTML) {

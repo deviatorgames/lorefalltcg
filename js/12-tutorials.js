@@ -217,8 +217,8 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_inspect",
     title: "⚡ The Charge System (⚡)",
-    text: "Allies require <strong>Charge (⚡)</strong> to attack.<br><br>During Command Phase, you can invest leftover Mana: <strong>1 Mana = +1 Charge⚡</strong>.<br><br>Click Bastion Defender in Battle Zone Slot 1 to allocate charge.",
-    taskPrompt: "Click Bastion Defender in your Battle Zone (slot 1).",
+    text: "Allies require <strong>Charge (⚡)</strong> to attack.<br><br>During Command Phase, you can invest leftover Mana: <strong>1 Mana = +1 Charge⚡</strong>.<br><br>Click the <strong>⚡ Charge</strong> badge directly on <strong>Bastion Defender</strong> on the board, or click the card to open its preview and click <strong>'+ Add Charge'</strong>.",
+    taskPrompt: "Click the ⚡ badge on Bastion Defender, or click the card to open its preview.",
     getTargetEl: () => {
       if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
       return document.getElementById('p1-bz-0');
@@ -261,8 +261,8 @@ const TUTORIAL_STEPS = [
   {
     id: "select_attacker",
     title: "🎯 Declaring Strikes (3 Strikes Per Turn)",
-    text: "You have 3 Strikes per turn. Click <strong>Bastion Defender</strong> in your Battle Zone to initiate a strike.",
-    taskPrompt: "Click Bastion Defender in your Battle Zone (slot 1).",
+    text: "You have 3 Strikes per turn. Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Bastion Defender</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
+    taskPrompt: "Click '⚔️ Strike' on Bastion Defender, or click the card to open its preview.",
     getTargetEl: () => {
       if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
       return document.getElementById('p1-bz-0');
@@ -358,8 +358,8 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_sniper_select",
     title: "⚡ Select Sniper for Charging",
-    text: "Windrider Sniper requires <strong>3 Charge (⚡ 3/3)</strong>. Click her in Battle Zone Slot 1 to allocate charge.",
-    taskPrompt: "Click Windrider Sniper in your Battle Zone (slot 1).",
+    text: "Windrider Sniper requires <strong>3 Charge (⚡ 3/3)</strong>. Click the <strong>⚡ Charge</strong> badge directly on her card on the board, or click her card to open its preview and click <strong>'+ Add Charge'</strong>.",
+    taskPrompt: "Click the ⚡ badge on Windrider Sniper, or click her card to open the preview.",
     getTargetEl: () => {
       const p = gameState?.players?.[0];
       if (!p) return document.getElementById('p1-bz-0');
@@ -425,8 +425,8 @@ const TUTORIAL_STEPS = [
   {
     id: "select_ranged_attacker",
     title: "🏹 Initiate Ranged Strike",
-    text: "Click <strong>Windrider Sniper</strong> in Battle Zone Slot 1 to declare your first ranged strike.",
-    taskPrompt: "Click Windrider Sniper in your Battle Zone (slot 1).",
+    text: "Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
+    taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click the card to open its preview.",
     getTargetEl: () => {
       const p = gameState?.players?.[0];
       if (!p) return document.getElementById('p1-bz-0');
@@ -486,8 +486,8 @@ const TUTORIAL_STEPS = [
   {
     id: "multi_strike_2nd",
     title: "⚡ Multi-Strike — Fire Again!",
-    text: "Windrider Sniper is NOT exhausted! Thanks to <strong>Multi-Strike</strong>, click her to declare strike #2.",
-    taskPrompt: "Click Windrider Sniper in your Battle Zone to declare your 2nd strike!",
+    text: "Windrider Sniper is NOT exhausted! Thanks to <strong>Multi-Strike</strong>, click the <strong>'⚔️ Strike'</strong> button in the middle of her card, or click her card to open the preview and declare strike #2.",
+    taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click her card to open the preview.",
     getTargetEl: () => {
       const p = gameState?.players?.[0];
       if (!p) return document.getElementById('p1-bz-0');
@@ -764,8 +764,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_select_bastion_bench",
     title: "🛡️ Select Bastion Defender on Bench",
-    text: "Click <strong>Bastion Defender</strong> on your Bench (Slot 1).",
-    taskPrompt: "Click Bastion Defender on Bench.",
+    text: "Drag <strong>Bastion Defender</strong> from your Bench (Slot 1) to Battle Zone Slot 1, or click the card to open its preview and deploy from there.",
+    taskPrompt: "Drag Bastion Defender to Battle Zone, or click it to open preview.",
     getTargetEl: () => document.getElementById('p1-bench-0'),
     canClick: (t) => {
       const el = document.getElementById('p1-bench-0');
@@ -894,8 +894,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_select_sniper_bench_charge",
     title: "⚡ Select Windrider Sniper on Bench",
-    text: "Click <strong>Windrider Sniper</strong> on your Bench (Slot 1) to allocate charge.",
-    taskPrompt: "Click Windrider Sniper on Bench.",
+    text: "Click the <strong>⚡ Charge</strong> badge directly on <strong>Windrider Sniper</strong> on your Bench (Slot 1), or click her card to open its preview and click <strong>'+ Add Charge'</strong>.",
+    taskPrompt: "Click the ⚡ badge on Windrider Sniper, or click her card to open preview.",
     getTargetEl: () => document.getElementById('p1-bench-0'),
     canClick: (t) => {
       const el = document.getElementById('p1-bench-0');
@@ -935,8 +935,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_select_bastion",
     title: "⚔️ Declare Strike with Bastion Defender",
-    text: "Select <strong>Bastion Defender</strong> in your Battle Zone (Slot 1) to declare your strike!",
-    taskPrompt: "Click Bastion Defender in your Battle Zone.",
+    text: "Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Bastion Defender</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there!",
+    taskPrompt: "Click '⚔️ Strike' on Bastion Defender, or click the card to open its preview.",
     getTargetEl: () => {
       if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
       const p2 = gameState.players[1];
@@ -1082,8 +1082,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_sniper_bench",
     title: "🏹 Select Windrider Sniper on Bench",
-    text: "Click <strong>Windrider Sniper</strong> on your Bench (Slot 1).",
-    taskPrompt: "Click Windrider Sniper on Bench.",
+    text: "Drag <strong>Windrider Sniper</strong> from your Bench (Slot 1) to the Battle Zone, or click her card to open its preview and deploy from there.",
+    taskPrompt: "Drag Windrider Sniper to Battle Zone, or click her to open preview.",
     getTargetEl: () => document.getElementById('p1-bench-0'),
     canClick: (t) => {
       const el = document.getElementById('p1-bench-0');
@@ -1141,8 +1141,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_bash_charge",
     title: "⚡ Select Skill: Bash",
-    text: "Click <strong>Bash</strong> in Skill Slot 2.",
-    taskPrompt: "Click Bash in Skill Slot 2.",
+    text: "Click the <strong>⚡ Charge</strong> badge directly on <strong>Bash</strong> in Skill Slot 2, or click the card to open its preview and click <strong>'+ Add Charge'</strong>.",
+    taskPrompt: "Click the ⚡ badge on Bash, or click Bash to open preview.",
     getTargetEl: () => document.getElementById('p1-skill-1'),
     canClick: (t) => {
       const el = document.getElementById('p1-skill-1');
@@ -1171,8 +1171,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_sniper_charge",
     title: "🏹 Select Windrider Sniper in Battle Zone",
-    text: "You have 1 Mana remaining. Windrider Sniper currently has <strong>⚡ 2/3 Charge</strong>. Click <strong>Windrider Sniper</strong> in your Battle Zone to allocate that final 1 Mana!",
-    taskPrompt: "Click Windrider Sniper in Battle Zone.",
+    text: "You have 1 Mana remaining. Windrider Sniper currently has <strong>⚡ 2/3 Charge</strong>. Click the <strong>⚡ Charge</strong> badge directly on <strong>Windrider Sniper</strong> on the board, or click her card to open its preview and allocate that final 1 Mana!",
+    taskPrompt: "Click the ⚡ badge on Windrider Sniper, or click her card to open preview.",
     getTargetEl: () => {
       const p = gameState.players[0];
       const slot = p.battleZone.findIndex(u => u && u.name === "Windrider Sniper");
@@ -1218,8 +1218,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_sniper_strike",
     title: "🏹 Declare Strike with Windrider Sniper",
-    text: "Select <strong>Windrider Sniper</strong> in your Battle Zone.",
-    taskPrompt: "Click Windrider Sniper in Battle Zone.",
+    text: "Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
+    taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click the card to open its preview.",
     getTargetEl: () => {
       const p = gameState.players[0];
       const slot = p.battleZone.findIndex(u => u && u.name === "Windrider Sniper");
@@ -1363,9 +1363,9 @@ const INDEPTH_TUTORIAL_STEPS = [
   },
   {
     id: "id_turn4_select_broadsword",
-    title: "🗡️ Step 2: Inspect Prince Athran's Equipment",
-    text: "Prince Athran is now armed with the Broadsword! Equipment cards have their own Charge Requirements.<br><br>Click the <strong>'Equip (1)'</strong> badge on Prince Athran (or click Athran's hero portrait) to open your equipped blade!",
-    taskPrompt: "Click the 'Equip (1)' badge or Prince Athran.",
+    title: "🗡️ Step 2: Inspect & Charge Sharpened Broadsword",
+    text: "Prince Athran is now armed with the Broadsword! Equipment cards have their own Charge Requirements.<br><br>Click the <strong>⚡ Charge</strong> badge on the equipped Broadsword on the board, or click the <strong>'Equip (1)'</strong> badge / Prince Athran to open its preview and charge it there!",
+    taskPrompt: "Click the ⚡ badge on Broadsword, or click 'Equip (1)' / Prince Athran.",
     getTargetEl: () => document.getElementById('p1-equip-tab') || document.getElementById('p1-hero-slot'),
     canClick: (t) => {
       const tab = document.getElementById('p1-equip-tab');
@@ -1412,8 +1412,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_sniper_1",
     title: "🏹 Strike 1: Select Windrider Sniper",
-    text: "Enemy Vanguard <strong>Neophyte Seeress</strong> (6 HP) blocks the path to Favar Dahv.<br><br>Select <strong>Windrider Sniper</strong> in your Battle Zone to eliminate her!",
-    taskPrompt: "Click Windrider Sniper in Battle Zone.",
+    text: "Enemy Vanguard <strong>Neophyte Seeress</strong> (6 HP) blocks the path to Favar Dahv.<br><br>Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> to eliminate her!",
+    taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click the card to open its preview.",
     getTargetEl: () => {
       const p = gameState.players[0];
       const slot = p.battleZone.findIndex(u => u && u.name === "Windrider Sniper");
@@ -1481,8 +1481,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_bash",
     title: "💥 Strike 2: Select Skill Bash",
-    text: "Prince Athran is empowered by Tavern Draught (+2 Power) and armed with the Sharpened Broadsword! Select Athran's learned Skill <strong>Bash</strong> in Skill Slot 2 (`#p1-skill-1`).",
-    taskPrompt: "Click Skill 'Bash' in Skill Slot 2.",
+    text: "Prince Athran is empowered by Tavern Draught (+2 Power) and armed with the Sharpened Broadsword! Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Bash</strong> (`#p1-skill-1`), or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
+    taskPrompt: "Click '⚔️ Strike' on Bash, or click Bash to open its preview.",
     getTargetEl: () => document.getElementById('p1-skill-1'),
     canClick: (t) => {
       const el = document.getElementById('p1-skill-1');
@@ -1540,8 +1540,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_sniper_2",
     title: "🏹 Strike 3: Multi-Strike Finishing Shot",
-    text: "Scholar Favar Dahv is staggering at <strong>3 HP</strong>!<br><br>Because Windrider Sniper has <strong>Multi-Strike</strong>, she is NOT exhausted and can strike again in the same Combat Phase!<br><br>Click <strong>Windrider Sniper</strong> in your Battle Zone.",
-    taskPrompt: "Click Windrider Sniper in Battle Zone.",
+    text: "Scholar Favar Dahv is staggering at <strong>3 HP</strong>!<br><br>Because Windrider Sniper has <strong>Multi-Strike</strong>, she is NOT exhausted and can strike again in the same Combat Phase!<br><br>Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Windrider Sniper</strong>, or click her card to open the preview and click <strong>'⚔️ Declare Strike'</strong>.",
+    taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click her card to open the preview.",
     getTargetEl: () => {
       const p = gameState.players[0];
       const slot = p.battleZone.findIndex(u => u && u.name === "Windrider Sniper");
@@ -1845,6 +1845,36 @@ function updateTutorialUI() {
   }
 }
 
+let _tutorialPointerRafId = null;
+let _tutorialPointerTargetEl = null;
+
+function _positionTutorialPointer(ptr, targetEl) {
+  if (!targetEl || !targetEl.isConnected || !tutorialState.active) {
+    ptr.style.display = 'none';
+    return false;
+  }
+  const rect = targetEl.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) {
+    ptr.style.display = 'none';
+    return false;
+  }
+  ptr.style.display = 'block';
+  let nextTop, nextLeft, nextHtml;
+  if (rect.top < 110) {
+    nextHtml = '👆';
+    nextTop = Math.round(Math.max(0, rect.bottom + 8)) + 'px';
+    nextLeft = Math.round(Math.max(0, rect.left + (rect.width / 2) - 18)) + 'px';
+  } else {
+    nextHtml = '👇';
+    nextTop = Math.round(Math.max(0, rect.top - 46)) + 'px';
+    nextLeft = Math.round(Math.max(0, rect.left + (rect.width / 2) - 18)) + 'px';
+  }
+  if (ptr.innerHTML !== nextHtml) ptr.innerHTML = nextHtml;
+  if (ptr.style.top !== nextTop) ptr.style.top = nextTop;
+  if (ptr.style.left !== nextLeft) ptr.style.left = nextLeft;
+  return true;
+}
+
 function updateTutorialPointer(targetEl) {
   let ptr = document.getElementById('tutorial-pointer');
   if (!ptr) {
@@ -1855,27 +1885,33 @@ function updateTutorialPointer(targetEl) {
     document.body.appendChild(ptr);
   }
 
-  if (!targetEl || !tutorialState.active) {
-    ptr.style.display = 'none';
+  _tutorialPointerTargetEl = targetEl || null;
+  if (_tutorialPointerRafId) {
+    cancelAnimationFrame(_tutorialPointerRafId);
+    _tutorialPointerRafId = null;
+  }
+
+  if (!_positionTutorialPointer(ptr, _tutorialPointerTargetEl)) {
     return;
   }
 
-  const rect = targetEl.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) {
-    ptr.style.display = 'none';
-    return;
-  }
-
-  ptr.style.display = 'block';
-  if (rect.top < 110) {
-    ptr.innerHTML = '👆';
-    ptr.style.top = Math.max(0, rect.bottom + 8) + 'px';
-    ptr.style.left = Math.max(0, rect.left + (rect.width / 2) - 18) + 'px';
-  } else {
-    ptr.innerHTML = '👇';
-    ptr.style.top = Math.max(0, rect.top - 46) + 'px';
-    ptr.style.left = Math.max(0, rect.left + (rect.width / 2) - 18) + 'px';
-  }
+  const trackPointer = () => {
+    if (!_tutorialPointerTargetEl || !tutorialState.active) {
+      ptr.style.display = 'none';
+      _tutorialPointerRafId = null;
+      return;
+    }
+    if (!_tutorialPointerTargetEl.isConnected) {
+      const steps = typeof getActiveTutorialSteps === 'function' ? getActiveTutorialSteps() : null;
+      const step = steps && steps[tutorialState.stepIndex];
+      if (step && typeof step.getTargetEl === 'function') {
+        _tutorialPointerTargetEl = step.getTargetEl() || null;
+      }
+    }
+    _positionTutorialPointer(ptr, _tutorialPointerTargetEl);
+    _tutorialPointerRafId = requestAnimationFrame(trackPointer);
+  };
+  _tutorialPointerRafId = requestAnimationFrame(trackPointer);
 }
 
 function advanceTutorialStep() {
@@ -2098,13 +2134,24 @@ function onTutorialAction(type, payload) {
       advanceTutorialStep();
     }
   } else if (type === 'CHARGE_MODIFIED') {
+    const directBoardChargeMap = {
+      charge_inspect: { zones: ['bz'], next: 'advance_combat' },
+      charge_sniper_select: { zones: ['bz', 'bench'], next: 'advance_combat_2' },
+      id_turn2_select_sniper_bench_charge: { zones: ['bench'], next: 'id_turn2_advance_combat' },
+      id_turn3_select_bash_charge: { zones: ['skill'], next: 'id_turn3_select_sniper_charge' },
+      id_turn3_select_sniper_charge: { zones: ['bz'], next: 'id_turn3_advance_combat' },
+      id_turn4_select_broadsword: { zones: ['equip'], next: 'id_turn4_advance_combat' }
+    };
     const chargeAddStepIds = [
       'charge_add', 'charge_sniper_add', 'charge_bench_add', 'id_bastion_add_charge', 'id_sniper_add_charge',
       'id_turn2_add_sniper_charge', 'id_turn2_add_sniper_bench_charge',
       'id_turn3_add_bash_charge', 'id_turn3_add_sniper_charge',
       'id_turn4_add_sword_charge'
     ];
-    if (chargeAddStepIds.includes(currentStep.id)) {
+    const directCfg = directBoardChargeMap[currentStep.id];
+    if (directCfg && payload?.fromBoard && directCfg.zones.includes(payload.zone)) {
+      setTutorialStepById(directCfg.next);
+    } else if (chargeAddStepIds.includes(currentStep.id)) {
       advanceTutorialStep();
     }
   } else if (type === 'CARD_DETAIL_CLOSED') {
@@ -2132,8 +2179,12 @@ function onTutorialAction(type, payload) {
       setTutorialStepById('id_sniper_target_glade');
     }
   } else if (type === 'DEPLOYED_FROM_BENCH') {
-    if (currentStep.id === 'id_turn2_deploy_bastion_bz') {
+    if (currentStep.id === 'id_turn2_select_bastion_bench') {
+      setTutorialStepById('id_turn2_select_mana_potion');
+    } else if (currentStep.id === 'id_turn2_deploy_bastion_bz') {
       advanceTutorialStep();
+    } else if (currentStep.id === 'id_turn3_select_sniper_bench') {
+      setTutorialStepById('id_turn3_select_bash');
     } else if (currentStep.id === 'id_turn3_deploy_sniper_bz') {
       advanceTutorialStep();
     }
@@ -2231,7 +2282,22 @@ function onTutorialAction(type, payload) {
       advanceTutorialStep();
     }
   } else if (type === 'STRIKE_DECLARED_FROM_DETAIL') {
-    if (currentStep.id === 'declare_strike_btn' || currentStep.id === 'declare_ranged_strike' || currentStep.id === 'declare_multi_strike_btn' || currentStep.id === 'id_turn2_declare_bastion' || currentStep.id === 'id_turn3_declare_sniper_strike' || currentStep.id === 'id_turn4_declare_sniper_1' || currentStep.id === 'id_turn4_declare_bash' || currentStep.id === 'id_turn4_declare_sniper_2') {
+    const directStrikeTargetMap = {
+      select_attacker: 'select_target_vanguard',
+      select_ranged_attacker: 'target_enemy_hero',
+      multi_strike_2nd: 'target_enemy_hero_2',
+      id_turn2_select_bastion: 'id_turn2_target_favar_1',
+      id_turn3_select_sniper_strike: 'id_turn3_target_favar',
+      id_turn4_select_sniper_1: 'id_turn4_target_seeress',
+      id_turn4_select_bash: 'id_turn4_target_favar_bash',
+      id_turn4_select_sniper_2: 'id_turn4_target_favar_sniper'
+    };
+    if (directStrikeTargetMap[currentStep.id]) {
+      const expectedZone = currentStep.id === 'id_turn4_select_bash' ? 'skill' : 'bz';
+      if (!payload || payload.zone === expectedZone) {
+        setTutorialStepById(directStrikeTargetMap[currentStep.id]);
+      }
+    } else if (currentStep.id === 'declare_strike_btn' || currentStep.id === 'declare_ranged_strike' || currentStep.id === 'declare_multi_strike_btn' || currentStep.id === 'id_turn2_declare_bastion' || currentStep.id === 'id_turn3_declare_sniper_strike' || currentStep.id === 'id_turn4_declare_sniper_1' || currentStep.id === 'id_turn4_declare_bash' || currentStep.id === 'id_turn4_declare_sniper_2') {
       advanceTutorialStep();
     }
   } else if (type === 'CLASH_OPENED') {
