@@ -1178,10 +1178,21 @@ function handleCommonOnlineUIEvents(payload) {
     }
     return true;
   }
+  if (payload.type === 'UI_CLASH_MODAL_HIDE') {
+    const cm = document.getElementById('clash-modal');
+    if (cm) cm.style.display = 'none';
+    return true;
+  }
   if (payload.type === 'UI_BOARD_TARGET_REQUEST') {
     if (Number(payload.targetPlayerIndex) !== Number(getLocalPlayerIndex())) return true;
+    const cm = document.getElementById('clash-modal');
+    if (cm) cm.style.display = 'none';
+    if (typeof dismissActionShowcase === 'function') dismissActionShowcase(true);
     const p = (gameState && gameState.players) ? gameState.players[payload.targetPlayerIndex] : null;
     if (p && typeof promptForBoardTarget === 'function') {
+      const resolvedCard = (typeof CARDS_BY_NAME !== 'undefined' && payload.sourceCardName && CARDS_BY_NAME[payload.sourceCardName])
+        ? CARDS_BY_NAME[payload.sourceCardName]
+        : { name: payload.sourceCardName || 'Ability' };
       promptForBoardTarget(
         p,
         `Select a target for <strong>${payload.sourceCardName || 'Ability'}</strong>.`,
@@ -1197,7 +1208,7 @@ function handleCommonOnlineUIEvents(payload) {
             } : null
           });
         },
-        { name: payload.sourceCardName || 'Ability' },
+        resolvedCard,
         payload.reqType
       );
     }

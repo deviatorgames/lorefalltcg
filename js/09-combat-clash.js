@@ -2434,6 +2434,9 @@ async function closeClashAndApply(forceClose = false) {
   }
   currentClash._closing = true;
   document.getElementById('clash-modal').style.display = 'none';
+  if (onlineSession.active && onlineSession.role === 'HOST') {
+    sendOnlineBroadcast({ type: 'UI_CLASH_MODAL_HIDE' });
+  }
   const clash = currentClash;
   const attackerPlayer = gameState.players[clash.aInfo.playerIndex];
   const attacker = clash.aInfo.card;
