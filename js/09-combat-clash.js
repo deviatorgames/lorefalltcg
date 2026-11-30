@@ -1485,11 +1485,17 @@ async function rollClashAttacker() {
               ? `<div style="color:#fbbf24; font-weight:700; margin-top:4px;">⚔️ Using Equipment Bonus: ${activeWeaponsPre.map(w => w.name).join(', ')}</div>`
               : "";
 
+          let critRollObj = isCrit ? rollDieAdvDetailed(dieType, isAdv, isDisadv, isDoubleAdv, aptitudeVal) : null;
+          if (critRollObj) {
+              simultaneousBonusDice.unshift({ label: "Critical Hit", dieType: dieType, rollVal: critRollObj.finalRoll, isCritDie: true });
+          }
+
           let rollObj = rollDieAdvDetailed(dieType, isAdv, isDisadv, isDoubleAdv, aptitudeVal);
           if (simultaneousBonusDice.length > 0) rollObj.bonusDice = simultaneousBonusDice;
           if (meleeFlatBonuses.length > 0) rollObj.flatBonuses = meleeFlatBonuses;
           let dieRoll1 = rollObj.finalRoll;
-          await performAnimatedRoll("Melee Attack", `<strong>${aUnit.name}</strong> is rolling their attack! (${dieType})${advText}${equipCallout}`, dieRoll1, 0, null, false, rollObj, currentClash.attackerPlayer.index);
+          const critCallout = isCrit ? ` <span style="color:#f43f5e; font-weight:800;">(CRITICAL HIT! 2x ${dieType})</span>` : "";
+          await performAnimatedRoll(isCrit ? "Critical Melee Attack" : "Melee Attack", `<strong>${aUnit.name}</strong> is rolling their attack! (${dieType})${critCallout}${advText}${equipCallout}`, dieRoll1, 0, null, false, rollObj, currentClash.attackerPlayer.index);
 
           const rerollAbility = currentClash.attacker.mechanics?.passiveAbilities?.find(a => a.trigger === "onDieRoll" && a.condition?.value === 1 && a.effect?.action === "rerollDie");
           if (dieRoll1 === 1 && rerollAbility) {
@@ -1506,10 +1512,8 @@ async function rollClashAttacker() {
               ? `[${rollObj.allRolls.join(', ')}] &rarr; Highest: ${dieRoll1}`
               : `${dieRoll1}`;
 
-          if (isCrit) {
-              let critRollObj = rollDieAdvDetailed(dieType, isAdv, isDisadv, isDoubleAdv, aptitudeVal);
+          if (isCrit && critRollObj) {
               let dieRoll2 = critRollObj.finalRoll;
-              await performAnimatedRoll("Critical Damage", `<strong>${aUnit.name}</strong> rolls CRITICAL extra damage! (${dieType})${advText}`, dieRoll2, 0, null, false, critRollObj, currentClash.attackerPlayer.index);
               totalDieRoll += dieRoll2;
               let critRollDisp = (critRollObj && critRollObj.allRolls && critRollObj.allRolls.length > 1)
                   ? `[${critRollObj.allRolls.join(', ')}] &rarr; Highest: ${dieRoll2}`
@@ -1535,6 +1539,7 @@ async function rollClashAttacker() {
 
       if (simultaneousBonusDice.length > 0) {
           for (let bd of simultaneousBonusDice) {
+              if (bd.isCritDie) continue;
               extraDiceTotal += bd.rollVal;
               logMsg += `${bd.label === "Bonus Die" ? "Bonus Die" : `Equipment Die (${bd.label} - ${bd.dieType})`}: ${bd.rollVal}<br>`;
           }
@@ -1889,11 +1894,17 @@ async function rollClashDefender() {
           const counterEquipCallout = eligibleDefWeapons.length > 0
               ? `<div style="color:#fbbf24; font-weight:700; margin-top:4px;">⚔️ Using Equipment Bonus: ${eligibleDefWeapons.map(w => w.name).join(', ')}</div>`
               : "";
+          let critRollObj = isCrit ? rollDieAdvDetailed(cDie, isAdv, isDisadv, isDoubleAdv, aptitudeVal) : null;
+          if (critRollObj) {
+              simultaneousCounterBonusDice.unshift({ label: "Critical Hit", dieType: cDie, rollVal: critRollObj.finalRoll, isCritDie: true });
+          }
+
           let rollObj = rollDieAdvDetailed(cDie, isAdv, isDisadv, isDoubleAdv, aptitudeVal);
           if (simultaneousCounterBonusDice.length > 0) rollObj.bonusDice = simultaneousCounterBonusDice;
           if (counterFlatBonuses.length > 0) rollObj.flatBonuses = counterFlatBonuses;
           let dieRoll1 = rollObj.finalRoll;
-          await performAnimatedRoll("Counterstrike Roll", `<strong>${charName}</strong> rolls Counterstrike! (${cDie})${advText}${counterEquipCallout}`, dieRoll1, 0, null, false, rollObj, currentClash.defenderPlayer.index);
+          const critCallout = isCrit ? ` <span style="color:#f43f5e; font-weight:800;">(CRITICAL HIT! 2x ${cDie})</span>` : "";
+          await performAnimatedRoll(isCrit ? "Critical Counterstrike Roll" : "Counterstrike Roll", `<strong>${charName}</strong> rolls Counterstrike! (${cDie})${critCallout}${advText}${counterEquipCallout}`, dieRoll1, 0, null, false, rollObj, currentClash.defenderPlayer.index);
           totalDieRoll = dieRoll1;
           
           const rerollAbility = counterActor.mechanics?.passiveAbilities?.find(a => a.trigger === "onDieRoll" && a.condition?.value === 1 && a.effect?.action === "rerollDie");
@@ -1910,10 +1921,8 @@ async function rollClashDefender() {
               ? `[${rollObj.allRolls.join(', ')}] &rarr; Highest: ${dieRoll1}` 
               : `${dieRoll1}`;
 
-          if (isCrit) {
-              let critRollObj = rollDieAdvDetailed(cDie, isAdv, isDisadv, isDoubleAdv, aptitudeVal);
+          if (isCrit && critRollObj) {
               let dieRoll2 = critRollObj.finalRoll;
-              await performAnimatedRoll("Critical Counter Damage", `<strong>${charName}</strong> rolls CRITICAL extra damage! (${cDie})${advText}`, dieRoll2, 0, null, false, critRollObj, currentClash.defenderPlayer.index);
               totalDieRoll += dieRoll2;
               let critRollDisp = (critRollObj && critRollObj.allRolls && critRollObj.allRolls.length > 1)
                   ? `[${critRollObj.allRolls.join(', ')}] &rarr; Highest: ${dieRoll2}`
@@ -1929,6 +1938,7 @@ async function rollClashDefender() {
       let counterWeaponPow = 0;
       if (simultaneousCounterBonusDice.length > 0) {
           for (let bd of simultaneousCounterBonusDice) {
+              if (bd.isCritDie) continue;
               extraDiceTotal += bd.rollVal;
               logMsg += `${bd.label === "Bonus Die" ? "Bonus Die" : `Equipment Die (${bd.label} - ${bd.dieType})`}: ${bd.rollVal}<br>`;
           }

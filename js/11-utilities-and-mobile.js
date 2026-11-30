@@ -234,7 +234,9 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
                         }
 
                         const calcText = document.getElementById('roll-calc-text');
-                        calcText.innerHTML = `${rollsBreakdown}Base Roll: ${actualFinal}<br>${bonusBreakdown}Modifier: +${modifier}<br>Total: <strong>${total}</strong>${resultMsg}`;
+                        const totalLabel = bonusDiceArr.length > 0 ? 'Combined Total' : 'Total';
+                        const modLine = (modifier !== 0 || bonusDiceArr.length === 0) ? `Modifier: +${modifier}<br>` : '';
+                        calcText.innerHTML = `${rollsBreakdown}Base Roll: ${actualFinal}<br>${bonusBreakdown}${modLine}${totalLabel}: <strong style="font-size:1.25rem; color:#fde68a;">${total}</strong>${resultMsg}`;
                         calcText.style.opacity = 1;
 
                         c.innerHTML = "";
