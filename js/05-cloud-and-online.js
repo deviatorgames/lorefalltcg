@@ -1178,6 +1178,31 @@ function handleCommonOnlineUIEvents(payload) {
     }
     return true;
   }
+  if (payload.type === 'UI_BOARD_TARGET_REQUEST') {
+    if (Number(payload.targetPlayerIndex) !== Number(getLocalPlayerIndex())) return true;
+    const p = (gameState && gameState.players) ? gameState.players[payload.targetPlayerIndex] : null;
+    if (p && typeof promptForBoardTarget === 'function') {
+      promptForBoardTarget(
+        p,
+        `Select a target for <strong>${payload.sourceCardName || 'Ability'}</strong>.`,
+        (tP, tType, tSlot, tUnit) => {
+          sendOnlineBroadcast({
+            type: 'CLIENT_BOARD_TARGET_RESPONSE',
+            requestId: payload.requestId,
+            targetInfo: tUnit ? {
+              playerIndex: tP.index,
+              zone: tType,
+              slot: tSlot,
+              cardName: tUnit.name
+            } : null
+          });
+        },
+        { name: payload.sourceCardName || 'Ability' },
+        payload.reqType
+      );
+    }
+    return true;
+  }
   if (payload.type === 'UI_PROMPT_DEFENDER') {
     if (Number(payload.targetPlayerIndex) !== Number(getLocalPlayerIndex())) return true;
     const opp = (gameState && gameState.players) ? gameState.players[payload.targetPlayerIndex] : null;
@@ -1469,6 +1494,22 @@ function handleHostNetworkEvent(payload) {
       p.appendChild(d);
       document.getElementById('combat-log-box').scrollTop = p.scrollHeight;
     }
+  } else if (payload.type === 'CLIENT_BOARD_TARGET_RESPONSE') {
+    if (window._pendingRemoteBoardTarget && window._pendingRemoteBoardTarget.reqId === payload.requestId) {
+      const pendingResolve = window._pendingRemoteBoardTarget.resolve;
+      window._pendingRemoteBoardTarget = null;
+      let resolvedUnit = null;
+      const ti = payload.targetInfo;
+      if (ti && gameState && gameState.players && gameState.players[ti.playerIndex]) {
+        const tp = gameState.players[ti.playerIndex];
+        if (ti.zone === 'hero') resolvedUnit = tp.hero;
+        else if (ti.zone === 'bz') resolvedUnit = tp.battleZone[ti.slot];
+        else if (ti.zone === 'bench') resolvedUnit = tp.bench[ti.slot];
+        else if (ti.zone === 'skill') resolvedUnit = tp.skills[ti.slot];
+        else if (ti.zone === 'synergy') resolvedUnit = tp.synergies[ti.slot];
+      }
+      pendingResolve(resolvedUnit);
+    }
   } else if (payload.type === 'UI_ROLL_ANIMATION') {
     performAnimatedRoll(payload.title, payload.text, payload.finalRoll, payload.modifier, payload.targetVal, payload.forceWin, payload.rollDetails, payload.rollerIndex, true);
   } else if (payload.type === 'UI_PASSIVE_POPUP') {
@@ -1616,6 +1657,22 @@ function handleChallengerNetworkEvent(payload) {
       d.innerHTML = payload.text;
       p.appendChild(d);
       document.getElementById('combat-log-box').scrollTop = p.scrollHeight;
+    }
+  } else if (payload.type === 'CLIENT_BOARD_TARGET_RESPONSE') {
+    if (window._pendingRemoteBoardTarget && window._pendingRemoteBoardTarget.reqId === payload.requestId) {
+      const pendingResolve = window._pendingRemoteBoardTarget.resolve;
+      window._pendingRemoteBoardTarget = null;
+      let resolvedUnit = null;
+      const ti = payload.targetInfo;
+      if (ti && gameState && gameState.players && gameState.players[ti.playerIndex]) {
+        const tp = gameState.players[ti.playerIndex];
+        if (ti.zone === 'hero') resolvedUnit = tp.hero;
+        else if (ti.zone === 'bz') resolvedUnit = tp.battleZone[ti.slot];
+        else if (ti.zone === 'bench') resolvedUnit = tp.bench[ti.slot];
+        else if (ti.zone === 'skill') resolvedUnit = tp.skills[ti.slot];
+        else if (ti.zone === 'synergy') resolvedUnit = tp.synergies[ti.slot];
+      }
+      pendingResolve(resolvedUnit);
     }
   } else if (payload.type === 'UI_ROLL_ANIMATION') {
     performAnimatedRoll(payload.title, payload.text, payload.finalRoll, payload.modifier, payload.targetVal, payload.forceWin, payload.rollDetails, payload.rollerIndex, true);
@@ -2491,6 +2548,8 @@ async function handleChallengerAction(payload) {
         targetArr[targetSlot] = card;
         ensureTeamSharedZones(pIdx);
         addLogEntry(`${p1.name} deployed <strong>${card.name}</strong> to ${payload.choice === "bz" ? "Battle Zone" : "Bench"}.`);
+        renderAll();
+        broadcastOnlineState();
         await triggerCardPlayShowcase(p1, card, `${p1.name.toUpperCase()} DEPLOYED ALLY`, `Deployed to ${payload.choice === "bz" ? "Battle Zone" : "Bench"}`, null, findCardBoardInfo(card));
         await executeHook(card, 'onPlay', { triggerPlayer: p1 });
         await dispatchGlobalHook('onAllyEnterPlay', { triggerPlayer: p1, targetAlly: card });
@@ -2667,6 +2726,21 @@ function promptOnlineEquip(pIdx, cardIndex) {
       targetPlayerIndex: res.targetPlayerIndex,
       targetType: res.targetType,
       targetSlot: res.targetSlot
+    });
+  });
+}
+
+window._pendingRemoteBoardTarget = null;
+function requestRemoteBoardTarget(triggerPlayer, card, reqType) {
+  return new Promise((resolve) => {
+    const reqId = 'tgt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    window._pendingRemoteBoardTarget = { reqId, resolve };
+    sendOnlineBroadcast({
+      type: 'UI_BOARD_TARGET_REQUEST',
+      requestId: reqId,
+      targetPlayerIndex: triggerPlayer.index,
+      sourceCardName: card ? card.name : 'Ability',
+      reqType
     });
   });
 }

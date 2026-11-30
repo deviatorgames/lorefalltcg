@@ -276,6 +276,8 @@ async function deployAllyToSlot(player, cardIndex, choice, targetSlot) {
   ensureTeamSharedZones(player.index);
   const slotName = choice === 'bz' ? (targetSlot === 0 ? 'Vanguard' : targetSlot === 1 ? 'Flank' : 'Rear') : `Bench Slot ${targetSlot + 1}`;
   addLogEntry(`${player.name} deployed <strong>${card.name}</strong> to ${slotName}.`);
+  renderAll();
+  if (onlineSession.active) broadcastOnlineState();
   if (typeof onTutorialAction === 'function') onTutorialAction('DEPLOY_DONE', { card, choice });
   await executeHook(card, 'onPlay', { triggerPlayer: player });
   await dispatchGlobalHook('onAllyEnterPlay', { triggerPlayer: player, targetAlly: card });

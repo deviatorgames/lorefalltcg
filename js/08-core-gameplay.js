@@ -689,6 +689,8 @@ function promptDeployAlly(player, cardIndex) {
       targetArr[targetSlot] = card;
       ensureTeamSharedZones(player.index);
       addLogEntry(player.name + " deployed " + card.name + ".");
+      renderAll();
+      if (onlineSession.active) broadcastOnlineState();
       await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} DEPLOYED ALLY`, `Deployed to ${choice === "bz" ? "Battle Zone" : "Bench"}`, null, findCardBoardInfo(card));
       if (typeof onTutorialAction === 'function') onTutorialAction('DEPLOY_DONE', { card, choice });
       await executeHook(card, 'onPlay', { triggerPlayer: player });

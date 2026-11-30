@@ -258,10 +258,18 @@ async function executeHook(card, eventType, context) {
                       addLogEntry(`<strong>${card.name}</strong> triggered, but there are no valid targets on the board.`);
                       return;
                   }
-                  if (context.triggerPlayer.isAI || (onlineSession.active && context.triggerPlayer.index !== onlineSession.myPlayerIndex)) {
+                  if (context.triggerPlayer.isAI) {
                       targetedUnit = selectAITarget(context.triggerPlayer, card, matchingEffect, reqType);
                       if (!targetedUnit) return;
                       context.targetUnit = targetedUnit;
+                  } else if (onlineSession.active && context.triggerPlayer.index !== onlineSession.myPlayerIndex) {
+                      if (onlineSession.role === 'HOST' && typeof requestRemoteBoardTarget === 'function') {
+                          targetedUnit = await requestRemoteBoardTarget(context.triggerPlayer, card, reqType);
+                          if (!targetedUnit) return;
+                          context.targetUnit = targetedUnit;
+                      } else {
+                          return;
+                      }
                   } else if (gameState.gameMode === "INDEPTH_TUTORIAL" && card.name === "Bastion Defender") {
                       targetedUnit = context.triggerPlayer.hero;
                       context.targetUnit = targetedUnit;
