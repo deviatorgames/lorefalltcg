@@ -1507,7 +1507,7 @@ const KEYWORD_DEFINITIONS = {
   }
 };
 
-const KEYWORD_SORTED_NAMES = Object.keys(KEYWORD_DEFINITIONS).sort((a, b) => b.length - a.length);
+const KEYWORD_SORTED_NAMES = [...Object.keys(KEYWORD_DEFINITIONS), "Protection"].sort((a, b) => b.length - a.length);
 const KEYWORD_REGEX = new RegExp(`\\b(${KEYWORD_SORTED_NAMES.map(s => s.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
 
 function escapeHtmlAttr(str) {

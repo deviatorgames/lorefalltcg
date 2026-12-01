@@ -56,7 +56,7 @@ function getDeckRecipeTokens(recipe) {
 }
 
 function createPlayer(index, name, deckKey, isAI = false) {
-  const recipe = DECK_RECIPES[deckKey] || Object.values(DECK_RECIPES)[0];
+  const recipe = DECK_RECIPES[deckKey] || (typeof BUILTIN_DECK_RECIPES !== 'undefined' && BUILTIN_DECK_RECIPES[deckKey]) || Object.values(DECK_RECIPES)[0] || (typeof BUILTIN_DECK_RECIPES !== 'undefined' && Object.values(BUILTIN_DECK_RECIPES)[0]);
   let heroData = CARDS_DATA[recipe.hero] || CARDS_BY_NAME[(recipe.hero || "").replace(/^Hero_/, '')] || CARDS_DATA["Hero_Favar Dahv, Scholar"];
   const heroCard = JSON.parse(JSON.stringify(heroData));
   let deck = [];

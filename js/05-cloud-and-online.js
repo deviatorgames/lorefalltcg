@@ -53,7 +53,6 @@ function syncDecksAndCards(cardsList, savedDecksMap) {
     const deckKeys = Object.keys(savedDecksMap);
     if (deckKeys.length > 0) {
       Object.keys(DECK_RECIPES).forEach(k => delete DECK_RECIPES[k]);
-      Object.assign(DECK_RECIPES, BUILTIN_DECK_RECIPES);
       deckKeys.forEach(deckName => {
         const d = savedDecksMap[deckName];
         if (!d) return;

@@ -1483,7 +1483,7 @@ const BUILTIN_DECK_RECIPES = {
   }
 };
 
-const DECK_RECIPES = { ...BUILTIN_DECK_RECIPES };
+const DECK_RECIPES = {};
 
 const PHASES = ["MANA", "COMMAND", "COMBAT", "END"];
 
