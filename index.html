@@ -295,11 +295,11 @@
         shortDesc: "Grants chance to evade incoming combat damage.",
         fullText: "Target character gets chance for evasion this turn."
       },
-      "Cannot be the target of": {
-        name: "Cannot be the target of",
+      "Protection": {
+        name: "Protection",
         icon: "🛡️",
-        shortDesc: "Cannot be the target of enemy abilities.",
-        fullText: "Cannot be the target of enemy abilities."
+        shortDesc: "Cannot be the target of.",
+        fullText: "Protection (Cannot be the target of.)"
       },
       "Revive": {
         name: "Revive",
@@ -309,7 +309,7 @@
       }
     };
 
-    const KEYWORD_SORTED_NAMES = [...Object.keys(KEYWORD_DEFINITIONS), "Protection"].sort((a, b) => b.length - a.length);
+    const KEYWORD_SORTED_NAMES = Object.keys(KEYWORD_DEFINITIONS).sort((a, b) => b.length - a.length);
 
     function findKeywordDef(rawName) {
       if (!rawName) return null;
@@ -741,14 +741,14 @@
         recommended: "Whenever Pious reduces incoming damage from a strike using defense, target ally gets +X health this turn where X is the amount of damage reduced."
       },
       {
-        name: "Pious' Chestplate (Cannot Be the Target of Enemy Abilities)",
+        name: "Pious' Chestplate (Protection from Enemy Abilities)",
         category: "static",
         staticConditionMode: "user_is",
         staticClass: "Pious",
         effectType: "keyword_grant",
-        effectKeyword: "Cannot be the target of",
+        effectKeyword: "Protection",
         effectTarget: "selfEquippedCharacter",
-        recommended: "If user is Pious, he cannot be the target of enemy abilities."
+        recommended: "If user is Pious, he has protection from enemy abilities."
       },
       {
         name: "Purity Strike (Fixed Attack Override)",
@@ -1757,9 +1757,9 @@
         if (s.staticConditionMode === 'user_is') {
           const uName = (s.staticClass || 'Pious').trim();
           if (s.effectType === 'keyword_grant') {
-            const kw = s.effectKeyword || 'Cannot be the target of';
-            if (kw.toLowerCase() === 'protection' || kw.toLowerCase() === 'cannot be the target of') {
-              return `If user is ${uName}, he cannot be the target of enemy abilities.`;
+            const kw = s.effectKeyword || 'Protection';
+            if (kw.toLowerCase() === 'protection') {
+              return `If user is ${uName}, he has protection from enemy abilities.`;
             }
             return `If user is ${uName}, user has ${kw.toLowerCase()}.`;
           }
@@ -1886,7 +1886,7 @@
       }
 
       // Zone & Role detection
-      if (/protection|cannot\s+be\s+the\s+target\s+of/i.test(t)) badges.push({ label: 'Keyword: Cannot be the target of (Target Immunity 🛡️)', color: 'bg-emerald-950 text-emerald-300 border-emerald-600' });
+      if (/protection/i.test(t)) badges.push({ label: 'Keyword: Protection (Cannot be the target of 🛡️)', color: 'bg-emerald-950 text-emerald-300 border-emerald-600' });
       if (/(?:If user is|if equipped by)\s+[A-Za-z0-9' ,-]+/i.test(t)) {
         const uM = t.match(/(?:If user is|if equipped by)\s+([A-Za-z0-9' ,-]+?)(?:,?\s*(?:he|user|she|they)?\s*(?:has|have|gets?|\.|$))/i);
         badges.push({ label: `Req User: ${uM ? uM[1].trim() : 'Specific Hero'} 👑`, color: 'bg-amber-950 text-amber-300 border-amber-600' });
@@ -2203,9 +2203,9 @@
         res.staticConditionMode = 'user_is';
         const uMatch = text.match(/(?:If user is|if equipped by)\s+([A-Za-z0-9' ,-]+?)(?:,?\s*(?:he|user|she|they)?\s*(?:has|have|gets?|\.|$))/i);
         if (uMatch) res.staticClass = uMatch[1].trim();
-        if (/protection|cannot\s+be\s+the\s+target\s+of/i.test(text)) {
+        if (/protection/i.test(text)) {
           res.effectType = 'keyword_grant';
-          res.effectKeyword = 'Cannot be the target of';
+          res.effectKeyword = 'Protection';
           res.effectTarget = 'selfEquippedCharacter';
         }
       }
