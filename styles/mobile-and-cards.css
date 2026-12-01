@@ -1042,7 +1042,32 @@
 
   .card-slot:hover .card-mini { border-color: var(--mana); box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4); transform: translateY(-2px); }
   .card-mini.exhausted { opacity: 0.6; filter: grayscale(0.5); transform: rotate(3deg); }
-  .card-slot.targetable .card-mini { border-color: #f43f5e; box-shadow: 0 0 12px rgba(244, 63, 94, 0.85); animation: pulseRed 1s infinite alternate; }
+  .card-slot.targetable .card-mini {
+    border-color: #f43f5e;
+    animation: flashTargetRed 0.65s infinite alternate ease-in-out;
+  }
+  @keyframes flashTargetRed {
+    0% {
+      border-color: rgba(244, 63, 94, 0.25);
+      box-shadow: 0 0 2px rgba(244, 63, 94, 0.15), inset 0 0 0 rgba(244, 63, 94, 0);
+    }
+    100% {
+      border-color: #ff2e55;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.95), inset 0 0 14px rgba(244, 63, 94, 0.45);
+    }
+  }
+  #btn-trade.trade-ready {
+    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+    color: #fffbeb !important;
+    border: 1.5px solid #fde68a !important;
+    font-weight: 800 !important;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.85), inset 0 0 6px rgba(254, 243, 199, 0.45) !important;
+    animation: pulseTradeReady 1.2s infinite alternate ease-in-out;
+  }
+  @keyframes pulseTradeReady {
+    0% { box-shadow: 0 0 8px rgba(245, 158, 11, 0.65); transform: scale(1); }
+    100% { box-shadow: 0 0 20px rgba(251, 191, 36, 1); transform: scale(1.03); }
+  }
   .card-mini.selected-attacker { border-color: #38bdf8; box-shadow: 0 0 14px #38bdf8; }
   .card-mini.has-activatable-ability {
     border-color: #10b981 !important;
@@ -1391,9 +1416,10 @@
   }
   .board-quick-strike-btn {
     position: absolute;
-    top: 50%;
+    top: auto;
+    bottom: 4px;
     left: 50%;
-    transform: translate(-50%, -50%) scale(0.92);
+    transform: translateX(-50%) scale(0.92);
     z-index: 8;
     padding: 3px 9px;
     border-radius: 999px;
@@ -1416,10 +1442,10 @@
   .board-quick-strike-btn:focus-visible {
     opacity: 1;
     pointer-events: auto;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateX(-50%) scale(1);
   }
   .board-quick-strike-btn:hover {
-    transform: translate(-50%, -50%) scale(1.08);
+    transform: translateX(-50%) scale(1.08);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.95), 0 0 14px rgba(251, 191, 36, 0.85);
   }
 
