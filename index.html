@@ -238,20 +238,14 @@
       "Leach": {
         name: "Leach",
         icon: "🩸",
-        shortDesc: "Heal yourself equal to combat damage dealt.",
-        fullText: "Leach (Whenever you deal combat damage, you gain that much health.)"
-      },
-      "Leech": {
-        name: "Leech",
-        icon: "🩸",
-        shortDesc: "Heal yourself equal to combat damage dealt.",
-        fullText: "Leech (Whenever you deal combat damage, you gain that much health.)"
+        shortDesc: "Whenever this character deals combat damage, they gain 1 health after the strike resolves.",
+        fullText: "Leach (Whenever this character deals combat damage, they gain 1 health after the strike resolves.)"
       },
       "Poison": {
         name: "Poison",
         icon: "🧪",
-        shortDesc: "Defending enemy takes 2 non-combat damage at the start of their turn.",
-        fullText: "Poison (Defending enemy takes 2 non-combat damage at the start of their turn.)"
+        shortDesc: "Affected ally rolls for chance at the start of their controller's combat phase. If unsuccessful, that ally is defeated. Poison cannot affect a hero.",
+        fullText: "Poison (Affected ally rolls for chance at the start of their controller's combat phase. If unsuccessful, that ally is defeated. Poison cannot affect a hero.)"
       },
       "Curse": {
         name: "Curse",
@@ -262,8 +256,8 @@
       "Aptitude": {
         name: "Aptitude",
         icon: "⚡",
-        shortDesc: "Dexterity modifiers to attack rolls are doubled.",
-        fullText: "Aptitude (Dexterity modifiers to attack rolls are doubled.)"
+        shortDesc: "Roll X times with advantage where X is your proficiency.",
+        fullText: "Aptitude (Roll X times with advantage where X is your proficiency.)"
       },
       "Allegiance": {
         name: "Allegiance",
@@ -301,11 +295,11 @@
         shortDesc: "Grants chance to evade incoming combat damage.",
         fullText: "Target character gets chance for evasion this turn."
       },
-      "Protection": {
-        name: "Protection",
+      "Cannot be the target of": {
+        name: "Cannot be the target of",
         icon: "🛡️",
         shortDesc: "Cannot be the target of enemy abilities.",
-        fullText: "Protection (Cannot be the target of.)"
+        fullText: "Cannot be the target of enemy abilities."
       },
       "Revive": {
         name: "Revive",
@@ -323,7 +317,7 @@
       for (const k of Object.keys(KEYWORD_DEFINITIONS)) {
         if (k.toLowerCase() === name) return KEYWORD_DEFINITIONS[k];
       }
-      if (name === "protectionfromenemyabilities" || name.includes("protection")) return KEYWORD_DEFINITIONS["Protection"];
+      if (name === "protectionfromenemyabilities" || name.includes("protection") || name.includes("cannotbethetargetof")) return KEYWORD_DEFINITIONS["Cannot be the target of"];
       if (name === "pierceproof" || name === "pierce_proof") return KEYWORD_DEFINITIONS["Pierce Proof"];
       if (name === "doubleadvantage" || name === "double_advantage") return KEYWORD_DEFINITIONS["Double Advantage"];
       if (name === "chanceforcritical" || name === "chance_for_critical" || name === "critical") return KEYWORD_DEFINITIONS["Chance for Critical"];
@@ -1181,7 +1175,7 @@
           return `${subj} ${isYou ? 'have' : 'has'} Leach${durSuffix}.`;
         }
         if (kw === 'Poison') {
-          return `${subj} ${isYou ? 'get' : 'gets'} Poison${durSuffix}. Poison (Defending enemy takes 2 non-combat damage at the start of their turn.)`;
+          return `${subj} ${isYou ? 'get' : 'gets'} Poison${durSuffix}. Poison (Affected ally rolls for chance at the start of their controller's combat phase. If unsuccessful, that ally is defeated. Poison cannot affect a hero.)`;
         }
         if (kw === 'Curse') {
           return `${subj} ${isYou ? 'are' : 'is'} cursed${durSuffix}. Curse (Target rolls with disadvantage on chance and attack rolls.)`;
@@ -1387,7 +1381,7 @@
           return `give ${obj} Leach${durSuffix}.`;
         }
         if (kw === 'Poison') {
-          return `give ${obj} Poison${durSuffix}. Poison (Defending enemy takes 2 non-combat damage at the start of their turn.)`;
+          return `give ${obj} Poison${durSuffix}. Poison (Affected ally rolls for chance at the start of their controller's combat phase. If unsuccessful, that ally is defeated. Poison cannot affect a hero.)`;
         }
         if (kw === 'Curse') {
           return `curse ${obj}${durSuffix}. Curse (Target rolls with disadvantage on chance and attack rolls.)`;
@@ -1395,8 +1389,8 @@
         if (kw === 'Aptitude') {
           return `give ${obj} Aptitude.`;
         }
-        if (kw === 'Protection') {
-          return `have protection from enemy abilities${durSuffix}.`;
+        if (kw === 'Protection' || kw === 'Cannot be the target of') {
+          return `cannot be the target of enemy abilities${durSuffix}.`;
         }
         if (kw === 'Allegiance') {
           return `grant Allegiance (All other characters of the same class type as this character get advantage.)`;
