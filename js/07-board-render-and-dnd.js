@@ -1493,11 +1493,11 @@ const KEYWORD_DEFINITIONS = {
     shortDesc: "Grants chance to evade incoming combat damage.",
     fullText: "Target character gets chance for evasion this turn."
   },
-  "Cannot be the target of": {
-    name: "Cannot be the target of",
+  "Protection": {
+    name: "Protection",
     icon: "🛡️",
-    shortDesc: "Cannot be the target of enemy abilities.",
-    fullText: "Cannot be the target of enemy abilities."
+    shortDesc: "Cannot be the target of.",
+    fullText: "Protection (Cannot be the target of.)"
   },
   "Revive": {
     name: "Revive",
@@ -1507,7 +1507,7 @@ const KEYWORD_DEFINITIONS = {
   }
 };
 
-const KEYWORD_SORTED_NAMES = [...Object.keys(KEYWORD_DEFINITIONS), "Protection"].sort((a, b) => b.length - a.length);
+const KEYWORD_SORTED_NAMES = Object.keys(KEYWORD_DEFINITIONS).sort((a, b) => b.length - a.length);
 const KEYWORD_REGEX = new RegExp(`\\b(${KEYWORD_SORTED_NAMES.map(s => s.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
 
 function escapeHtmlAttr(str) {
@@ -1526,7 +1526,7 @@ function findKeywordDef(rawName) {
   for (const k of Object.keys(KEYWORD_DEFINITIONS)) {
     if (k.toLowerCase() === name) return KEYWORD_DEFINITIONS[k];
   }
-  if (name === "protectionfromenemyabilities" || name.includes("protection") || name.includes("cannotbethetargetof")) return KEYWORD_DEFINITIONS["Cannot be the target of"];
+  if (name === "protectionfromenemyabilities" || name.includes("protection")) return KEYWORD_DEFINITIONS["Protection"];
   if (name === "pierceproof" || name === "pierce_proof") return KEYWORD_DEFINITIONS["Pierce Proof"];
   if (name === "doubleadvantage" || name === "double_advantage") return KEYWORD_DEFINITIONS["Double Advantage"];
   if (name === "chanceforcritical" || name === "chance_for_critical" || name === "critical") return KEYWORD_DEFINITIONS["Chance for Critical"];

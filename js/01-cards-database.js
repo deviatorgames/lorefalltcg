@@ -160,7 +160,7 @@ const RAW_CARDS_JSON = [
   },
   {
     "id": "Equipment_Pious' Chestplate", "type": "Equipment",
-    "data": { "Card Name": "Pious' Chestplate", "Gold Cost": 4, "Card Rarity": "Rare", "Equipment Type": "Armor", "Equipment Subtype": "Chestplate", "Charge Requirement": 1, "Abilities": "If user is Pious, he cannot be the target of enemy abilities.", "mechanics": { "staticModifiers": [ { "condition": { "type": "equippedBy", "name": "Pious" }, "effect": { "action": "grantKeyword", "value": "protectionFromEnemyAbilities", "target": "selfEquippedCharacter" } } ] } }
+    "data": { "Card Name": "Pious' Chestplate", "Gold Cost": 4, "Card Rarity": "Rare", "Equipment Type": "Armor", "Equipment Subtype": "Chestplate", "Charge Requirement": 1, "Abilities": "If user is Pious, he has protection from enemy abilities.\n(Protection: Cannot be the target of.)", "mechanics": { "staticModifiers": [ { "condition": { "type": "equippedBy", "name": "Pious" }, "effect": { "action": "grantKeyword", "value": "protectionFromEnemyAbilities", "target": "selfEquippedCharacter" } } ] } }
   },
   {
     "id": "Equipment_Sharpened Broadsword", "type": "Equipment",
