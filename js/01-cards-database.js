@@ -160,7 +160,7 @@ const RAW_CARDS_JSON = [
   },
   {
     "id": "Equipment_Pious' Chestplate", "type": "Equipment",
-    "data": { "Card Name": "Pious' Chestplate", "Gold Cost": 4, "Card Rarity": "Rare", "Equipment Type": "Armor", "Equipment Subtype": "Chestplate", "Charge Requirement": 1, "Abilities": "If user is Pious, he has protection from enemy abilities.\n(Protection: Cannot be the target of.)", "mechanics": { "staticModifiers": [ { "condition": { "type": "equippedBy", "name": "Pious" }, "effect": { "action": "grantKeyword", "value": "protectionFromEnemyAbilities", "target": "selfEquippedCharacter" } } ] } }
+    "data": { "Card Name": "Pious' Chestplate", "Gold Cost": 4, "Card Rarity": "Rare", "Equipment Type": "Armor", "Equipment Subtype": "Chestplate", "Charge Requirement": 1, "Abilities": "If user is Pious, he cannot be the target of enemy abilities.", "mechanics": { "staticModifiers": [ { "condition": { "type": "equippedBy", "name": "Pious" }, "effect": { "action": "grantKeyword", "value": "protectionFromEnemyAbilities", "target": "selfEquippedCharacter" } } ] } }
   },
   {
     "id": "Equipment_Sharpened Broadsword", "type": "Equipment",
@@ -441,6 +441,11 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
   }
   if (/\bhas\s+knockback\s+this\s+strike\b/i.test(t)) {
     return { action: "grantKeyword", value: "knockback", target: "self", duration: "thisStrike" };
+  }
+  if (/cannot\s+be\s+the\s+target\s+of|\b(?:has|have|gets?|grant)\s+protection\b/i.test(t) && !/damage\s+reduction/i.test(t)) {
+    const tgt = /target/i.test(t) ? guessTargetFromText(t) : "self";
+    const dur = /this\s+strike/i.test(t) ? "thisStrike" : (/until\s+your\s+next\s+turn|this\s+turn/i.test(t) ? "thisTurn" : "permanent");
+    return { action: "grantKeyword", value: "protectionFromEnemyAbilities", target: tgt, duration: dur };
   }
 
   // Attack die / fixed attack override: "attack is 8 instead of D8 this turn" or "attack is D12 this turn"
@@ -1110,16 +1115,17 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       mech.staticModifiers.push({ effect: { action: "grantKeyword", value: "advantage", target: selfOrEquippedTarget } });
     }
 
-    // Protection keywords (conditional e.g. "If user is Pious, he has protection from enemy abilities." or standalone "Protection")
-    const equippedProtectionMatch = clause.match(/(?:If\s+user\s+is|if\s+equipped\s+by)\s+([A-Za-z0-9' ,-]+?),?\s*(?:he|user|she|they)?\s*(?:has|have|gets?)\s+protection(?:\s+from\s+enemy\s+abilities)?/i) ||
-                                    clause.match(/(?:he|user|she|they)?\s*(?:has|have|gets?)\s+protection(?:\s+from\s+enemy\s+abilities)?\s+(?:if\s+user\s+is|if\s+equipped\s+by)\s+([A-Za-z0-9' ,-]+)/i);
+    // Protection / "Cannot be the target of" keywords (conditional e.g. "If user is Pious, he cannot be the target of enemy abilities." or standalone)
+    const protPhrase = `(?:(?:has|have|gets?)\\s+protection(?:\\s+from\\s+enemy\\s+abilities)?|cannot\\s+be\\s+the\\s+target\\s+of(?:\\s+enemy\\s+abilities)?)`;
+    const equippedProtectionMatch = clause.match(new RegExp(`(?:If\\s+user\\s+is|if\\s+equipped\\s+by)\\s+([A-Za-z0-9' ,-]+?),?\\s*(?:he|user|she|they)?\\s*${protPhrase}`, 'i')) ||
+                                    clause.match(new RegExp(`(?:he|user|she|they)?\\s*${protPhrase}\\s+(?:if\\s+user\\s+is|if\\s+equipped\\s+by)\\s+([A-Za-z0-9' ,-]+)`, 'i'));
     if (equippedProtectionMatch) {
       const heroName = equippedProtectionMatch[1].trim();
       mech.staticModifiers.push({
         condition: { type: "equippedBy", name: heroName },
         effect: { action: "grantKeyword", value: "protectionFromEnemyAbilities", target: "selfEquippedCharacter" }
       });
-    } else if (/\b(?:has|have|gets?|grant)\s+protection\s+from\s+enemy\s+abilities\b|\bprotection\s+from\s+enemy\s+abilities\b/i.test(clause)) {
+    } else if (/cannot\s+be\s+the\s+target\s+of|\b(?:has|have|gets?|grant)\s+protection\s+from\s+enemy\s+abilities\b|\bprotection\s+from\s+enemy\s+abilities\b/i.test(clause)) {
       mech.staticModifiers.push({ effect: { action: "grantKeyword", value: "protectionFromEnemyAbilities", target: selfOrEquippedTarget } });
     } else if (/\b(?:has|have|gets?|grant)\s+protection\b|\bProtection\b/i.test(clause) && !/damage\s+reduction/i.test(clause)) {
       mech.staticModifiers.push({ effect: { action: "grantKeyword", value: "protectionFromEnemyAbilities", target: selfOrEquippedTarget } });

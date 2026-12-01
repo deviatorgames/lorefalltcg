@@ -1106,7 +1106,7 @@ async function triggerAttackerClashFlash() {
 function checkKeyword(card, player, keyword) {
    if (!card) return false;
    const kw = keyword.toLowerCase();
-   const isProt = (kw === "protection" || kw === "protectionfromenemyabilities");
+   const isProt = (kw === "protection" || kw === "protectionfromenemyabilities" || kw === "cannotbethetargetof" || kw === "cannot be the target of");
    if (card["temp_" + keyword] || card["temp_" + kw] || card["strikeTemp_" + keyword] || card["strikeTemp_" + kw] || card["persistent_" + keyword] || card["persistent_" + kw]) return true;
    if (isProt && (card.protection || card.protectionFromEnemyAbilities || card.temp_protection || card.temp_protectionFromEnemyAbilities)) return true;
    if (player && player.isCursed && kw === "disadvantage") return true;
@@ -1115,7 +1115,7 @@ function checkKeyword(card, player, keyword) {
        if (!val) return false;
        const v = String(val).toLowerCase();
        if (v === kw) return true;
-       if (isProt && (v === "protection" || v === "protectionfromenemyabilities" || v.includes("protection"))) return true;
+       if (isProt && (v === "protection" || v === "protectionfromenemyabilities" || v.includes("protection") || v.includes("cannot be the target of"))) return true;
        return false;
    };
 

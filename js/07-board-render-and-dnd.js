@@ -1526,7 +1526,7 @@ function findKeywordDef(rawName) {
   for (const k of Object.keys(KEYWORD_DEFINITIONS)) {
     if (k.toLowerCase() === name) return KEYWORD_DEFINITIONS[k];
   }
-  if (name === "protectionfromenemyabilities" || name.includes("protection")) return KEYWORD_DEFINITIONS["Protection"];
+  if (name === "protectionfromenemyabilities" || name.includes("protection") || name.includes("cannotbethetargetof")) return KEYWORD_DEFINITIONS["Cannot be the target of"];
   if (name === "pierceproof" || name === "pierce_proof") return KEYWORD_DEFINITIONS["Pierce Proof"];
   if (name === "doubleadvantage" || name === "double_advantage") return KEYWORD_DEFINITIONS["Double Advantage"];
   if (name === "chanceforcritical" || name === "chance_for_critical" || name === "critical") return KEYWORD_DEFINITIONS["Chance for Critical"];
