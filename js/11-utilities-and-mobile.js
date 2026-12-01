@@ -892,6 +892,19 @@ function addLogEntry(text, fromNetwork = false) {
 function updatePhaseTracker() {
   const current = PHASES[gameState.currentPhaseIndex];
   ['mana', 'cmd', 'combat', 'end'].forEach(p => { const el = document.getElementById('phase-step-' + p); if (el) el.classList.toggle('active', current === p.toUpperCase() || (current === "COMMAND" && p === "cmd")); });
+
+  const tradeBtn = document.getElementById('btn-trade');
+  if (tradeBtn && gameState && gameState.players) {
+    const myIdx = typeof getLocalPlayerIndex === 'function' ? getLocalPlayerIndex() : 0;
+    const p = gameState.players[myIdx];
+    const isMyTurn = typeof isPlayerActiveTurn === 'function' ? isPlayerActiveTurn(myIdx) : (gameState.activePlayerIndex === myIdx);
+    const alreadyTraded = (typeof isTeamsMode === 'function' && isTeamsMode())
+      ? Boolean(p && p.tradedThisTurn)
+      : Boolean(gameState.tradedThisTurn);
+    const hasTradeable = Boolean(p && !p.isAI && !p.isEliminated && Array.isArray(p.hand) && p.hand.some(c => c && c.type !== "Ally" && (c.tradeValue || c.goldCost)));
+    const canTradeNow = Boolean(current === "END" && isMyTurn && !alreadyTraded && hasTradeable);
+    tradeBtn.classList.toggle('trade-ready', canTradeNow);
+  }
 }
 
 function updateStrikePips() { for (let s = 1; s <= 3; s++) { const el = document.getElementById("strike-pip-" + s); if (el) el.classList.toggle('filled', s > gameState.strikesUsed); } }

@@ -1707,8 +1707,8 @@ async function rollClashDefender() {
   let accMod = getStat(charWithStats, 'accuracy', currentClash.defenderPlayer) + (charWithStats !== counterActor ? getStat(counterActor, 'accuracy', currentClash.defenderPlayer) : 0);
   let isCrit = hasAutoCrit;
 
-  // Deduct counterstrike charge unless Hero has freeCounterstrike (Malacai)
-  const isFreeCounter = Boolean(currentClash.usedFreeCounterstrike || hasFreeCounterstrike(currentClash.defenderPlayer));
+  // Deduct counterstrike charge unless THIS clash consumed a freeCounterstrike (Malacai)
+  const isFreeCounter = Boolean(currentClash.usedFreeCounterstrike);
   if (!isFreeCounter) {
       counterActor.charge = Math.max(0, (counterActor.charge || 0) - (counterActor.chargeReq || 1));
   }
@@ -2566,7 +2566,7 @@ async function closeClashAndApply(forceClose = false) {
 
   if (currentClash.isCounter) {
     let counterAsset = currentClash.tType === 'hero' ? currentClash.heroCounterAsset : currentClash.tUnit;
-    const isFreeCounter = Boolean(currentClash.usedFreeCounterstrike || hasFreeCounterstrike(currentClash.defenderPlayer));
+    const isFreeCounter = Boolean(currentClash.usedFreeCounterstrike);
     if (!isFreeCounter && counterAsset && counterAsset.strikeType !== "Multi" && !checkKeyword(counterAsset, currentClash.defenderPlayer, "multiStrike")) {
         if (currentClash.tType === 'hero') currentClash.defenderPlayer.hero.isExhausted = true;
         else currentClash.tUnit.isExhausted = true;

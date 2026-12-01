@@ -118,6 +118,25 @@ async function setPhase(phaseName) {
         await dispatchGlobalHook('onChanceWin', { triggerPlayer: player, rollerUnit: pUnit });
       }
     }
+  } else if (phaseName === "END") {
+    // Rulebook End Phase: Benched Allies (Garrison Bonus) and Learned Skills (Skill Bonus) gain +1 Charge upon entering End Phase.
+    const isTutorialActive = typeof tutorialState !== 'undefined' && tutorialState && tutorialState.active;
+    if (!isTutorialActive && player) {
+      player.bench.forEach(ally => {
+        if (ally && ally.chargeReq !== undefined && (ally.charge || 0) < ally.chargeReq) {
+          ally.charge = (ally.charge || 0) + 1;
+          addLogEntry(`<strong style='color:#a855f7;'>Garrison Bonus:</strong> ${ally.name} on Bench gained +1 Charge⚡ (${ally.charge}/${ally.chargeReq}).`);
+        }
+      });
+      activeMembers.forEach(p => {
+        p.skills.forEach(skill => {
+          if (skill && skill.chargeReq !== undefined && (skill.charge || 0) < skill.chargeReq) {
+            skill.charge = (skill.charge || 0) + 1;
+            addLogEntry(`<strong style='color:#a855f7;'>End Phase Skill Bonus:</strong> ${skill.name} gained +1 Charge⚡ (${skill.charge}/${skill.chargeReq}).`);
+          }
+        });
+      });
+    }
   }
   renderAll();
   if (onlineSession.active) {
@@ -304,11 +323,15 @@ async function runManaPhase() {
   if (onlineSession.active && onlineSession.role === 'HOST') {
     broadcastOnlineState();
   }
-  setTimeout(async () => {
-    if (PHASES[gameState.currentPhaseIndex] === "MANA") {
-      await setPhase("COMMAND");
+  const waitForManaBannerAndAdvance = async () => {
+    if (PHASES[gameState.currentPhaseIndex] !== "MANA") return;
+    if (typeof cinematicBannerRunning !== 'undefined' && (cinematicBannerRunning || (Array.isArray(cinematicBannerQueue) && cinematicBannerQueue.length > 0))) {
+      setTimeout(waitForManaBannerAndAdvance, 120);
+      return;
     }
-  }, 1150);
+    await setPhase("COMMAND");
+  };
+  setTimeout(waitForManaBannerAndAdvance, 1150);
 }
 
 async function resolveEndPhase() {
@@ -329,13 +352,6 @@ async function resolveEndPhase() {
             }
         });
     });
-
-  // Rulebook End Phase: Only Benched Allies (Garrison Bonus) and Learned Skills (Skill Bonus) gain +1 Charge!
-  // In Teams mode, the shared Bench gains +1 Garrison Charge once per team turn, and both teammates' Learned Skills gain +1 Charge!
-  activeP.bench.forEach(ally => { if (ally && ally.chargeReq !== undefined && ally.charge < ally.chargeReq) { ally.charge += 1; } });
-  activeMembers.forEach(p => {
-    p.skills.forEach(skill => { if (skill && skill.chargeReq !== undefined && skill.charge < skill.chargeReq) { skill.charge += 1; } });
-  });
 
   if (isTeamsMode()) {
     const nextTeamIdx = 1 - getTeamIndex(gameState.activePlayerIndex);

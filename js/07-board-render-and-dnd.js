@@ -1436,20 +1436,14 @@ const KEYWORD_DEFINITIONS = {
   "Leach": {
     name: "Leach",
     icon: "🩸",
-    shortDesc: "Whenever you deal combat damage, you gain that much health.",
-    fullText: "Leach (Whenever you deal combat damage, you gain that much health.)"
-  },
-  "Leech": {
-    name: "Leech",
-    icon: "🩸",
-    shortDesc: "Whenever you deal combat damage, you gain that much health.",
-    fullText: "Leech (Whenever you deal combat damage, you gain that much health.)"
+    shortDesc: "Whenever this character deals combat damage, they gain 1 health after the strike resolves.",
+    fullText: "Leach (Whenever this character deals combat damage, they gain 1 health after the strike resolves.)"
   },
   "Poison": {
     name: "Poison",
     icon: "🧪",
-    shortDesc: "Defending enemy takes 2 non-combat damage at the start of their turn.",
-    fullText: "Poison (Defending enemy takes 2 non-combat damage at the start of their turn.)"
+    shortDesc: "Affected ally rolls for chance at the start of their controller's combat phase. If unsuccessful, that ally is defeated. Poison cannot affect a hero.",
+    fullText: "Poison (Affected ally rolls for chance at the start of their controller's combat phase. If unsuccessful, that ally is defeated. Poison cannot affect a hero.)"
   },
   "Curse": {
     name: "Curse",
@@ -1460,8 +1454,8 @@ const KEYWORD_DEFINITIONS = {
   "Aptitude": {
     name: "Aptitude",
     icon: "⚡",
-    shortDesc: "Dexterity modifiers to attack rolls are doubled.",
-    fullText: "Aptitude (Dexterity modifiers to attack rolls are doubled.)"
+    shortDesc: "Roll X times with advantage where X is your proficiency.",
+    fullText: "Aptitude (Roll X times with advantage where X is your proficiency.)"
   },
   "Allegiance": {
     name: "Allegiance",
@@ -1499,11 +1493,11 @@ const KEYWORD_DEFINITIONS = {
     shortDesc: "Grants chance to evade incoming combat damage.",
     fullText: "Target character gets chance for evasion this turn."
   },
-  "Protection": {
-    name: "Protection",
+  "Cannot be the target of": {
+    name: "Cannot be the target of",
     icon: "🛡️",
     shortDesc: "Cannot be the target of enemy abilities.",
-    fullText: "Protection (Cannot be the target of.)"
+    fullText: "Cannot be the target of enemy abilities."
   },
   "Revive": {
     name: "Revive",
@@ -1565,7 +1559,7 @@ function getKeywordsOnCard(card) {
   const found = new Set();
   const text = (card.abilities || '') + ' ' + (card.description || '');
   for (const kw of Object.keys(KEYWORD_DEFINITIONS)) {
-    if (kw === "Critical" || kw === "Evasion" || kw === "Leech") continue;
+    if (kw === "Critical" || kw === "Evasion") continue;
     const reg = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\b`, 'i');
     if (reg.test(text)) {
       found.add(KEYWORD_DEFINITIONS[kw].name);
@@ -1945,8 +1939,9 @@ function generateFullCardView(card, p, zone, slot, isMyTurn, phase, omitActions 
     const hp = card.currentHealth !== undefined ? card.currentHealth : (card.health !== undefined ? card.health : "");
     const power = (card.type === "Hero" || card.type === "Ally") ? getStat(card,'power',p) : "";
 
+    const fcTypeClass = `fc-type-${String(card.type || 'card').toLowerCase().replace(/[^a-z0-9_-]/g, '')}`;
     return `
-      <div class="fc-card-art-frame">
+      <div class="fc-card-art-frame ${fcTypeClass}">
         <img src="${artUrl}" class="fc-card-full-img ${getCardImgFadeClass(artUrl)}" alt="${card.name}" decoding="async" fetchpriority="high" onload="markCardImgLoaded(this)" onerror="${(isInPlay && boardInfo) ? `handleBoardCardArtError('${safeName}', this)` : `handleCardArtError('${safeName}', this)`}">
         ${manaCost !== "" ? `<div class="fc-live-stat fc-overlay-mana ${costIconClass}" title="Mana / Cost"><span>${manaCost}</span></div>` : ''}
         ${topRightStatHTML}

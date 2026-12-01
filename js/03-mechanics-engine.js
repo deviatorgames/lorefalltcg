@@ -304,6 +304,7 @@ async function executeHook(card, eventType, context) {
                     // 3. Execute the effect
                     const effectCtx = context.abilityText ? context : { ...context, abilityText: specificText };
                     await executeEffect(ability.effect, card, effectCtx, currentTarget ? [currentTarget] : null);
+                    if (effectCtx._showcaseShownWithTarget) context._showcaseShownWithTarget = true;
                     renderAll();
                 }
             }

@@ -261,7 +261,7 @@ const TUTORIAL_STEPS = [
   {
     id: "select_attacker",
     title: "🎯 Declaring Strikes (3 Strikes Per Turn)",
-    text: "You have 3 Strikes per turn. Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Bastion Defender</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
+    text: "You have 3 Strikes per turn. Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Bastion Defender</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
     taskPrompt: "Click '⚔️ Strike' on Bastion Defender, or click the card to open its preview.",
     getTargetEl: () => {
       if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
@@ -425,7 +425,7 @@ const TUTORIAL_STEPS = [
   {
     id: "select_ranged_attacker",
     title: "🏹 Initiate Ranged Strike",
-    text: "Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
+    text: "Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
     taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click the card to open its preview.",
     getTargetEl: () => {
       const p = gameState?.players?.[0];
@@ -486,7 +486,7 @@ const TUTORIAL_STEPS = [
   {
     id: "multi_strike_2nd",
     title: "⚡ Multi-Strike — Fire Again!",
-    text: "Windrider Sniper is NOT exhausted! Thanks to <strong>Multi-Strike</strong>, click the <strong>'⚔️ Strike'</strong> button in the middle of her card, or click her card to open the preview and declare strike #2.",
+    text: "Windrider Sniper is NOT exhausted! Thanks to <strong>Multi-Strike</strong>, click the <strong>'⚔️ Strike'</strong> button at the bottom of her card, or click her card to open the preview and declare strike #2.",
     taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click her card to open the preview.",
     getTargetEl: () => {
       const p = gameState?.players?.[0];
@@ -935,7 +935,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_select_bastion",
     title: "⚔️ Declare Strike with Bastion Defender",
-    text: "Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Bastion Defender</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there!",
+    text: "Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Bastion Defender</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there!",
     taskPrompt: "Click '⚔️ Strike' on Bastion Defender, or click the card to open its preview.",
     getTargetEl: () => {
       if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
@@ -1218,7 +1218,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_sniper_strike",
     title: "🏹 Declare Strike with Windrider Sniper",
-    text: "Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
+    text: "Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
     taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click the card to open its preview.",
     getTargetEl: () => {
       const p = gameState.players[0];
@@ -1412,7 +1412,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_sniper_1",
     title: "🏹 Strike 1: Select Windrider Sniper",
-    text: "Enemy Vanguard <strong>Neophyte Seeress</strong> (6 HP) blocks the path to Favar Dahv.<br><br>Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> to eliminate her!",
+    text: "Enemy Vanguard <strong>Neophyte Seeress</strong> (6 HP) blocks the path to Favar Dahv.<br><br>Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> to eliminate her!",
     taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click the card to open its preview.",
     getTargetEl: () => {
       const p = gameState.players[0];
@@ -1481,7 +1481,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_bash",
     title: "💥 Strike 2: Select Skill Bash",
-    text: "Prince Athran is empowered by Tavern Draught (+2 Power) and armed with the Sharpened Broadsword! Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Bash</strong> (`#p1-skill-1`), or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
+    text: "Prince Athran is empowered by Tavern Draught (+2 Power) and armed with the Sharpened Broadsword! Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Bash</strong> (`#p1-skill-1`), or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
     taskPrompt: "Click '⚔️ Strike' on Bash, or click Bash to open its preview.",
     getTargetEl: () => document.getElementById('p1-skill-1'),
     canClick: (t) => {
@@ -1540,7 +1540,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_sniper_2",
     title: "🏹 Strike 3: Multi-Strike Finishing Shot",
-    text: "Scholar Favar Dahv is staggering at <strong>3 HP</strong>!<br><br>Because Windrider Sniper has <strong>Multi-Strike</strong>, she is NOT exhausted and can strike again in the same Combat Phase!<br><br>Click the <strong>'⚔️ Strike'</strong> button in the middle of <strong>Windrider Sniper</strong>, or click her card to open the preview and click <strong>'⚔️ Declare Strike'</strong>.",
+    text: "Scholar Favar Dahv is staggering at <strong>3 HP</strong>!<br><br>Because Windrider Sniper has <strong>Multi-Strike</strong>, she is NOT exhausted and can strike again in the same Combat Phase!<br><br>Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Windrider Sniper</strong>, or click her card to open the preview and click <strong>'⚔️ Declare Strike'</strong>.",
     taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click her card to open the preview.",
     getTargetEl: () => {
       const p = gameState.players[0];

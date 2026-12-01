@@ -1143,7 +1143,7 @@ function pumpCinematicBannerQueue() {
   setTimeout(() => {
     el.classList.remove('is-playing');
     setTimeout(() => pumpCinematicBannerQueue(), 90);
-  }, 1760);
+  }, 2660);
 }
 
 function hasAnyAvailableStrikes(activeIdx) {
