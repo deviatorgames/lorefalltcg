@@ -309,7 +309,7 @@
       }
     };
 
-    const KEYWORD_SORTED_NAMES = Object.keys(KEYWORD_DEFINITIONS).sort((a, b) => b.length - a.length);
+    const KEYWORD_SORTED_NAMES = [...Object.keys(KEYWORD_DEFINITIONS), "Protection"].sort((a, b) => b.length - a.length);
 
     function findKeywordDef(rawName) {
       if (!rawName) return null;
