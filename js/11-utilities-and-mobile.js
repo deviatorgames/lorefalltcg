@@ -909,3 +909,41 @@ function updatePhaseTracker() {
 
 function updateStrikePips() { for (let s = 1; s <= 3; s++) { const el = document.getElementById("strike-pip-" + s); if (el) el.classList.toggle('filled', s > gameState.strikesUsed); } }
 
+function toggleArenaTopMenu(forceState) {
+  const dd = document.getElementById('arena-top-menu-dropdown');
+  if (!dd) return;
+  const shouldOpen = (forceState !== undefined) ? Boolean(forceState) : !dd.classList.contains('open');
+  dd.classList.toggle('open', shouldOpen);
+}
+
+function toggleParentHeaderNav() {
+  if (window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ type: 'LOREFALL_TOGGLE_HEADER' }, '*'); } catch (e) {}
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('arena-top-menu-wrap');
+  const dd = document.getElementById('arena-top-menu-dropdown');
+  if (dd && dd.classList.contains('open') && wrap && !wrap.contains(e.target)) {
+    dd.classList.remove('open');
+  }
+});
+
+(function initArenaMatchHeaderSync() {
+  const gs = document.getElementById('game-screen');
+  if (!gs) return;
+  let lastInMatch = null;
+  const syncParentMatchState = () => {
+    const inMatch = gs.classList.contains('active');
+    if (inMatch === lastInMatch) return;
+    lastInMatch = inMatch;
+    if (window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'LOREFALL_ARENA_IN_MATCH', inMatch }, '*'); } catch (e) {}
+    }
+  };
+  const obs = new MutationObserver(syncParentMatchState);
+  obs.observe(gs, { attributes: true, attributeFilter: ['class'] });
+  syncParentMatchState();
+})();
+

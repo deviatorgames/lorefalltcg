@@ -365,7 +365,7 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
           let validCounters = [];
           if (!defenderPlayer.hero.isExhausted || isFreeCounter) {
               defenderPlayer.skills.forEach(s => {
-                  if (s && (isFreeCounter || s.charge >= s.chargeReq) && isCounterRangeValid(s.attackType)) validCounters.push(s);
+                  if (s && (s.charge || 0) >= (s.chargeReq || 1) && isCounterRangeValid(s.attackType)) validCounters.push(s);
               });
           }
 
@@ -548,12 +548,12 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
   if (finalTargetType === 'hero') {
       if (!defenderPlayer.hero.isExhausted || isFreeCounter) {
           defenderPlayer.skills.forEach(s => {
-              if (s && (isFreeCounter || s.charge >= s.chargeReq) && isCounterRangeValid(s.attackType)) validCounters.push({name: s.name, card: s});
+              if (s && (s.charge || 0) >= (s.chargeReq || 1) && isCounterRangeValid(s.attackType)) validCounters.push({name: s.name, card: s});
           });
           if (validCounters.length > 0) canCounter = true;
       }
   } else {
-      if (rangeValid && (isFreeCounter || (finalTargetUnit.charge >= (finalTargetUnit.chargeReq || 1) && !finalTargetUnit.isExhausted))) {
+      if (rangeValid && finalTargetUnit.charge >= (finalTargetUnit.chargeReq || 1) && !finalTargetUnit.isExhausted) {
           canCounter = true;
       }
   }
@@ -876,7 +876,7 @@ async function executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUni
       addLogEntry(`<strong style="color:var(--mana);">${msg}</strong>`);
   }
 
-  const usedFreeCounterstrike = Boolean(isCounter && hasFreeCounterstrike(defenderPlayer));
+  const usedFreeCounterstrike = Boolean(isCounter && tType === 'hero' && hasFreeCounterstrike(defenderPlayer));
   let resolvedDefWeapons = defActiveWeapons;
   if (isCounter && !resolvedDefWeapons) {
     const counterActor = (tType === 'hero' && heroCounterAsset) ? heroCounterAsset : tUnit;
@@ -2447,9 +2447,6 @@ async function closeClashAndApply(forceClose = false) {
   if (!currentClash.evaded && currentClash.atkHit) {
       if (currentClash.tType === 'hero') {
           tUnit.currentHealth -= currentClash.finalDamage;
-          if (tUnit.currentHealth <= 0) {
-              handlePlayerElimination(currentClash.defenderPlayer);
-          }
       } else {
         tUnit.currentHealth -= currentClash.finalDamage;
         if (tUnit.currentHealth <= 0) {
@@ -2457,9 +2454,6 @@ async function closeClashAndApply(forceClose = false) {
             const btHeroPlayer = currentClash.breakthroughHeroPlayer || gameState.players[tUnit.ownerIndex ?? currentClash.defenderPlayer.index] || currentClash.defenderPlayer;
             btHeroPlayer.hero.currentHealth -= currentClash.breakthrough;
             addLogEntry(`<strong style="color:var(--crimson);">Breakthrough:</strong> ${btHeroPlayer.hero.name} took ${currentClash.breakthrough} excess damage!`);
-            if (btHeroPlayer.hero.currentHealth <= 0) {
-              handlePlayerElimination(btHeroPlayer);
-            }
           }
           await checkDefeated(currentClash.defenderPlayer, tUnit);
         }
@@ -2539,7 +2533,6 @@ async function closeClashAndApply(forceClose = false) {
       const aBtOwner = gameState.players[aUnit.ownerIndex ?? attackerPlayer.index] || attackerPlayer;
       aBtOwner.hero.currentHealth -= currentClash.counterBreakthrough;
       addLogEntry(`<strong style="color:var(--crimson);">Counter Breakthrough:</strong> ${aBtOwner.hero.name} took ${currentClash.counterBreakthrough} spillover damage from counterstrike!`);
-      if (aBtOwner.hero.currentHealth <= 0) handlePlayerElimination(aBtOwner);
     }
     if (currentClash.counterHeroBreakthroughDamageReduced > 0) {
       await dispatchGlobalHook('onDamageReduced', {
@@ -2550,7 +2543,6 @@ async function closeClashAndApply(forceClose = false) {
     }
     aUnit.currentHealth -= currentClash.defDamage;
     if (currentClash.aInfo.type !== 'skill' && aUnit.currentHealth <= 0) await checkDefeated(attackerPlayer, aUnit);
-    if (aUnit.type === 'Hero' && aUnit.currentHealth <= 0) handlePlayerElimination(attackerPlayer);
     const counterDmgSource = (currentClash.tType === 'hero' && currentClash.heroCounterAsset) ? currentClash.heroCounterAsset : tUnit;
     await dispatchGlobalHook('onDamageDealt', { triggerPlayer: currentClash.defenderPlayer, damageSource: counterDmgSource, damagedTarget: aUnit, damage: currentClash.defDamage, attackRollValue: currentClash.defSkillDieRoll || 0 });
   }
@@ -3129,7 +3121,8 @@ function checkGameOver() {
     return;
   }
 
-  const p1Alive = gameState.players[0].hero.currentHealth > 0; const p2Alive = gameState.players[1].hero.currentHealth > 0;
+  const p1Alive = !gameState.players[0].isEliminated && gameState.players[0].hero.currentHealth > 0;
+  const p2Alive = !gameState.players[1].isEliminated && gameState.players[1].hero.currentHealth > 0;
   if (!p1Alive || !p2Alive) {
     gameState.gameOver = true;
     if (gameState.gameMode === "TUTORIAL") {
