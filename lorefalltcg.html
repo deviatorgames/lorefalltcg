@@ -329,7 +329,6 @@
 <div id="game-screen" class="screen">
   <div class="top-bar">
     <div style="display:flex; align-items:center; gap:8px;">
-      <div style="font-weight: 700; color: var(--gold); letter-spacing: 1px;">LOREFALL TCG</div>
       <div id="online-match-badge" style="display:none; font-size:0.72rem; color:var(--mana); background:rgba(15,23,42,0.8); border:1px solid #334155; padding:2px 8px; border-radius:999px; font-weight:bold;">Online Session</div>
     </div>
     <div class="phase-tracker">
@@ -347,8 +346,14 @@
     <div style="display:flex; align-items:center; gap:8px;">
       <div id="turn-indicator" style="font-size: 0.85rem; font-weight: 600; color: var(--mana);">Turn 1 &bull; Player 1</div>
       <button id="btn-fullscreen-toggle" class="btn btn-secondary" style="padding:4px 9px; font-size:0.75rem; background:#1e293b; color:#38bdf8; border-color:#38bdf855; display:flex; align-items:center; gap:4px;" onclick="toggleFullscreen()" title="Toggle Fullscreen Mode">⛶ Fullscreen</button>
-      <button id="btn-audio-settings-bar" class="btn btn-secondary" style="padding:4px 10px; font-size:0.75rem; background:#1e293b; color:#fbbf24; border-color:#d9770666;" onclick="openAudioSettingsModal()" title="Sound & Volume Settings">🔊 Sound</button>
-      <button id="btn-quit-match" class="btn btn-secondary" style="padding:4px 11px; font-size:0.75rem; background:#1e293b; color:#f43f5e; border-color:#f43f5e55; display:flex; align-items:center; gap:4px;" onclick="promptQuitBattle()" title="Forfeit Battle and Return to Menu">🏳️ Forfeit</button>
+      <div class="arena-top-menu-wrap" id="arena-top-menu-wrap">
+        <button id="btn-arena-menu" class="btn btn-secondary" style="padding:4px 10px; font-size:0.75rem; background:#1e293b; color:#f8fafc; border-color:#475569; display:flex; align-items:center; gap:4px;" onclick="toggleArenaTopMenu()" title="Match Menu">☰ Menu</button>
+        <div class="arena-top-menu-dropdown" id="arena-top-menu-dropdown">
+          <button type="button" class="arena-menu-item" onclick="toggleArenaTopMenu(false); openAudioSettingsModal();">🔊 Sound &amp; Volume</button>
+          <button type="button" class="arena-menu-item" id="btn-arena-toggle-header" onclick="toggleArenaTopMenu(false); toggleParentHeaderNav();">🧭 Show / Hide Top Tabs</button>
+          <button type="button" class="arena-menu-item is-danger" onclick="toggleArenaTopMenu(false); promptQuitBattle();">🏳️ Forfeit Battle</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -504,9 +509,6 @@
   <div class="player-bottom-bar" id="player-bottom-bar">
     <div class="mobile-drawer-header" id="mobile-drawer-header">
       <div class="drawer-header-left">
-        <div class="drawer-drag-handle" id="drawer-drag-handle" title="Hold & drag anywhere on this header to move Hand module">
-          <span>⠿</span><span>MOVE</span>
-        </div>
         <span class="mdh-hand-title">🃏 HAND (<strong id="mdh-hand-count">0</strong>)</span>
       </div>
 
@@ -528,7 +530,6 @@
       </div>
 
       <div class="drawer-header-right">
-        <button class="btn btn-secondary drawer-dock-btn" onclick="resetMobileDrawerPosition()" title="Reset Hand position back to bottom">⤓ Dock</button>
         <button class="btn btn-secondary drawer-close-btn" onclick="toggleMobileHandDrawer(false)" title="Close Hand">✕ Close</button>
       </div>
     </div>
