@@ -473,8 +473,11 @@ function initMobileHandTouchSift() {
     document.querySelectorAll('.hand-card.touch-sifting-card').forEach(c => c.classList.remove('touch-sifting-card'));
     cardEl.classList.add('touch-sifting-card');
 
-    const bottomIdx = getBottomPrimaryIndex();
-    showArenaPreview({ clientX: touch.clientX, clientY: touch.clientY, currentTarget: cardEl }, bottomIdx, 'hand', idx);
+    const renderedIdxRaw = cardEl.dataset.playerIndex ?? handBox.dataset.handPlayerIndex;
+    const handPlayerIdx = (renderedIdxRaw !== undefined && renderedIdxRaw !== '')
+      ? Number(renderedIdxRaw)
+      : (onlineSession.active ? getLocalPlayerIndex() : getBottomPrimaryIndex());
+    showArenaPreview({ clientX: touch.clientX, clientY: touch.clientY, currentTarget: cardEl }, handPlayerIdx, 'hand', idx);
 
     if (typeof AudioManager !== 'undefined' && typeof AudioManager.playHover === 'function') {
       AudioManager.playHover();
@@ -532,9 +535,23 @@ function initMobileHandTouchSift() {
     clearSift();
 
     if (wasQuickTap && tappedIdx >= 0) {
-      const bottomIdx = getBottomPrimaryIndex();
+      const renderedIdxRaw = handBox.dataset.handPlayerIndex;
+      const handPlayerIdx = (renderedIdxRaw !== undefined && renderedIdxRaw !== '')
+        ? Number(renderedIdxRaw)
+        : (onlineSession.active ? getLocalPlayerIndex() : getBottomPrimaryIndex());
       hideArenaPreview();
-      openCardDetail(bottomIdx, 'hand', tappedIdx);
+      if (gameState && gameState.flashSelectionState && typeof executeFlashSelectionChoice === 'function') {
+        const fs = gameState.flashSelectionState;
+        const matching = (fs.acts || []).filter(a => a.actionType === 'flash' && a.idx === tappedIdx);
+        if (matching.length === 0) {
+          showToast("That card is not a playable Flash card right now.");
+          return;
+        }
+        toggleMobileHandDrawer(false);
+        executeFlashSelectionChoice(matching);
+        return;
+      }
+      openCardDetail(handPlayerIdx, 'hand', tappedIdx);
     }
   };
 

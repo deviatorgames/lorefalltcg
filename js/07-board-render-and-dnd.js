@@ -861,6 +861,7 @@ function renderHand(overridePlayerIdx = null) {
   const handBox = document.getElementById('player-hand-container');
   if (!p || !handBox) return;
   handBox.innerHTML = '';
+  handBox.dataset.handPlayerIndex = String(myIdx);
   const isMyTurn = (isPlayerActiveTurn(myIdx) && !p.isAI);
   const isCommand = (PHASES[gameState.currentPhaseIndex] === "COMMAND");
 
@@ -892,6 +893,7 @@ function renderHand(overridePlayerIdx = null) {
     const el = document.createElement('div');
     el.id = 'p1-hand-card-' + idx;
     el.dataset.handIndex = idx;
+    el.dataset.playerIndex = String(myIdx);
     el.dataset.cardName = card.name || "";
     if (hasCardArt(card)) {
       el.className = 'hand-card';
