@@ -116,36 +116,167 @@ function highlightCombatTargets() {
   }
 }
 
+let activeCombatDeclArrowCtx = null;
+
+function getBoardCombatSlotElement(playerIndex, type, slot) {
+  const domPrx = getPlayerDomPrefix(playerIndex);
+  const bzPrx = getPlayerBoardZonePrefix(playerIndex);
+  if (type === 'skill') {
+    const skEl = document.getElementById(`${domPrx}-skill-${slot}`);
+    if (skEl && skEl.getBoundingClientRect().width > 0) return skEl;
+    return document.getElementById(`${domPrx}-hero-slot`);
+  }
+  if (type === 'hero') return document.getElementById(`${domPrx}-hero-slot`);
+  if (type === 'bz' || type === 'ally') return document.getElementById(`${bzPrx}-bz-${slot}`);
+  if (type === 'bench' || type === 'bench_ally') return document.getElementById(`${bzPrx}-bench-${slot}`);
+  return null;
+}
+
+function clearCombatDeclarationOverlay() {
+  activeCombatDeclArrowCtx = null;
+  const overlay = document.getElementById('combat-decl-overlay');
+  if (overlay) overlay.style.display = 'none';
+  const svg = document.getElementById('combat-decl-arrow-svg');
+  if (svg) svg.style.display = 'none';
+  const ring = document.getElementById('combat-decl-target-ring');
+  if (ring) ring.style.display = 'none';
+  const acts = document.getElementById('combat-decl-actions');
+  if (acts) acts.innerHTML = '';
+  document.querySelectorAll('.opponent-action-target').forEach(el => el.classList.remove('opponent-action-target'));
+}
+
+function positionCombatDeclarationArrow(srcEl, targetEl) {
+  const overlay = document.getElementById('combat-decl-overlay');
+  const svg = document.getElementById('combat-decl-arrow-svg');
+  const glowPath = document.getElementById('combat-decl-arrow-glow');
+  const mainPath = document.getElementById('combat-decl-arrow-path');
+  const originDot = document.getElementById('combat-decl-arrow-origin');
+  const ring = document.getElementById('combat-decl-target-ring');
+  document.querySelectorAll('.opponent-action-target').forEach(el => el.classList.remove('opponent-action-target'));
+
+  if (!overlay || overlay.style.display !== 'flex' || !targetEl) {
+    if (svg) svg.style.display = 'none';
+    if (ring) ring.style.display = 'none';
+    return;
+  }
+
+  const tRect = targetEl.getBoundingClientRect();
+  if (!tRect || tRect.width <= 0 || tRect.height <= 0) {
+    if (svg) svg.style.display = 'none';
+    if (ring) ring.style.display = 'none';
+    return;
+  }
+
+  targetEl.classList.add('opponent-action-target');
+  if (ring) {
+    const pad = 4;
+    ring.style.left = `${Math.max(2, tRect.left - pad)}px`;
+    ring.style.top = `${Math.max(2, tRect.top - pad)}px`;
+    ring.style.width = `${tRect.width + pad * 2}px`;
+    ring.style.height = `${tRect.height + pad * 2}px`;
+    ring.style.display = 'block';
+  }
+
+  if (!svg || !glowPath || !mainPath || !originDot || !srcEl) {
+    if (svg) svg.style.display = 'none';
+    return;
+  }
+  const sRect = srcEl.getBoundingClientRect();
+  if (!sRect || sRect.width <= 0 || sRect.height <= 0) {
+    svg.style.display = 'none';
+    return;
+  }
+
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 720;
+  const sCx = sRect.left + sRect.width / 2;
+  const sCy = sRect.top + sRect.height / 2;
+  const tCx = tRect.left + tRect.width / 2;
+  const tCy = tRect.top + tRect.height / 2;
+  const dx = tCx - sCx;
+  const dy = tCy - sCy;
+
+  let sx = sCx, sy = sCy, ex = tCx, ey = tCy;
+  if (Math.abs(dy) >= Math.abs(dx) * 0.5) {
+    sx = sCx;
+    sy = dy >= 0 ? (sRect.bottom + 2) : (sRect.top - 2);
+    ex = tCx;
+    ey = dy >= 0 ? (tRect.top - 8) : (tRect.bottom + 8);
+  } else {
+    sx = dx >= 0 ? (sRect.right + 2) : (sRect.left - 2);
+    sy = sCy;
+    ex = dx >= 0 ? (tRect.left - 8) : (tRect.right + 8);
+    ey = tCy;
+  }
+
+  const dist = Math.hypot(ex - sx, ey - sy);
+  if (dist < 16) {
+    svg.style.display = 'none';
+    return;
+  }
+
+  const mx = (sx + ex) / 2;
+  const my = (sy + ey) / 2;
+  const nx = -(ey - sy) / dist;
+  const ny = (ex - sx) / dist;
+  const curveSign = (sx < vw * 0.5) ? -1 : 1;
+  const curveOffset = Math.min(85, Math.max(24, dist * 0.22)) * curveSign;
+  const cx = Math.max(24, Math.min(vw - 24, mx + nx * curveOffset));
+  const cy = Math.max(24, Math.min(vh - 24, my + ny * curveOffset));
+
+  const dAttr = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+  glowPath.setAttribute('d', dAttr);
+  mainPath.setAttribute('d', dAttr);
+  originDot.setAttribute('cx', sx.toFixed(1));
+  originDot.setAttribute('cy', sy.toFixed(1));
+  svg.style.display = 'block';
+}
+
+function showCombatDeclarationOverlay(aInfo, defenderPlayer, tType, tSlot, tUnit, headerText, subText) {
+  const overlay = document.getElementById('combat-decl-overlay');
+  if (!overlay) return;
+  const hEl = document.getElementById('combat-decl-header');
+  const sEl = document.getElementById('combat-decl-sub');
+  if (hEl) hEl.innerText = headerText || `⚔️ STRIKE ${(gameState.strikesUsed || 0) + 1} • DECLARATION`;
+  if (sEl) sEl.innerHTML = subText || '';
+  overlay.style.display = 'flex';
+
+  const srcEl = getBoardCombatSlotElement(aInfo.playerIndex, aInfo.type, aInfo.slot);
+  const tgtEl = getBoardCombatSlotElement(defenderPlayer.index, tType, tSlot);
+  activeCombatDeclArrowCtx = { aInfo, defenderPlayer, tType, tSlot, tUnit };
+  requestAnimationFrame(() => positionCombatDeclarationArrow(srcEl, tgtEl));
+}
+
+window.addEventListener('resize', () => {
+  if (activeCombatDeclArrowCtx) {
+    const { aInfo, defenderPlayer, tType, tSlot } = activeCombatDeclArrowCtx;
+    const srcEl = getBoardCombatSlotElement(aInfo.playerIndex, aInfo.type, aInfo.slot);
+    const tgtEl = getBoardCombatSlotElement(defenderPlayer.index, tType, tSlot);
+    positionCombatDeclarationArrow(srcEl, tgtEl);
+  }
+});
+
 function openClashAttackerWaiting(aInfo, defenderPlayer, tType, tSlot, tUnit) {
-  const modal = document.getElementById('clash-modal');
-  if (!modal) return;
-  document.getElementById('clash-strike-num').innerText = "STRIKE " + (gameState.strikesUsed + 1) + " — DECLARATION PHASE";
-
-  const aCardHTML = `<div class="fc-container" style="width:325px; margin:0; padding:8px; box-shadow:0 8px 30px rgba(0,0,0,0.7);">${generateFullCardView(aInfo.card, gameState.players[aInfo.playerIndex], aInfo.type, aInfo.slot, false, "COMBAT", true)}</div>`;
-  const dCardHTML = `<div class="fc-container" style="width:325px; margin:0; padding:8px; box-shadow:0 8px 30px rgba(0,0,0,0.7);">${generateFullCardView(tUnit, defenderPlayer, tType, tSlot, false, "COMBAT", true)}</div>`;
-
-  document.getElementById('clash-attacker-col').innerHTML = `
-      <h3 style="color:var(--mana);">${aInfo.card.name}</h3>
-      <div class="clash-card-wrapper">${aCardHTML}</div>
-  `;
-
-  document.getElementById('clash-defender-col').innerHTML = `
-      <h3 id="decl-def-title" style="color:var(--health);">${tUnit.name}</h3>
-      <div class="clash-card-wrapper" id="decl-def-wrapper">${dCardHTML}</div>
-  `;
-
-  document.getElementById('clash-log').innerHTML = `
-      <div style="font-size: 3rem; color: #f43f5e; animation: pulseRed 1s infinite alternate; text-align:center;">➔</div>
-      <div style="text-align:center; font-weight:bold; margin-bottom:10px;">TARGET DECLARED</div>
-  `;
-
-  document.getElementById('clash-actions').innerHTML = `
-      <div style="text-align:center; padding:15px; color:#38bdf8; font-size:1.15rem; font-weight:bold; background:rgba(15,23,42,0.85); border:1px solid #38bdf8; border-radius:8px;">
-        <span style="display:inline-block; animation:spin 1s linear infinite; margin-right:8px;">⏳</span> Waiting on opponent's intervene / defense decision...
+  const atkName = aInfo?.card?.name || 'Attacker';
+  const defName = tUnit?.name || 'Target';
+  showCombatDeclarationOverlay(
+    aInfo,
+    defenderPlayer,
+    tType,
+    tSlot,
+    tUnit,
+    `⚔️ STRIKE ${(gameState.strikesUsed || 0) + 1} • TARGET DECLARED`,
+    `<strong>${atkName}</strong> ➔ <strong>${defName}</strong>`
+  );
+  const acts = document.getElementById('combat-decl-actions');
+  if (acts) {
+    acts.innerHTML = `
+      <div style="text-align:center; padding:6px 14px; color:#38bdf8; font-size:0.9rem; font-weight:bold;">
+        <span style="display:inline-block; animation:spin 1s linear infinite; margin-right:6px;">⏳</span> Waiting on ${defenderPlayer.name}'s defense / counterstrike decision... (Board remains clickable)
       </div>
-  `;
-
-  modal.style.display = 'flex';
+    `;
+  }
 }
 
 function hasFreeCounterstrike(player) {
@@ -190,7 +321,7 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
   };
 
   if (defenderPlayer.isAI || gameState.gameMode === "TUTORIAL") { 
-      const diff = gameState.aiDifficulty || "MEDIUM";
+      const diff = (defenderPlayer && defenderPlayer.aiDifficultyOverride) ? defenderPlayer.aiDifficultyOverride : (gameState.aiDifficulty || "MEDIUM");
       let finalTargetType = tType;
       let finalTargetSlot = tSlot;
       let finalTargetUnit = tUnit;
@@ -319,30 +450,45 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
               .sort((a, b) => (a.cls.amount || 2) - (b.cls.amount || 2));
 
           if (healCandidates.length > 0 && (!usedReactiveEvasion || willDie)) {
-              const healItem = healCandidates.find(h => (finalTargetUnit.currentHealth + h.cls.amount) > estimatedIncoming) || healCandidates[healCandidates.length - 1];
-              if (defProfile.useOverHealStack) {
-                  // Hard Mode: Flash Over-Heal Stack on lethal Vanguard/Hero hits, or Survival proactive Hero heal
-                  const shouldSurvivalHeroHeal = defStageInfo.isSurvivalMode && finalTargetType === 'hero' && estimatedIncoming >= 3 && (defenderPlayer.hero.currentHealth - estimatedIncoming) <= 8;
-                  if ((finalTargetType === 'bz' && willDie) || (finalTargetType === 'hero' && (willDie || shouldSurvivalHeroHeal))) {
-                      gameState.combatDefendingTarget = finalTargetUnit;
-                      addLogEntry(`<strong style="color:var(--gold);">[AI FLASH OVER-HEAL STACK]</strong> ${defenderPlayer.name} responds on the Combat Stack with <strong>${healItem.c.name}</strong> to protect ${finalTargetUnit.name}!`);
-                      await playFlashCard(defenderPlayer, healItem.idx);
-                      delete gameState.combatDefendingTarget;
-                      defVal = calcEffectiveDef(finalTargetUnit);
-                      estimatedIncoming = Math.max(0, expectedAtkDmg - defVal);
-                      willDie = (finalTargetUnit.currentHealth <= estimatedIncoming);
-                  }
-              } else {
-                  const heroLow = finalTargetType === 'hero' && defenderPlayer.hero.currentHealth <= 12 && estimatedIncoming >= 3;
-                  const targetLow = finalTargetUnit.currentHealth <= 5 && willDie;
-                  if (heroLow || targetLow) {
-                      gameState.combatDefendingTarget = finalTargetUnit;
-                      addLogEntry(`<strong style="color:var(--gold);">${defenderPlayer.name} responds with <strong>${healItem.c.name}</strong>!</strong>`);
-                      await playFlashCard(defenderPlayer, healItem.idx);
-                      delete gameState.combatDefendingTarget;
-                      defVal = calcEffectiveDef(finalTargetUnit);
-                      estimatedIncoming = Math.max(0, expectedAtkDmg - defVal);
-                      willDie = (finalTargetUnit.currentHealth <= estimatedIncoming);
+              const maxAtkDmg = (typeof estimateCardMaxDamage === 'function') ? estimateCardMaxDamage(aInfo.card, attackerPlayer) : (expectedAtkDmg + 2);
+              const maxIncoming = Math.max(0, maxAtkDmg - defVal);
+              const maxUnitHP = finalTargetUnit.maxHealth || finalTargetUnit.health || finalTargetUnit.currentHealth;
+              // Compute effective HP after heal (Allies cap at maxHealth unless heal explicitly overheals)
+              const getPostHealHP = (h) => {
+                  const canOverheal = Boolean(h.c.mechanics?.overheal || /overheal|above max/i.test(h.c.abilities || h.c.text || ""));
+                  const rawSum = finalTargetUnit.currentHealth + (h.cls.amount || 2);
+                  return (finalTargetType === 'hero' || canOverheal) ? rawSum : Math.min(maxUnitHP, rawSum);
+              };
+
+              // Only pick a heal that actually saves the target from expected damage (never waste a potion on a doomed unit!)
+              const savingHeal = healCandidates.find(h => getPostHealHP(h) > estimatedIncoming);
+              if (savingHeal) {
+                  const postHealHP = getPostHealHP(savingHeal);
+                  if (defProfile.useOverHealStack) {
+                      const isHighValueAlly = (finalTargetUnit.manaCost || 0) >= 3 || (finalTargetUnit.charge || 0) >= (finalTargetUnit.chargeReq || 1) || Boolean(finalTargetUnit.mechanics?.activatedAbilities?.length);
+                      const allyWorthSaving = (finalTargetType === 'bz' && willDie && isHighValueAlly && defenderPlayer.hero.currentHealth > 12 && postHealHP >= maxIncoming);
+                      const shouldSurvivalHeroHeal = defStageInfo.isSurvivalMode && finalTargetType === 'hero' && estimatedIncoming >= 3 && (defenderPlayer.hero.currentHealth - estimatedIncoming) <= 8;
+                      if (allyWorthSaving || (finalTargetType === 'hero' && (willDie || shouldSurvivalHeroHeal))) {
+                          gameState.combatDefendingTarget = finalTargetUnit;
+                          addLogEntry(`<strong style="color:var(--gold);">[AI FLASH OVER-HEAL STACK]</strong> ${defenderPlayer.name} responds on the Combat Stack with <strong>${savingHeal.c.name}</strong> to protect ${finalTargetUnit.name}!`);
+                          await playFlashCard(defenderPlayer, savingHeal.idx);
+                          delete gameState.combatDefendingTarget;
+                          defVal = calcEffectiveDef(finalTargetUnit);
+                          estimatedIncoming = Math.max(0, expectedAtkDmg - defVal);
+                          willDie = (finalTargetUnit.currentHealth <= estimatedIncoming);
+                      }
+                  } else {
+                      const heroLow = finalTargetType === 'hero' && defenderPlayer.hero.currentHealth <= 12 && estimatedIncoming >= 3;
+                      const targetLow = (finalTargetType === 'hero' || (finalTargetUnit.manaCost || 0) >= 2) && finalTargetUnit.currentHealth <= 5 && willDie && postHealHP > estimatedIncoming;
+                      if (heroLow || targetLow) {
+                          gameState.combatDefendingTarget = finalTargetUnit;
+                          addLogEntry(`<strong style="color:var(--gold);">${defenderPlayer.name} responds with <strong>${savingHeal.c.name}</strong>!</strong>`);
+                          await playFlashCard(defenderPlayer, savingHeal.idx);
+                          delete gameState.combatDefendingTarget;
+                          defVal = calcEffectiveDef(finalTargetUnit);
+                          estimatedIncoming = Math.max(0, expectedAtkDmg - defVal);
+                          willDie = (finalTargetUnit.currentHealth <= estimatedIncoming);
+                      }
                   }
               }
           }
@@ -468,35 +614,33 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
       return; 
   }
 
-  const modal = document.getElementById('clash-modal');
-  document.getElementById('clash-strike-num').innerText = "DECLARATION PHASE";
+  const srcEl = getBoardCombatSlotElement(aInfo.playerIndex, aInfo.type, aInfo.slot);
+  const origTgtEl = getBoardCombatSlotElement(defenderPlayer.index, tType, tSlot);
+  const heroTgtEl = getBoardCombatSlotElement(defenderPlayer.index, 'hero', 0);
 
-  const aCardHTML = `<div class="fc-container" style="width:325px; margin:0; padding:8px; box-shadow:0 8px 30px rgba(0,0,0,0.7);">${generateFullCardView(aInfo.card, gameState.players[aInfo.playerIndex], aInfo.type, aInfo.slot, false, "COMBAT", true)}</div>`;
-  const dCardHTML_orig = `<div class="fc-container" style="width:325px; margin:0; padding:8px; box-shadow:0 8px 30px rgba(0,0,0,0.7);">${generateFullCardView(tUnit, defenderPlayer, tType, tSlot, false, "COMBAT", true)}</div>`;
-  const dCardHTML_hero = `<div class="fc-container" style="width:325px; margin:0; padding:8px; box-shadow:0 8px 30px rgba(0,0,0,0.7);">${generateFullCardView(defenderPlayer.hero, defenderPlayer, 'hero', 0, false, "COMBAT", true)}</div>`;
-
-  document.getElementById('clash-attacker-col').innerHTML = `
-      <h3 style="color:var(--mana);">${aInfo.card.name}</h3>
-      <div class="clash-card-wrapper">${aCardHTML}</div>
-  `;
-
-  const dCol = document.getElementById('clash-defender-col');
-  dCol.innerHTML = `
-      <h3 id="decl-def-title" style="color:var(--health);">${tUnit.name}</h3>
-      <div class="clash-card-wrapper" id="decl-def-wrapper">${dCardHTML_orig}</div>
-  `;
-
-  document.getElementById('clash-log').innerHTML = `
-      <div style="font-size: 3rem; color: #f43f5e; animation: pulseRed 1s infinite alternate; text-align:center;">➔</div>
-      <div style="text-align:center; font-weight:bold; margin-bottom:10px;">TARGET DECLARED</div>
-  `;
-
-  const c = document.getElementById('clash-actions');
-  
   let finalTargetType = tType;
   let finalTargetSlot = tSlot;
   let finalTargetUnit = tUnit;
 
+  const updateDeclHudSub = () => {
+    const sEl = document.getElementById('combat-decl-sub');
+    if (sEl) {
+      sEl.innerHTML = `<strong style="color:#38bdf8;">${aInfo.card.name}</strong> ➔ <strong style="color:${finalTargetType === 'hero' ? 'var(--gold)' : '#f43f5e'};">${finalTargetUnit.name}</strong> <span style="color:#94a3b8; font-size:0.76rem;">(Click any board card to inspect)</span>`;
+    }
+  };
+
+  showCombatDeclarationOverlay(
+    aInfo,
+    defenderPlayer,
+    tType,
+    tSlot,
+    tUnit,
+    `⚔️ STRIKE ${(gameState.strikesUsed || 0) + 1} • DEFENDER DECLARATION`,
+    ''
+  );
+  updateDeclHudSub();
+
+  const c = document.getElementById('combat-decl-actions');
   const getClashChoice = (buttons) => {
       return new Promise(resolve => {
           c.innerHTML = "";
@@ -506,8 +650,14 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
               if(btn.bg) b.style.background = btn.bg;
               b.onclick = () => resolve(btn.value);
               if(btn.hoverHero) {
-                  b.onmouseover = () => { document.getElementById('decl-def-wrapper').innerHTML = dCardHTML_hero; document.getElementById('decl-def-title').innerText = defenderPlayer.hero.name; document.getElementById('decl-def-title').style.color = "var(--gold)"; }
-                  b.onmouseout = () => { document.getElementById('decl-def-wrapper').innerHTML = dCardHTML_orig; document.getElementById('decl-def-title').innerText = tUnit.name; document.getElementById('decl-def-title').style.color = "var(--health)"; }
+                  b.onmouseover = () => {
+                    activeCombatDeclArrowCtx = { aInfo, defenderPlayer, tType: 'hero', tSlot: 0, tUnit: defenderPlayer.hero };
+                    positionCombatDeclarationArrow(srcEl, heroTgtEl);
+                  };
+                  b.onmouseout = () => {
+                    activeCombatDeclArrowCtx = { aInfo, defenderPlayer, tType: finalTargetType, tSlot: finalTargetSlot, tUnit: finalTargetUnit };
+                    positionCombatDeclarationArrow(srcEl, getBoardCombatSlotElement(defenderPlayer.index, finalTargetType, finalTargetSlot));
+                  };
               }
               c.appendChild(b);
           });
@@ -517,26 +667,27 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
   let isMelee = (aInfo.card.attackType === "Melee");
   let isVanguard = (tType === 'bz' && tSlot === defenderPlayer.battleZone.findIndex(s => s !== null));
 
-  modal.style.display = 'flex';
-
   if (isMelee && isVanguard) {
       let step1Choice = await getClashChoice([
           { text: "Vanguard Block", value: "block" },
           { text: "Hero Intervene", value: "hero", hoverHero: true, bg: "#b45309" },
-          { text: "Flash / Ability", value: "flash", bg: "#8b5cf6" }
+          { text: "⚡ Flash / Ability", value: "flash", bg: "#8b5cf6" }
       ]);
       
       if (step1Choice === "flash") {
-          modal.style.display = 'none';
+          clearCombatDeclarationOverlay();
           await openFlashStackMenuAsync(defenderPlayer);
           return await promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlot, tUnit);
       } else if (step1Choice === "hero") {
           finalTargetType = 'hero';
           finalTargetSlot = 0;
           finalTargetUnit = defenderPlayer.hero;
-          document.getElementById('decl-def-wrapper').innerHTML = dCardHTML_hero; 
-          document.getElementById('decl-def-title').innerText = defenderPlayer.hero.name;
-          document.getElementById('decl-def-title').style.color = "var(--gold)";
+          activeCombatDeclArrowCtx = { aInfo, defenderPlayer, tType: 'hero', tSlot: 0, tUnit: defenderPlayer.hero };
+          positionCombatDeclarationArrow(srcEl, heroTgtEl);
+          updateDeclHudSub();
+      } else {
+          activeCombatDeclArrowCtx = { aInfo, defenderPlayer, tType: finalTargetType, tSlot: finalTargetSlot, tUnit: finalTargetUnit };
+          positionCombatDeclarationArrow(srcEl, origTgtEl);
       }
   }
 
@@ -560,12 +711,12 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
 
   let step2Buttons = [ { text: "Hold the Line", value: "hold" } ];
   if (canCounter) step2Buttons.push({ text: finalTargetType === 'hero' ? "Hero Counterstrike" : "Counterstrike", value: "counter", bg: "#10b981" });
-  step2Buttons.push({ text: "Flash / Ability", value: "flash", bg: "#8b5cf6" });
+  step2Buttons.push({ text: "⚡ Flash / Ability", value: "flash", bg: "#8b5cf6" });
 
   let step2Choice = await getClashChoice(step2Buttons);
 
   if (step2Choice === "flash") {
-      modal.style.display = 'none';
+      clearCombatDeclarationOverlay();
       await openFlashStackMenuAsync(defenderPlayer);
       return await promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlot, tUnit);
   }
@@ -607,7 +758,7 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
   };
 
   if (step2Choice === "hold") {
-      modal.style.display = 'none';
+      clearCombatDeclarationOverlay();
       if (onlineSession.active && onlineSession.role !== 'HOST') {
         sendOnlineBroadcast({
           type: 'CLIENT_ACTION',
@@ -625,7 +776,7 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
       await executeStrikeResolution(aInfo, defenderPlayer, finalTargetType, finalTargetSlot, finalTargetUnit, false, null, []);
   } else if (step2Choice === "counter") {
       if (finalTargetType === 'hero') {
-          modal.style.display = 'none';
+          clearCombatDeclarationOverlay();
           let assetOpts = validCounters.map(vc => ({ text: `Use ${vc.name}`, value: vc.card }));
           assetOpts.push({ text: "Cancel", value: null });
           let asset = await showModalAsync("Counter Asset", "Select skill to counterstrike with:", assetOpts);
@@ -650,7 +801,7 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
               await promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlot, tUnit);
           }
       } else {
-          modal.style.display = 'none';
+          clearCombatDeclarationOverlay();
           const defActiveWeapons = await promptDefenderCounterWeapons(finalTargetUnit, finalTargetUnit.attackType || "Melee");
           if (onlineSession.active && onlineSession.role !== 'HOST') {
             sendOnlineBroadcast({
@@ -856,6 +1007,7 @@ function resolveLiveAttackerInfo(aInfo) {
 }
 
 async function executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUnit, isCounter, heroCounterAsset, defActiveWeapons = null) {
+  clearCombatDeclarationOverlay();
   aInfo = resolveLiveAttackerInfo(aInfo);
   const attackerPlayer = gameState.players[aInfo.playerIndex];
   const attacker = aInfo.card;
@@ -1083,10 +1235,14 @@ function renderClashScreen() {
   } else if (currentClash._phaseState === 'post_counter') {
     const acts = document.getElementById('clash-actions');
     if (acts) {
-      if (onlineSession.active && !isLocalPlayer(currentClash.attackerPlayer.index)) {
+      const isOnlineHostAI = Boolean(onlineSession.active && onlineSession.role === 'HOST' && currentClash.attackerPlayer?.isAI);
+      if (onlineSession.active && !isLocalPlayer(currentClash.attackerPlayer.index) && !isOnlineHostAI) {
         acts.innerHTML = `<div style="text-align:center; padding:12px; color:#94a3b8; font-size:1.05rem; font-weight:bold;">Waiting for ${currentClash.attackerPlayer.name} to resolve strike...</div>`;
+      } else if (isOnlineHostAI) {
+        acts.innerHTML = `<div style="text-align:center; padding:12px; color:#38bdf8; font-size:1.05rem; font-weight:bold;">🤖 ${currentClash.attackerPlayer.name} is resolving strike...</div>`;
+        setTimeout(() => { if (currentClash) resolveClashDamage(); }, 1100);
       } else {
-        acts.innerHTML = `<button class="btn btn-primary" onclick="resolveClashDamage()">Resolve Strike</button>`;
+        acts.innerHTML = `<button class="btn btn-primary" onclick="this.disabled=true; resolveClashDamage()">Resolve Strike</button>`;
       }
     }
   } else if (currentClash._phaseState === 'resolved') {
@@ -1221,6 +1377,7 @@ function checkKeyword(card, player, keyword) {
    return hasKw;
 }
 async function rollClashAttacker() {
+  if (!currentClash || !currentClash.aInfo) return;
   document.getElementById('clash-actions').innerHTML = ""; // Hide button while rolling
   let logMsg = "";
   
@@ -1292,6 +1449,7 @@ async function rollClashAttacker() {
           if (currentClash.attacker.temp_autoChanceWin) delete currentClash.attacker.temp_autoChanceWin;
           
           await performAnimatedRoll("Accuracy Roll", `<strong>${aUnit.name}</strong> is rolling Accuracy!${advText}`, accRoll, dex + accMod, 11, forceWin, accRollObj, currentClash.attackerPlayer.index);
+          if (!currentClash || !currentClash.aInfo) return;
           if (forceWin) totalAcc = 99;
 
           if (accRoll === 20 || totalAcc >= 11) {
@@ -1307,6 +1465,7 @@ async function rollClashAttacker() {
               let confirmTotal = confirmRoll + dex;
               if (forceWin) confirmTotal = 99;
               await performAnimatedRoll("Crit Confirm", `<strong>${aUnit.name}</strong> is confirming the Critical Hit!${advText}`, confirmRoll, dex, 11, forceWin, confirmRollObj, currentClash.attackerPlayer.index);
+              if (!currentClash || !currentClash.aInfo) return;
               if (confirmTotal >= 11) {
                   isCrit = true;
                   await dispatchGlobalHook('onChanceWin', { triggerPlayer: currentClash.attackerPlayer, rollerUnit: aUnit });
@@ -1496,6 +1655,7 @@ async function rollClashAttacker() {
           let dieRoll1 = rollObj.finalRoll;
           const critCallout = isCrit ? ` <span style="color:#f43f5e; font-weight:800;">(CRITICAL HIT! 2x ${dieType})</span>` : "";
           await performAnimatedRoll(isCrit ? "Critical Melee Attack" : "Melee Attack", `<strong>${aUnit.name}</strong> is rolling their attack! (${dieType})${critCallout}${advText}${equipCallout}`, dieRoll1, 0, null, false, rollObj, currentClash.attackerPlayer.index);
+          if (!currentClash || !currentClash.aInfo) return;
 
           const rerollAbility = currentClash.attacker.mechanics?.passiveAbilities?.find(a => a.trigger === "onDieRoll" && a.condition?.value === 1 && a.effect?.action === "rerollDie");
           if (dieRoll1 === 1 && rerollAbility) {
@@ -1670,15 +1830,18 @@ function updateClashPostAttackActions() {
       acts.innerHTML = `<button class="dice-btn dice-btn-counter" onclick="rollClashDefender()">🎲 Roll Counter</button>`;
     }
   } else {
-    if (onlineSession.active && !isLocalPlayer(currentClash.attackerPlayer.index)) {
+    const isOnlineHostAI = Boolean(onlineSession.active && onlineSession.role === 'HOST' && currentClash.attackerPlayer?.isAI);
+    if (onlineSession.active && !isLocalPlayer(currentClash.attackerPlayer.index) && !isOnlineHostAI) {
       acts.innerHTML = `
         <div style="text-align:center; padding:12px; color:#94a3b8; font-size:1.05rem; font-weight:bold;">
           Waiting for ${currentClash.attackerPlayer.name} to resolve strike...
         </div>
       `;
+    } else if (isBotVsBot || isOnlineHostAI) {
+      acts.innerHTML = `<div style="text-align:center; padding:12px; color:#38bdf8; font-size:1.05rem; font-weight:bold;">🤖 ${currentClash.attackerPlayer.name} is resolving strike...</div>`;
+      setTimeout(() => { if (currentClash) resolveClashDamage(); }, 1100);
     } else {
-      acts.innerHTML = `<button class="btn btn-primary" onclick="resolveClashDamage()">Resolve Strike</button>`;
-      if (isBotVsBot) setTimeout(() => { if (currentClash) resolveClashDamage(); }, 1100);
+      acts.innerHTML = `<button class="btn btn-primary" onclick="this.disabled=true; resolveClashDamage()">Resolve Strike</button>`;
     }
   }
   if (typeof dockTutorialHUDTopAfterClashRoll === 'function') dockTutorialHUDTopAfterClashRoll();
@@ -2026,13 +2189,15 @@ async function rollClashDefender() {
   }
 
   const acts = document.getElementById('clash-actions');
-  if (onlineSession.active && !isLocalPlayer(currentClash.attackerPlayer.index)) {
+  const isOnlineHostAI = Boolean(onlineSession.active && onlineSession.role === 'HOST' && currentClash.attackerPlayer?.isAI);
+  const isBotVsBot = Boolean(currentClash.attackerPlayer?.isAI && currentClash.defenderPlayer?.isAI);
+  if (onlineSession.active && !isLocalPlayer(currentClash.attackerPlayer.index) && !isOnlineHostAI) {
     acts.innerHTML = `<div style="text-align:center; padding:12px; color:#94a3b8; font-size:1.05rem; font-weight:bold;">Waiting for ${currentClash.attackerPlayer.name} to resolve strike...</div>`;
-  } else {
-    acts.innerHTML = `<button class="btn btn-primary" onclick="resolveClashDamage()">Resolve Strike</button>`;
-  }
-  if (currentClash.attackerPlayer?.isAI && currentClash.defenderPlayer?.isAI) {
+  } else if (isBotVsBot || isOnlineHostAI) {
+    acts.innerHTML = `<div style="text-align:center; padding:12px; color:#38bdf8; font-size:1.05rem; font-weight:bold;">🤖 ${currentClash.attackerPlayer.name} is resolving strike...</div>`;
     setTimeout(() => { if (currentClash) resolveClashDamage(); }, 1100);
+  } else {
+    acts.innerHTML = `<button class="btn btn-primary" onclick="this.disabled=true; resolveClashDamage()">Resolve Strike</button>`;
   }
   if (typeof dockTutorialHUDTopAfterClashRoll === 'function') dockTutorialHUDTopAfterClashRoll();
 }
@@ -2142,7 +2307,9 @@ function playBoardSlashAnimation(targetInfo, soundType = 'slash1') {
 }
 
 async function resolveClashDamage() {
+  if (!currentClash || currentClash._resolving || currentClash._resolved || currentClash._closing) return;
   if (onlineSession.active && onlineSession.role !== 'HOST') {
+    currentClash._resolving = true;
     sendOnlineBroadcast({
       type: 'CLIENT_ACTION',
       action: 'resolveClashDamage',
@@ -2150,6 +2317,7 @@ async function resolveClashDamage() {
     });
     return;
   }
+  currentClash._resolving = true;
   document.getElementById('clash-actions').innerHTML = ""; // Hide button
   let dUnit = currentClash.tUnit;
   let dPlayer = currentClash.defenderPlayer;
@@ -2340,6 +2508,8 @@ async function resolveClashDamage() {
       }
   }
 
+  currentClash._resolved = true;
+  currentClash._resolving = false;
   currentClash._phaseState = 'resolved';
   currentClash._completeReadySet = new Set();
   currentClash._readyPlayers = [];
@@ -2396,9 +2566,14 @@ async function handleOnlineCompleteStrikeReady(playerIndex) {
   const readyPlayers = Array.from(currentClash._completeReadySet);
   currentClash._readyPlayers = readyPlayers;
 
-  const requiredHumans = (gameState.players || [])
-    .filter(p => p && !p.isAI && !p.isEliminated)
-    .map(p => Number(p.index));
+  const involvedIndices = new Set();
+  if (currentClash.attackerPlayer && !currentClash.attackerPlayer.isAI && !currentClash.attackerPlayer.isEliminated) {
+    involvedIndices.add(Number(currentClash.attackerPlayer.index));
+  }
+  if (currentClash.defenderPlayer && !currentClash.defenderPlayer.isAI && !currentClash.defenderPlayer.isEliminated) {
+    involvedIndices.add(Number(currentClash.defenderPlayer.index));
+  }
+  const requiredHumans = Array.from(involvedIndices);
 
   const allReady = requiredHumans.length <= 1 || requiredHumans.every(idx => currentClash._completeReadySet.has(idx));
   if (!allReady) {
@@ -2696,7 +2871,7 @@ async function closeClashAndApply(forceClose = false) {
       }
   }
 
-  if (PHASES[gameState.currentPhaseIndex] === "COMBAT" && gameState.players[gameState.activePlayerIndex].isAI) setTimeout(checkAIAction, 1000);
+  if (PHASES[gameState.currentPhaseIndex] === "COMBAT" && gameState.players[gameState.activePlayerIndex].isAI) setTimeout(checkAIAction, window.LOREFALL_SIM_FAST ? 10 : 1000);
 }
 
 async function checkDefeated(player, unit) {
@@ -2796,7 +2971,8 @@ async function checkDefeated(player, unit) {
     }
   }
   if (unit.equipment && unit.equipment.length > 0) {
-    const aiProfile = player.isAI ? getAIDifficultyProfile(gameState.aiDifficulty) : null;
+    const pDiff = (player && player.aiDifficultyOverride) ? player.aiDifficultyOverride : (gameState.aiDifficulty || "MEDIUM");
+    const aiProfile = player.isAI ? getAIDifficultyProfile(pDiff) : null;
     unit.equipment.forEach(eq => {
       const eqOwner = gameState.players[eq.ownerIndex ?? player.index] || player;
       const eqCost = Number(eq.goldCost) || 0;
@@ -3078,7 +3254,7 @@ function checkGameOver() {
     }
   });
 
-  const delayMs = hadElimination ? 2000 : 0;
+  const delayMs = window.LOREFALL_SIM_FAST ? 10 : (hadElimination ? 2000 : 0);
 
   if (isTeamsMode()) {
     const team1Alive = (gameState.players[0] && !gameState.players[0].isEliminated) || (gameState.players[1] && !gameState.players[1].isEliminated);

@@ -301,7 +301,7 @@ async function runManaPhase() {
   if (onlineSession.active && onlineSession.role === 'HOST') {
     broadcastOnlineState();
   }
-  if (anyDrew) {
+  if (anyDrew && !window.LOREFALL_SIM_FAST) {
     await new Promise(r => setTimeout(r, anySelfDrew ? 1650 : 1050));
   }
 
@@ -331,7 +331,7 @@ async function runManaPhase() {
     }
     await setPhase("COMMAND");
   };
-  setTimeout(waitForManaBannerAndAdvance, 1150);
+  setTimeout(waitForManaBannerAndAdvance, window.LOREFALL_SIM_FAST ? 5 : (window.LOREFALL_FAST_TEST ? 90 : 1150));
 }
 
 async function resolveEndPhase() {
@@ -686,6 +686,8 @@ function promptDeployAlly(player, cardIndex) {
         targetArr[targetSlot] = null;
       }
 
+      if (card._isDeploying) return;
+      card._isDeploying = true;
       const prx = getPlayerBoardZonePrefix(player.index);
       const handEl = document.getElementById(`p1-hand-card-${cardIndex}`);
       const destEl = document.getElementById(`${prx}-${choice}-${targetSlot}`);
@@ -694,6 +696,7 @@ function promptDeployAlly(player, cardIndex) {
         await animateCardGlide(handEl, destEl, { flip: true });
       }
 
+      delete card._isDeploying;
       player.manaPool -= card.manaCost; player.hand.splice(cardIndex, 1);
       card.currentHealth = card.health; card.charge = 0; card.chargeAddedThisTurn = 0; card.isExhausted = false; card.benchLocked = (choice === "bench");
       card.ownerIndex = player.index;
@@ -719,9 +722,14 @@ function promptDeployAlly(player, cardIndex) {
 
 async function learnSkill(player, cardIndex) {
   const card = player.hand[cardIndex]; 
-  if (!card) return;
+  if (!card || card._isLearning) return;
+  const alreadyLearned = isTeamsMode() ? player.skillLearnedThisTurn : gameState.skillLearnedThisTurn;
+  if (alreadyLearned) { showToast("Already learned a Skill this turn!"); return; }
+  if (player.manaPool < (card.manaCost || 0)) { showToast("Not enough Mana!"); return; }
+  card._isLearning = true;
 
   if (onlineSession.active && onlineSession.role !== 'HOST') {
+    setTimeout(() => { if (card) delete card._isLearning; }, 1500);
     sendOnlineBroadcast({
       type: 'CLIENT_ACTION',
       playerIndex: player.index,
@@ -766,6 +774,7 @@ async function learnSkill(player, cardIndex) {
 
   player.manaPool -= card.manaCost; 
   player.hand.splice(cardIndex, 1); 
+  delete card._isLearning;
   card.charge = 0; 
   card.ownerIndex = player.index;
   player.skills[slotIdx] = card; 
@@ -928,10 +937,14 @@ function promptEquip(player, cardIndex) {
 
 async function playSynergy(player, cardIndex) {
   const card = player.hand[cardIndex]; 
+  if (!card || card._isPlaying) return;
+  if (player.manaPool < (card.manaCost || 0)) { showToast("Not enough Mana!"); return; }
   const openSlot = player.synergies.findIndex(s => s === null);
   if (openSlot === -1) { showToast("Synergy slots full!"); return; }
+  card._isPlaying = true;
 
   if (onlineSession.active && onlineSession.role !== 'HOST') {
+    setTimeout(() => { if (card) delete card._isPlaying; }, 1500);
     sendOnlineBroadcast({
       type: 'CLIENT_ACTION',
       playerIndex: player.index,
@@ -951,6 +964,7 @@ async function playSynergy(player, cardIndex) {
 
   player.manaPool -= card.manaCost; 
   player.hand.splice(cardIndex, 1); 
+  delete card._isPlaying;
   card.ownerIndex = player.index;
   player.synergies[openSlot] = card;
   addLogEntry(player.name + " played Synergy: " + card.name + ".");

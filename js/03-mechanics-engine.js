@@ -265,7 +265,7 @@ async function executeHook(card, eventType, context) {
                   } else if (onlineSession.active && context.triggerPlayer.index !== onlineSession.myPlayerIndex) {
                       if (onlineSession.role === 'HOST' && typeof requestRemoteBoardTarget === 'function') {
                           targetedUnit = await requestRemoteBoardTarget(context.triggerPlayer, card, reqType);
-                          if (!targetedUnit) return;
+                          if (!targetedUnit) { context.cancelled = true; return; }
                           context.targetUnit = targetedUnit;
                       } else {
                           return;
@@ -277,7 +277,7 @@ async function executeHook(card, eventType, context) {
                       targetedUnit = await new Promise(res => {
                           promptForBoardTarget(context.triggerPlayer, `Select a target on the board.`, (tP, tType, tSlot, tUnit) => res(tUnit), card, reqType);
                       });
-                      if (!targetedUnit) return; // Stop execution if cancelled
+                      if (!targetedUnit) { context.cancelled = true; return; } // Stop execution if cancelled
                       context.targetUnit = targetedUnit;
                   }
               }
@@ -517,7 +517,7 @@ async function executeEffect(effect, sourceCard, context, preResolvedTargets = n
       let chosen = await new Promise(res => {
           promptForBoardTarget(p, `Select a target on the board.`, (tP, tType, tSlot, tUnit) => res(tUnit), sourceCard, targetType);
       });
-      if (!chosen) return;
+      if (!chosen) { context.cancelled = true; return; }
       targets = [chosen];
     }
   }

@@ -221,7 +221,7 @@ function hasEmptySlotToLeft(arr) {
 
 async function deployAllyToSlot(player, cardIndex, choice, targetSlot) {
   const card = player.hand[cardIndex];
-  if (!card) return;
+  if (!card || card._isDeploying) return;
   if (player.manaPool < card.manaCost) { showToast("Not enough Mana!"); return; }
   let targetArr = (choice === "bz") ? player.battleZone : player.bench;
   if (targetArr[targetSlot] !== null) {
@@ -247,6 +247,7 @@ async function deployAllyToSlot(player, cardIndex, choice, targetSlot) {
     return;
   }
 
+  card._isDeploying = true;
   const prx = getPlayerBoardZonePrefix(player.index);
   const handEl = document.getElementById(`p1-hand-card-${cardIndex}`);
   const destEl = document.getElementById(`${prx}-${choice}-${targetSlot}`);
@@ -258,6 +259,7 @@ async function deployAllyToSlot(player, cardIndex, choice, targetSlot) {
     await animateCardGlide(handEl, destEl, { flip: true });
   }
 
+  delete card._isDeploying;
   player.manaPool -= card.manaCost;
   player.hand.splice(cardIndex, 1);
   card.currentHealth = card.health;
@@ -2248,22 +2250,6 @@ async function handleCardInteraction(pIdx, zone, slot) {
         }
 
         if (onlineSession.active && onlineSession.role === 'HOST' && !p.isAI) {
-          const atkPlayer = gameState.players[aInfo.playerIndex];
-          const tgtInfo = {
-            playerIndex: pIdx,
-            targetType: zone,
-            targetSlot: slot,
-            playerName: p.name,
-            cardName: card.name
-          };
-          await triggerCardPlayShowcase(
-            atkPlayer,
-            aInfo.card,
-            `${atkPlayer.name.toUpperCase()} DECLARED STRIKE`,
-            `Targeting ${p.name}'s ${card.name}`,
-            null,
-            tgtInfo
-          );
           openClashAttackerWaiting(aInfo, p, zone, slot, card);
           sendOnlineBroadcast({
             type: 'UI_PROMPT_DEFENDER',
@@ -2573,18 +2559,27 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
       let spent = await showModalAsync(card.name, `How much Mana do you want to spend? (Max ${ability.cost.maxSpend})`, options);
       if (!spent) return;
       
+      const prevUsed = card.usedThisTurn;
       p.manaPool -= (costMana * spent);
       card.usedThisTurn = true;
       
       let clonedEffect = JSON.parse(JSON.stringify(ability.effect));
       if (typeof clonedEffect.amount === "number") clonedEffect.amount *= spent;
       
-      addLogEntry(`<strong>${p.name}</strong> spent ${costMana * spent} Mana on <strong>${card.name}</strong>!`);
-      await executeEffect(clonedEffect, card, {
+      const maxSpendCtx = {
         triggerPlayer: p,
         isActivatedAbility: true,
         abilityText: `Spent ${costMana * spent} Mana: ${getActivatedAbilityText(card, ability, abilityIndex)}`
-      });
+      };
+      await executeEffect(clonedEffect, card, maxSpendCtx);
+      if (maxSpendCtx.cancelled) {
+        p.manaPool += (costMana * spent);
+        card.usedThisTurn = prevUsed;
+        renderAll();
+        showToast("Ability cancelled.");
+        return;
+      }
+      addLogEntry(`<strong>${p.name}</strong> spent ${costMana * spent} Mana on <strong>${card.name}</strong>!`);
       renderAll();
       if (onlineSession.active) broadcastOnlineState();
       return;
@@ -2595,10 +2590,20 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
   ]);
   
   if (proceed) {
-      if (costMana > 0) { if (p.manaPool < costMana) { showToast("Not enough Mana!"); return; } p.manaPool -= costMana; }
-      if (costGold > 0) { if (p.gold < costGold) { showToast("Not enough Gold!"); return; } p.gold -= costGold; }
-      if (reqExhaust) { if (card.isExhausted) { showToast("Card is already exhausted!"); return; } card.isExhausted = true; }
-      if (reqExhaustHero) { if (p.hero.isExhausted) { showToast("Hero is already exhausted!"); return; } p.hero.isExhausted = true; }
+      if (costMana > 0 && p.manaPool < costMana) { showToast("Not enough Mana!"); return; }
+      if (costGold > 0 && p.gold < costGold) { showToast("Not enough Gold!"); return; }
+      if (reqExhaust && card.isExhausted) { showToast("Card is already exhausted!"); return; }
+      if (reqExhaustHero && p.hero.isExhausted) { showToast("Hero is already exhausted!"); return; }
+
+      const prevCardExhausted = card.isExhausted;
+      const prevHeroExhausted = p.hero.isExhausted;
+      const prevUsedThisTurn = card.usedThisTurn;
+      const prevUsesThisTurn = card.usesThisTurn;
+
+      if (costMana > 0) p.manaPool -= costMana;
+      if (costGold > 0) p.gold -= costGold;
+      if (reqExhaust) card.isExhausted = true;
+      if (reqExhaustHero) p.hero.isExhausted = true;
       if (ability.cost.oncePerTurn) card.usedThisTurn = true;
       if (ability.cost.maxUsesPerTurn) card.usesThisTurn = (card.usesThisTurn || 0) + 1;
       if (ability.cost.sacrificeStrike) {
@@ -2611,21 +2616,45 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
         isActivatedAbility: true,
         abilityText: getActivatedAbilityText(card, ability, abilityIndex)
       };
+      const discardedCards = [];
       if (discardReq) {
           let discardedLevel = 0;
           for(let i=0; i<discardReq.count; i++) {
               let idx = p.hand.findIndex(c => c.type === discardReq.type);
               if (idx !== -1) { 
                   if (p.hand[idx].skillLevel) discardedLevel = p.hand[idx].skillLevel;
-                  p.discard.push(p.hand[idx]);
+                  const dc = p.hand[idx];
+                  discardedCards.push(dc);
+                  p.discard.push(dc);
                   p.hand.splice(idx, 1); 
               }
           }
           contextData.discardedLevel = discardedLevel; 
       }
 
-      addLogEntry(`<strong>${p.name}</strong> activated <strong>${card.name}'s</strong> ability!`);
       await executeEffect(ability.effect, card, contextData);
+      if (contextData.cancelled) {
+          if (costMana > 0) p.manaPool += costMana;
+          if (costGold > 0) p.gold += costGold;
+          card.isExhausted = prevCardExhausted;
+          p.hero.isExhausted = prevHeroExhausted;
+          card.usedThisTurn = prevUsedThisTurn;
+          card.usesThisTurn = prevUsesThisTurn;
+          if (ability.cost.sacrificeStrike) {
+              gameState.strikesUsed = Math.max(0, gameState.strikesUsed - 1);
+              updateStrikePips();
+          }
+          discardedCards.forEach(dc => {
+              const dIdx = p.discard.lastIndexOf(dc);
+              if (dIdx !== -1) p.discard.splice(dIdx, 1);
+              p.hand.push(dc);
+          });
+          renderAll();
+          showToast("Ability cancelled.");
+          return;
+      }
+
+      addLogEntry(`<strong>${p.name}</strong> activated <strong>${card.name}'s</strong> ability!`);
       renderAll();
       if (onlineSession.active) broadcastOnlineState();
   }

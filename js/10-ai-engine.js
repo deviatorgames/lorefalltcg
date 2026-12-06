@@ -466,7 +466,8 @@ async function aiTryActivateAbilities(activeP, phaseName, diff, options = {}) {
 
   for (const card of boardCards) {
     if (!card || !card.mechanics || !card.mechanics.activatedAbilities) continue;
-    for (const ability of card.mechanics.activatedAbilities) {
+    for (let abilityIdx = 0; abilityIdx < card.mechanics.activatedAbilities.length; abilityIdx++) {
+      const ability = card.mechanics.activatedAbilities[abilityIdx];
       if (!ability || !ability.cost || !ability.effect) continue;
       const rawPhase = ability.cost.phase ? String(ability.cost.phase).toUpperCase() : "COMMAND";
       // Save Clash-only abilities for defender prompt
@@ -777,14 +778,15 @@ async function manageAIFormation(pIdx, diff, stage = 'initial') {
         const retreatIdx = p.battleZone.findIndex((u, idx) => {
           if (!u) return false;
           const cannotStrike = (u.charge || 0) < (u.chargeReq || 1) || u.isExhausted;
-          // Severely wounded ally (1 HP) who cannot strike retreats if other allies exist or enemy threatens free Breakthrough/Gold
-          if (u.currentHealth === 1 && cannotStrike && (bzUnits.length > 1 || (profile.useBenchRetreat && isAntiBreakthroughThreat && p.hero.currentHealth > 8))) return true;
+          // Severely wounded ally (1 HP) who cannot strike retreats ONLY if another BZ ally remains to protect the Hero
+          if (u.currentHealth === 1 && cannotStrike && bzUnits.length > 1) return true;
           if (profile.useBenchRetreat && stage === 'post_charge') {
-            // Retreat non-Vanguard uncharged allies or Bench Strikers so they safely generate +1 Garrison Charge on Bench
-            if (checkKeyword(u, p, "canStrikeFromBench") && idx > 0) return true;
-            if (idx > 0 && bzUnits.length >= 2 && (u.charge || 0) < (u.chargeReq || 1) && u.id !== 'inspiring_commander') return true;
-            // Protect valuable >=2 Charge carriers that cannot fight cleanly from dying on front line
-            if (idx > 0 && (u.charge || 0) >= 2 && u.currentHealth <= 2 && cannotStrike) return true;
+            // Retreat non-Vanguard uncharged allies or Bench Strikers so they safely generate +1 Garrison Charge on Bench, keeping >=2 BZ defenders against heavy threats
+            const minBzKeep = (oppThreatDmg >= 4) ? 3 : 2;
+            if (checkKeyword(u, p, "canStrikeFromBench") && idx > 0 && bzUnits.length >= minBzKeep) return true;
+            if (idx > 0 && bzUnits.length >= minBzKeep && (u.charge || 0) < (u.chargeReq || 1) && u.id !== 'inspiring_commander') return true;
+            // Protect valuable >=2 Charge carriers that cannot fight cleanly from dying on front line (if another BZ defender stays)
+            if (idx > 0 && bzUnits.length >= 2 && (u.charge || 0) >= 2 && u.currentHealth <= 2 && cannotStrike) return true;
           }
           return false;
         });
@@ -849,7 +851,7 @@ async function manageAIFormation(pIdx, diff, stage = 'initial') {
 
 async function runAITeammateCommandPhase(aiP) {
   if (!aiP || !aiP.isAI || aiP.isEliminated) return;
-  const diff = gameState.aiDifficulty || "MEDIUM";
+  const diff = (aiP && aiP.aiDifficultyOverride) ? aiP.aiDifficultyOverride : (gameState.aiDifficulty || "MEDIUM");
   const prx = getPlayerDomPrefix(aiP.index);
   const bzPrx = getPlayerBoardZonePrefix(aiP.index);
 
@@ -985,7 +987,7 @@ function checkAIAction() {
   const activeP = gameState.players[gameState.activePlayerIndex]; if (!activeP || !activeP.isAI || gameState.gameMode === "TEST") return;
   if (gameState.gameMode === "INDEPTH_TUTORIAL") return;
   if (onlineSession.active && onlineSession.role !== 'HOST') return;
-  const diff = gameState.aiDifficulty || "MEDIUM";
+  const diff = (activeP && activeP.aiDifficultyOverride) ? activeP.aiDifficultyOverride : (gameState.aiDifficulty || "MEDIUM");
   const opp = getPrimaryOpponentForPlayer(activeP.index);
   if (!opp) return;
   const profile = getAIDifficultyProfile(diff);
@@ -1389,12 +1391,10 @@ function checkAIAction() {
 
       // Priority 4: Secondary Charging with End-Phase Passive Charge Preservation & Dynamic Mana Bank
       let maxBank = 0;
-      if (profile.dynamicManaBank) {
+      if (profile.dynamicManaBank && isFirstTurnSkipCombat) {
         const holdsBigPlay = activeP.hand.some(h => h && (h.type === "Skill" || h.type === "Ally") && (h.manaCost || 0) >= 4);
-        if (holdsBigPlay && activeP.manaPool >= 2 && isFirstTurnSkipCombat) {
+        if (holdsBigPlay && activeP.manaPool >= 2) {
           maxBank = Math.min(2, activeP.manaPool);
-        } else if (activeP.manaPool >= 3) {
-          maxBank = 1;
         }
       }
 
@@ -1633,7 +1633,8 @@ function checkAIAction() {
                                   const lethal = netDmg >= uHP;
                                   if (cand.t === 'hero') {
                                       if (uHP <= netDmg) return 2000;
-                                      return (70 + (30 - uHP)) * accProb;
+                                      const lowHpFocus = (diff === "HARD" && uHP <= 12) ? 45 : 0;
+                                      return (70 + (30 - uHP) + lowHpFocus) * accProb;
                                   }
                                   if (isVanguard) {
                                       let bt = 0;
@@ -1688,7 +1689,14 @@ function checkAIAction() {
               const isUnitKill = (tType !== 'hero' && tUnit !== opp.hero && netDmg >= tUnit.currentHealth);
               const wouldKillHero = (att.type === 'skill' && worstCaseHeroCounter >= atkP.hero.currentHealth && !isHeroLethal);
               const isNearHeroDeath = (att.type === 'skill' && !isHeroLethal && worstCaseHeroCounter > 0 && (atkP.hero.currentHealth - worstCaseHeroCounter) <= 2);
-              const isSuicidalAlly = (att.type !== 'skill' && !isHeroLethal && !isUnitKill && counterThreat >= att.card.currentHealth && (att.card.manaCost || 0) >= 2 && !(stageInfo.isLethalMode && netDmg > 0));
+              const canTwoStrikeKillTarget = (tType === 'bz' && tUnit !== opp.hero && strikesRemaining >= 2 && netDmg > 0 && attackers.some(other => {
+                if (other === att) return false;
+                const oP = gameState.players[other.playerIndex ?? activeP.index] || activeP;
+                return getEffectiveNetDamage(other.card, oP, tUnit, opp) >= (tUnit.currentHealth - netDmg);
+              }));
+              const isWorthwhileHeroChip = (tType === 'hero' && netDmg >= 3 && (opp.hero.currentHealth <= 15 || netDmg >= (att.card.manaCost || 2)));
+              const hasBoardAdvantageTrade = (netDmg > 0 && atkP.battleZone.filter(Boolean).length >= 3 && (att.card.manaCost || 0) <= 3);
+              const isSuicidalAlly = (att.type !== 'skill' && !isHeroLethal && !isUnitKill && !canTwoStrikeKillTarget && !isWorthwhileHeroChip && !hasBoardAdvantageTrade && counterThreat >= att.card.currentHealth && (att.card.manaCost || 0) >= 2 && !(stageInfo.isLethalMode && netDmg > 0));
               const isZeroDmg = (netDmg <= 0 && !stageInfo.isLethalMode);
 
               return { targetType: tType, targetSlot: tSlot, targetUnit: tUnit, netDmg, counterThreat, worstCaseHeroCounter, expDmg, accProb, isHeroLethal, isUnitKill, wouldKillHero, isNearHeroDeath, isSuicidalAlly, isZeroDmg };
@@ -1766,7 +1774,11 @@ function checkAIAction() {
 
                       if (hasVanguard && dmg1ToTarget >= vHP) {
                           const isAtt2Heavier = att2Exp >= att1Exp;
-                          const score = 170 + (att2HeroDmg * 15) + (att2Power * 12) + multiLeadBonus + (isAtt2Heavier ? 25 : 0) + strike1Bonus - singleExhaustPenalty - multiDelayPenalty;
+                          // Penalize wasting excess overkill on Vanguard when att2 can also clear it with less waste
+                          const overkill1 = Math.max(0, dmg1ToTarget - vHP);
+                          const overkill2 = Math.max(0, dmg2ToVan - vHP);
+                          const overkillWastePenalty = (diff === "HARD" && dmg2ToVan >= vHP && overkill1 > overkill2) ? (overkill1 - overkill2) * 14 : 0;
+                          const score = 170 + (att2HeroDmg * 15) + (att2Power * 12) + multiLeadBonus + (isAtt2Heavier ? 25 : 0) + strike1Bonus - singleExhaustPenalty - multiDelayPenalty - overkillWastePenalty;
                           schemes.push({ att1, att2, type: 'CLEAR_THEN_HERO', score });
                       }
 
@@ -1876,9 +1888,10 @@ function checkAIAction() {
               const atkP = gameState.players[cand.playerIndex ?? activeP.index] || activeP;
               const ev = getCachedEval(cand);
               const allowStrike1 = (nextStrikeNum === 1 && hasHeroStrike1Trigger(cand, atkP));
+              const isSchemeLead = Boolean(chosenScheme && cand === chosenScheme.att1);
               if (ev.isZeroDmg && !allowStrike1 && Math.random() < (profile.avoidZeroDmgStrikes || 0)) continue;
               if (ev.wouldKillHero && (profile.avoidSuicidalStrikes || 0) > 0) continue;
-              if (ev.isSuicidalAlly && Math.random() < (profile.avoidSuicidalStrikes || 0)) continue;
+              if (ev.isSuicidalAlly && !isSchemeLead && Math.random() < (profile.avoidSuicidalStrikes || 0)) continue;
               aInfo = cand;
               chosenEval = ev;
               break;
@@ -1919,17 +1932,6 @@ function checkAIAction() {
             gameState.viewedOpponentIndex = opp.index;
             renderAll();
           }
-          const oppDomPrx = getPlayerDomPrefix(opp.index);
-          const oppZonePrx = getPlayerBoardZonePrefix(opp.index);
-          const targetSlotId = targetType === 'hero' ? `${oppDomPrx}-hero-slot` : `${oppZonePrx}-${targetType}-${targetSlot}`;
-          await showActionShowcase({
-            card: aInfo.card,
-            actionTag: `${atkPlayer.name.toUpperCase()} DECLARED STRIKE`,
-            title: `${aInfo.card.name} Strikes!`,
-            description: `Targeting ${targetUnit ? targetUnit.name : 'Hero'} with ${aInfo.card.attackType || 'Melee'} Strike`,
-            targetSlotId: targetSlotId,
-            duration: 1700
-          });
           await promptDefenderDeclarationAsync(gameState.selectedAttacker, opp, targetType, targetSlot, targetUnit);
       } else { 
           setTimeout(() => advancePhase(true), 600); 
@@ -2071,4 +2073,160 @@ function triggerTradeAction() {
   actions.push({ text: "Cancel", action: closeModal }); 
   showModal("Trade", "Discard 1 card to receive Gold Tokens:", actions);
 }
+
+window.runAITournament = async function(numGames = 12) {
+  window.LOREFALL_SIM_FAST = true;
+  const deckKeys = Object.keys(DECK_RECIPES || {}).length > 0 ? Object.keys(DECK_RECIPES) : Object.keys(BUILTIN_DECK_RECIPES || {});
+  const results = [];
+  const origSetTimeout = window.setTimeout;
+  const origShowModal = window.showModal;
+  let reportEl = document.getElementById('ai-tournament-report');
+  if (!reportEl) {
+    reportEl = document.createElement('pre');
+    reportEl.id = 'ai-tournament-report';
+    reportEl.style.cssText = 'position:fixed;inset:16px;z-index:99999;background:#090d16;color:#e2e8f0;border:2px solid #38bdf8;border-radius:12px;padding:16px;overflow:auto;font-size:12px;line-height:1.45;white-space:pre-wrap;';
+    document.body.appendChild(reportEl);
+  }
+  reportEl.textContent = `Running ${numGames} AI-vs-AI games across decks: ${deckKeys.join(', ')}...`;
+
+  // Speed up all AI phase/action timeouts during simulation
+  window.setTimeout = function(fn, ms, ...args) {
+    const fastMs = (typeof ms === 'number' && ms > 15) ? 5 : (ms || 0);
+    return origSetTimeout.call(window, fn, fastMs, ...args);
+  };
+
+  try {
+    for (let g = 0; g < numGames; g++) {
+      const d1 = deckKeys[g % deckKeys.length];
+      const d2 = deckKeys[(g + 1 + Math.floor(g / deckKeys.length)) % deckKeys.length];
+      const p1Diff = (g % 2 === 0) ? 'HARD' : 'MEDIUM';
+      const p2Diff = (g % 2 === 0) ? 'MEDIUM' : 'HARD';
+
+      gameState.gameMode = 'AI';
+      gameState.aiDifficulty = 'HARD';
+      gameState.multiplayerType = '1V1';
+      gameState.isPreMatchSetup = false;
+      gameState.gameOver = false;
+      gameState.turnNumber = 1;
+      gameState.firstPlayerIndex = g % 2;
+      gameState.activePlayerIndex = gameState.firstPlayerIndex;
+      gameState.currentPhaseIndex = 0;
+      gameState.strikesUsed = 0;
+      gameState.maxStrikes = 3;
+      gameState.skillLearnedThisTurn = false;
+      gameState.tradedThisTurn = false;
+
+      const p1 = createPlayer(0, `AI-1 (${p1Diff})`, d1, true);
+      const p2 = createPlayer(1, `AI-2 (${p2Diff})`, d2, true);
+      p1.aiDifficultyOverride = p1Diff;
+      p2.aiDifficultyOverride = p2Diff;
+      gameState.players = [p1, p2];
+      drawCardsRaw(p1, 8);
+      drawCardsRaw(p2, 8);
+      runScoutPhase(p1);
+      runScoutPhase(p2);
+
+      let winnerIdx = null;
+      window.showModal = (title, body, actions) => {
+        if (gameState.gameOver && title && /VICTORY|GAME OVER/i.test(title)) {
+          const p0Dead = !p1.hero || p1.hero.currentHealth <= 0 || p1.isEliminated;
+          const p1Dead = !p2.hero || p2.hero.currentHealth <= 0 || p2.isEliminated;
+          if (p0Dead && !p1Dead) winnerIdx = 1;
+          else if (p1Dead && !p0Dead) winnerIdx = 0;
+          else if (String(body).includes('AI-1')) winnerIdx = 0;
+          else if (String(body).includes('AI-2')) winnerIdx = 1;
+        }
+      };
+
+      const menuEl = document.getElementById('menu-screen');
+      const gameEl = document.getElementById('game-screen');
+      if (menuEl) menuEl.classList.remove('active');
+      if (gameEl) gameEl.classList.add('active');
+
+      await runManaPhase();
+
+      const startWait = Date.now();
+      while (!gameState.gameOver && (gameState.turnNumber || 1) <= 22 && (Date.now() - startWait) < 12000) {
+        await new Promise(r => origSetTimeout(r, 40));
+      }
+      if (winnerIdx === null && gameState.gameOver) {
+        winnerIdx = (p1.hero.currentHealth > p2.hero.currentHealth) ? 0 : 1;
+      }
+
+      const p1Skills = p1.skills.filter(Boolean).length;
+      const p2Skills = p2.skills.filter(Boolean).length;
+      const p1Allies = p1.battleZone.filter(Boolean).length + p1.bench.filter(Boolean).length;
+      const p2Allies = p2.battleZone.filter(Boolean).length + p2.bench.filter(Boolean).length;
+      const p1Eq = (p1.hero.equipment || []).length;
+      const p2Eq = (p2.hero.equipment || []).length;
+
+      results.push({
+        game: g + 1,
+        d1, d2, p1Diff, p2Diff,
+        first: gameState.firstPlayerIndex,
+        turns: gameState.turnNumber,
+        winnerIdx,
+        winDiff: winnerIdx === 0 ? p1Diff : (winnerIdx === 1 ? p2Diff : 'TIMEOUT'),
+        winDeck: winnerIdx === 0 ? d1 : (winnerIdx === 1 ? d2 : 'TIMEOUT'),
+        p1HP: p1.hero.currentHealth,
+        p2HP: p2.hero.currentHealth,
+        p1Skills, p2Skills, p1Allies, p2Allies, p1Eq, p2Eq
+      });
+      reportEl.textContent = `Completed ${g + 1}/${numGames} games... (Last: ${d1}[${p1Diff}] vs ${d2}[${p2Diff}] -> ${winnerIdx === 0 ? d1 : (winnerIdx === 1 ? d2 : 'TIMEOUT')} in ${gameState.turnNumber} turns)`;
+    }
+  } finally {
+    window.setTimeout = origSetTimeout;
+    window.showModal = origShowModal;
+  }
+
+  const finished = results.filter(r => r.winnerIdx !== null);
+  const hardWins = finished.filter(r => r.winDiff === 'HARD').length;
+  const medWins = finished.filter(r => r.winDiff === 'MEDIUM').length;
+  const firstWins = finished.filter(r => r.winnerIdx === r.first).length;
+  const avgTurns = finished.length ? (finished.reduce((s, r) => s + r.turns, 0) / finished.length).toFixed(1) : 'N/A';
+
+  const deckStats = {};
+  results.forEach(r => {
+    [r.d1, r.d2].forEach(d => { if (!deckStats[d]) deckStats[d] = { games: 0, wins: 0 }; deckStats[d].games++; });
+    if (r.winDeck !== 'TIMEOUT' && deckStats[r.winDeck]) deckStats[r.winDeck].wins++;
+  });
+
+  const winSkills = finished.reduce((s, r) => s + (r.winnerIdx === 0 ? r.p1Skills : r.p2Skills), 0);
+  const loseSkills = finished.reduce((s, r) => s + (r.winnerIdx === 0 ? r.p2Skills : r.p1Skills), 0);
+  const winEq = finished.reduce((s, r) => s + (r.winnerIdx === 0 ? r.p1Eq : r.p2Eq), 0);
+  const loseEq = finished.reduce((s, r) => s + (r.winnerIdx === 0 ? r.p2Eq : r.p1Eq), 0);
+
+  const summary = {
+    totalGames: results.length,
+    completedGames: finished.length,
+    timeouts: results.length - finished.length,
+    hardWins,
+    mediumWins: medWins,
+    hardWinRate: finished.length ? `${Math.round((hardWins / finished.length) * 100)}%` : 'N/A',
+    firstPlayerWinRate: finished.length ? `${Math.round((firstWins / finished.length) * 100)}%` : 'N/A',
+    avgTurns,
+    winnerAvgSkills: finished.length ? (winSkills / finished.length).toFixed(2) : 0,
+    loserAvgSkills: finished.length ? (loseSkills / finished.length).toFixed(2) : 0,
+    winnerAvgEquip: finished.length ? (winEq / finished.length).toFixed(2) : 0,
+    loserAvgEquip: finished.length ? (loseEq / finished.length).toFixed(2) : 0,
+    deckStats,
+    games: results
+  };
+  window.__aiTournamentSummary = summary;
+  reportEl.textContent = JSON.stringify(summary, null, 2);
+  return summary;
+};
+
+(function autoStartAITournamentFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const count = parseInt(params.get('aiTournament') || '0', 10);
+    if (count > 0) {
+      window.LOREFALL_SIM_FAST = true;
+      setTimeout(() => {
+        if (typeof runAITournament === 'function') runAITournament(count);
+      }, 2200);
+    }
+  } catch (e) {}
+})();
 

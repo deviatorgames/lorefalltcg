@@ -206,7 +206,7 @@ function getActivatedAbilityText(card, ability, abilityIdx) {
 }
 
 async function showPassivePopup(card, text, fromNetwork = false) {
-    if (gameState.gameMode === "TUTORIAL" || gameState.gameMode === "INDEPTH_TUTORIAL") return;
+    if (window.LOREFALL_SIM_FAST || gameState.gameMode === "TUTORIAL" || gameState.gameMode === "INDEPTH_TUTORIAL") return;
     if (onlineSession.active && !fromNetwork) {
         sendOnlineBroadcast({
             type: 'UI_PASSIVE_POPUP',

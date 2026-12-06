@@ -127,26 +127,90 @@ function toggleArenaCommunityDecks() {
 }
 
 function updateArenaCommunityToggleUI() {
-  const offPill = document.getElementById('arena-btn-official');
-  const commPill = document.getElementById('arena-btn-community');
-  if (offPill && commPill) {
-    offPill.innerHTML = '&#128737;&#65039; Official';
-    commPill.innerHTML = '&#129514; Community';
-    if (arenaIncludeCommunityDecks) {
-      offPill.className = 'toggle-pill';
-      commPill.className = 'toggle-pill community-active';
-    } else {
-      offPill.className = 'toggle-pill active';
-      commPill.className = 'toggle-pill';
+  const pairs = [
+    ['arena-btn-official', 'arena-btn-community'],
+    ['arena-opp-btn-official', 'arena-opp-btn-community']
+  ];
+  pairs.forEach(([offId, commId]) => {
+    const offPill = document.getElementById(offId);
+    const commPill = document.getElementById(commId);
+    if (offPill && commPill) {
+      offPill.innerHTML = '&#128737;&#65039; Official';
+      commPill.innerHTML = '&#129514; Community';
+      if (arenaIncludeCommunityDecks) {
+        offPill.className = 'toggle-pill';
+        commPill.className = 'toggle-pill community-active';
+      } else {
+        offPill.className = 'toggle-pill active';
+        commPill.className = 'toggle-pill';
+      }
     }
-  }
+  });
+}
+
+function buildDeckOptionCardHTML(deckKey, isSelected, clickExpr = '') {
+  const recipe = DECK_RECIPES[deckKey];
+  if (!recipe) return '';
+  const heroCard = CARDS_DATA[recipe.hero] || CARDS_BY_NAME[(recipe.hero || "").replace(/^Hero_/, '')];
+  const heroName = heroCard ? heroCard.name : (recipe.hero || "Unknown Hero").replace(/^Hero_/, '');
+  const faction = heroCard ? (heroCard.faction || "Factionless") : "";
+  const heroClass = heroCard ? (heroCard.heroClass || heroCard.unitClass || "") : "";
+  const totalCards = (recipe.cards || []).reduce((sum, item) => sum + (item.count || 0), 0);
+  const isOfficialDeck = getDeckOfficialStatus(deckKey, recipe);
+
+  let factionColor = "#94a3b8";
+  if (/Crusader/i.test(faction) || /Crusader/i.test(deckKey)) factionColor = "#38bdf8";
+  else if (/Dominion/i.test(faction) || /Dominion/i.test(deckKey)) factionColor = "#f43f5e";
+  else if (/Rootbound/i.test(faction) || /Rootbound/i.test(deckKey)) factionColor = "#10b981";
+  else if (/Hollowed/i.test(faction) || /Hollowed/i.test(deckKey)) factionColor = "#a855f7";
+
+  const heroArtUrl = (heroCard && hasCardArt(heroCard)) ? getCardArtUrl(heroCard) : null;
+  const safeHeroName = (heroName || "").replace(/'/g, "\\'");
+  const heroArtBannerHTML = heroArtUrl
+    ? `<div class="deck-hero-art-banner"><img class="${getCardImgFadeClass(heroArtUrl)}" src="${heroArtUrl}" alt="${safeHeroName}" decoding="async" onload="markCardImgLoaded(this)" onerror="if(!this.dataset.triedRawFallback){handleCardArtError('${safeHeroName}', this);}else{this.parentElement.style.display='none';}"></div>`
+    : '';
+
+  const clickAttr = clickExpr ? `onclick="${clickExpr}"` : 'style="cursor:default;"';
+  const tokensHTML = (() => {
+    const recToks = getDeckRecipeTokens(recipe);
+    if (recToks.length === 0) return '';
+    return `
+      <div style="margin-top:4px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+        <span style="font-size:0.62rem; color:#f59e0b; font-weight:bold;">Tokens:</span>
+        ${recToks.map(t => `<span style="font-size:0.60rem; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#fef08a; padding:0 5px; border-radius:4px;">${t.name || t["Card Name"]}</span>`).join('')}
+      </div>
+    `;
+  })();
+
+  return `
+    <div class="deck-card-option ${isSelected ? 'selected' : ''}" ${clickAttr}>
+      ${heroArtBannerHTML}
+      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:4px;">
+        <span style="font-size:0.65rem; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:${factionColor}; background:rgba(15,23,42,0.85); padding:2px 7px; border-radius:999px; border:1px solid ${factionColor}55;">
+          ${faction || 'Custom Deck'}
+        </span>
+        <div style="display:flex; align-items:center; gap:5px;">
+          <span style="font-size:0.62rem; font-weight:700; text-transform:uppercase; padding:1px 5px; border-radius:4px; ${isOfficialDeck ? 'background:#1e293b; color:#94a3b8; border:1px solid #475569;' : 'background:rgba(88,28,135,0.6); color:#d8b4fe; border:1px solid rgba(147,51,234,0.5);'}">
+            ${isOfficialDeck ? '&#128737;&#65039; Official' : '&#129514; Community'}
+          </span>
+          <span style="font-size:0.68rem; color:var(--text-dim); font-weight:700;">${totalCards} Cards</span>
+        </div>
+      </div>
+      <h3 style="margin-bottom:2px; font-size:1.05rem;">${deckKey}</h3>
+      <div style="font-size:0.8rem; color:var(--gold); font-weight:700; margin-bottom:2px;">Hero: ${heroName}</div>
+      <p style="font-size:0.72rem; color:var(--text-dim);">${heroClass ? heroClass + ' • ' : ''}${recipe.creator ? 'By ' + recipe.creator : 'Saved Deck'}</p>
+      ${tokensHTML}
+    </div>
+  `;
 }
 
 function renderDeckSelectionUI() {
   const box = document.getElementById('deck-selection-box');
+  const oppBox = document.getElementById('opponent-deck-selection-box');
   const countLabel = document.getElementById('saved-deck-count-label');
+  const oppCountLabel = document.getElementById('opp-deck-count-label');
   const oppSelect = document.getElementById('opponent-deck-select');
-  if (!box) return;
+  if (!box && !oppBox) return;
 
   updateArenaCommunityToggleUI();
 
@@ -157,78 +221,33 @@ function renderDeckSelectionUI() {
   });
   const eligibleKeys = keys.length > 0 ? keys : allKeys;
 
-  if (countLabel) {
-    countLabel.innerText = `${keys.length} ${arenaIncludeCommunityDecks ? 'Total' : 'Official'} Deck${keys.length === 1 ? '' : 's'} Available`;
-  }
+  const countText = `${keys.length} ${arenaIncludeCommunityDecks ? 'Total' : 'Official'} Deck${keys.length === 1 ? '' : 's'} Available`;
+  if (countLabel) countLabel.innerText = countText;
+  if (oppCountLabel) oppCountLabel.innerText = countText;
 
-  // If currently selected deck is not in eligible keys, choose first eligible
   if (!eligibleKeys.includes(gameState.player1DeckKey)) {
     gameState.player1DeckKey = eligibleKeys[0];
   }
-
-  // Ensure opponent deck is also valid and strictly in eligibleKeys
   if (!eligibleKeys.includes(gameState.player2DeckKey) || (eligibleKeys.length > 1 && gameState.player2DeckKey === gameState.player1DeckKey)) {
     gameState.player2DeckKey = eligibleKeys.find(k => k !== gameState.player1DeckKey) || eligibleKeys[0];
   }
 
-  box.innerHTML = eligibleKeys.map(deckKey => {
-    const recipe = DECK_RECIPES[deckKey];
-    const heroCard = CARDS_DATA[recipe.hero] || CARDS_BY_NAME[(recipe.hero || "").replace(/^Hero_/, '')];
-    const heroName = heroCard ? heroCard.name : (recipe.hero || "Unknown Hero").replace(/^Hero_/, '');
-    const faction = heroCard ? (heroCard.faction || "Factionless") : "";
-    const heroClass = heroCard ? (heroCard.heroClass || heroCard.unitClass || "") : "";
-    const totalCards = (recipe.cards || []).reduce((sum, item) => sum + (item.count || 0), 0);
-    const isSelected = (gameState.player1DeckKey === deckKey);
-    const isOfficialDeck = getDeckOfficialStatus(deckKey, recipe);
+  if (box) {
+    box.innerHTML = eligibleKeys.map(deckKey => {
+      const safeKey = deckKey.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return buildDeckOptionCardHTML(deckKey, false, `choosePlayerDeck('${safeKey}')`);
+    }).join('');
+  }
 
-    // Faction accent color
-    let factionColor = "#94a3b8";
-    if (/Crusader/i.test(faction) || /Crusader/i.test(deckKey)) factionColor = "#38bdf8";
-    else if (/Dominion/i.test(faction) || /Dominion/i.test(deckKey)) factionColor = "#f43f5e";
-    else if (/Rootbound/i.test(faction) || /Rootbound/i.test(deckKey)) factionColor = "#10b981";
-    else if (/Hollowed/i.test(faction) || /Hollowed/i.test(deckKey)) factionColor = "#a855f7";
-
-    const safeKey = deckKey.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-    const heroArtUrl = (heroCard && hasCardArt(heroCard)) ? getCardArtUrl(heroCard) : null;
-    const safeHeroName = (heroName || "").replace(/'/g, "\\'");
-    const heroArtBannerHTML = heroArtUrl
-      ? `<div class="deck-hero-art-banner"><img class="${getCardImgFadeClass(heroArtUrl)}" src="${heroArtUrl}" alt="${safeHeroName}" decoding="async" onload="markCardImgLoaded(this)" onerror="if(!this.dataset.triedRawFallback){handleCardArtError('${safeHeroName}', this);}else{this.parentElement.style.display='none';}"></div>`
-      : '';
-
-    return `
-      <div class="deck-card-option ${isSelected ? 'selected' : ''}" onclick="selectDeck('${safeKey}')">
-        ${heroArtBannerHTML}
-        <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:4px;">
-          <span style="font-size:0.65rem; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:${factionColor}; background:rgba(15,23,42,0.85); padding:2px 7px; border-radius:999px; border:1px solid ${factionColor}55;">
-            ${faction || 'Custom Deck'}
-          </span>
-          <div style="display:flex; align-items:center; gap:5px;">
-            <span style="font-size:0.62rem; font-weight:700; text-transform:uppercase; padding:1px 5px; border-radius:4px; ${isOfficialDeck ? 'background:#1e293b; color:#94a3b8; border:1px solid #475569;' : 'background:rgba(88,28,135,0.6); color:#d8b4fe; border:1px solid rgba(147,51,234,0.5);'}">
-              ${isOfficialDeck ? '&#128737;&#65039; Official' : '&#129514; Community'}
-            </span>
-            <span style="font-size:0.68rem; color:var(--text-dim); font-weight:700;">${totalCards} Cards</span>
-          </div>
-        </div>
-        <h3 style="margin-bottom:2px; font-size:1.05rem;">${deckKey}</h3>
-        <div style="font-size:0.8rem; color:var(--gold); font-weight:700; margin-bottom:2px;">Hero: ${heroName}</div>
-        <p style="font-size:0.72rem; color:var(--text-dim);">${heroClass ? heroClass + ' • ' : ''}${recipe.creator ? 'By ' + recipe.creator : 'Saved Deck'}</p>
-        ${(() => {
-          const recToks = getDeckRecipeTokens(recipe);
-          if (recToks.length === 0) return '';
-          return `
-            <div style="margin-top:4px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-              <span style="font-size:0.62rem; color:#f59e0b; font-weight:bold;">Tokens:</span>
-              ${recToks.map(t => `<span style="font-size:0.60rem; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#fef08a; padding:0 5px; border-radius:4px;">${t.name || t["Card Name"]}</span>`).join('')}
-            </div>
-          `;
-        })()}
-      </div>
-    `;
-  }).join('');
+  if (oppBox) {
+    oppBox.innerHTML = eligibleKeys.map(deckKey => {
+      const safeKey = deckKey.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return buildDeckOptionCardHTML(deckKey, false, `chooseOpponentDeck('${safeKey}')`);
+    }).join('');
+  }
 
   if (oppSelect) {
-    const oppKeys = eligibleKeys;
-    oppSelect.innerHTML = oppKeys.map(deckKey => {
+    oppSelect.innerHTML = eligibleKeys.map(deckKey => {
       const recipe = DECK_RECIPES[deckKey];
       const heroCard = CARDS_DATA[recipe.hero] || CARDS_BY_NAME[(recipe.hero || "").replace(/^Hero_/, '')];
       const heroName = heroCard ? heroCard.name : (recipe.hero || "").replace(/^Hero_/, '');
@@ -236,11 +255,15 @@ function renderDeckSelectionUI() {
       const selectedAttr = (deckKey === gameState.player2DeckKey) ? 'selected' : '';
       return `<option value="${deckKey.replace(/"/g, '&quot;')}" ${selectedAttr}>${isOfficialDeck ? '&#128737;&#65039;' : '&#129514;'} ${deckKey} (${heroName})</option>`;
     }).join('');
-    if (gameState.player2DeckKey && oppKeys.includes(gameState.player2DeckKey)) {
+    if (gameState.player2DeckKey && eligibleKeys.includes(gameState.player2DeckKey)) {
       oppSelect.value = gameState.player2DeckKey;
     } else if (oppSelect.value) {
       gameState.player2DeckKey = oppSelect.value;
     }
+  }
+
+  if (typeof renderSinglePlayerVersusUI === 'function') {
+    renderSinglePlayerVersusUI();
   }
 }
 
@@ -518,8 +541,7 @@ function openMenuSubmenu(cat) {
   } else if (cat === 'TUTORIAL') {
     setGameMode(selectedTutorialMode);
   } else {
-    const isSandbox = document.getElementById('btn-sp-sandbox')?.classList.contains('active');
-    setGameMode(isSandbox ? 'TEST' : 'AI');
+    setSinglePlayerStep('MODE');
   }
 }
 
@@ -527,31 +549,163 @@ function selectMenuCategory(cat) {
   openMenuSubmenu(cat);
 }
 
+let currentSinglePlayerStep = 'MODE';
+let selectedSinglePlayerMode = 'AI';
+
+function setSinglePlayerStep(step) {
+  currentSinglePlayerStep = step;
+  const stepIds = {
+    MODE: 'sp-step-mode',
+    DIFFICULTY: 'sp-step-difficulty',
+    PLAYER_DECK: 'sp-step-player-deck',
+    OPPONENT_DECK: 'sp-step-opponent-deck',
+    VERSUS: 'sp-step-versus'
+  };
+  Object.entries(stepIds).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (key === step) {
+      el.style.display = 'flex';
+      el.classList.remove('sp-step-enter');
+      void el.offsetWidth;
+      el.classList.add('sp-step-enter');
+    } else {
+      el.style.display = 'none';
+      el.classList.remove('sp-step-enter');
+    }
+  });
+
+  const isSandbox = (selectedSinglePlayerMode === 'TEST');
+  const titleMap = {
+    MODE: '⚔️ Single Player',
+    DIFFICULTY: '⚔️ Choose AI Difficulty',
+    PLAYER_DECK: '⚔️ Single Player',
+    OPPONENT_DECK: '⚔️ Single Player',
+    VERSUS: '⚔️ Matchup Ready'
+  };
+  const titleEl = document.getElementById('sp-header-title');
+  if (titleEl) titleEl.innerText = titleMap[step] || '⚔️ Single Player';
+
+  const backLabelEl = document.getElementById('sp-back-label');
+  if (backLabelEl) backLabelEl.innerText = (step === 'MODE') ? 'Back to Main Menu' : 'Back';
+
+  const stepOrder = isSandbox ? ['MODE', 'PLAYER_DECK', 'OPPONENT_DECK', 'VERSUS'] : ['MODE', 'DIFFICULTY', 'PLAYER_DECK', 'OPPONENT_DECK', 'VERSUS'];
+  const stepNum = Math.max(1, stepOrder.indexOf(step) + 1);
+  const pillEl = document.getElementById('sp-step-indicator');
+  if (pillEl) pillEl.innerText = `Step ${stepNum} of ${stepOrder.length}`;
+
+  if (step === 'PLAYER_DECK' || step === 'OPPONENT_DECK') {
+    renderDeckSelectionUI();
+    if (step === 'OPPONENT_DECK') {
+      const banner = document.getElementById('sp-selected-player-banner');
+      if (banner) {
+        const p1Key = gameState.player1DeckKey;
+        const p1Recipe = DECK_RECIPES[p1Key];
+        const p1Hero = p1Recipe ? (CARDS_DATA[p1Recipe.hero] || CARDS_BY_NAME[(p1Recipe.hero || "").replace(/^Hero_/, '')]) : null;
+        const p1HeroName = p1Hero ? p1Hero.name : ((p1Recipe?.hero || "").replace(/^Hero_/, '') || "Hero");
+        banner.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="color:#34d399; font-weight:800;">✓ YOUR DECK LOCKED IN:</span>
+            <strong style="color:var(--gold);">${p1Key}</strong>
+            <span style="color:#94a3b8; font-size:0.8rem;">(Hero: ${p1HeroName})</span>
+          </div>
+          <button class="btn btn-secondary" onclick="setSinglePlayerStep('PLAYER_DECK')" style="padding:4px 12px; font-size:0.75rem;">Change</button>
+        `;
+      }
+    }
+  } else if (step === 'VERSUS') {
+    renderSinglePlayerVersusUI();
+  }
+}
+
+function goBackSinglePlayerStep() {
+  if (currentSinglePlayerStep === 'MODE') {
+    showMainMenu();
+  } else if (currentSinglePlayerStep === 'DIFFICULTY') {
+    setSinglePlayerStep('MODE');
+  } else if (currentSinglePlayerStep === 'PLAYER_DECK') {
+    setSinglePlayerStep(selectedSinglePlayerMode === 'TEST' ? 'MODE' : 'DIFFICULTY');
+  } else if (currentSinglePlayerStep === 'OPPONENT_DECK') {
+    setSinglePlayerStep('PLAYER_DECK');
+  } else if (currentSinglePlayerStep === 'VERSUS') {
+    setSinglePlayerStep('OPPONENT_DECK');
+  } else {
+    showMainMenu();
+  }
+}
+
+function chooseSinglePlayerMode(mode) {
+  selectedSinglePlayerMode = mode;
+  setSinglePlayerMode(mode);
+  if (mode === 'TEST') {
+    setSinglePlayerStep('PLAYER_DECK');
+  } else {
+    setSinglePlayerStep('DIFFICULTY');
+  }
+}
+
+function chooseSinglePlayerDifficulty(diff) {
+  setAIDifficulty(diff);
+  setSinglePlayerStep('PLAYER_DECK');
+}
+
+function choosePlayerDeck(key) {
+  selectDeck(key);
+  setSinglePlayerStep('OPPONENT_DECK');
+}
+
+function chooseOpponentDeck(key) {
+  selectOpponentDeck(key);
+  setSinglePlayerStep('VERSUS');
+}
+
+function renderSinglePlayerVersusUI() {
+  const row = document.getElementById('sp-versus-cards-row');
+  if (!row) return;
+  const p1Key = gameState.player1DeckKey;
+  const p2Key = gameState.player2DeckKey;
+  const isSandbox = (selectedSinglePlayerMode === 'TEST' || gameState.gameMode === 'TEST');
+  const diffLabel = (gameState.aiDifficulty || 'MEDIUM').charAt(0) + (gameState.aiDifficulty || 'MEDIUM').slice(1).toLowerCase();
+  const modePillText = isSandbox ? '🛠️ Sandbox (Pass & Play)' : `⚔️ Standard • ${diffLabel} AI`;
+
+  row.innerHTML = `
+    <div class="sp-versus-slot">
+      <div class="sp-versus-card-label">Your Deck</div>
+      ${buildDeckOptionCardHTML(p1Key, true, '')}
+    </div>
+    <div class="sp-versus-center">
+      <div class="sp-vs-badge">VS</div>
+      <div class="sp-versus-mode-pill">${modePillText}</div>
+    </div>
+    <div class="sp-versus-slot">
+      <div class="sp-versus-card-label is-opp">Opponent's Deck</div>
+      ${buildDeckOptionCardHTML(p2Key, true, '')}
+    </div>
+  `;
+}
+
 function setSinglePlayerMode(mode) {
+  selectedSinglePlayerMode = mode;
   setGameMode(mode);
   const btnStd = document.getElementById('btn-sp-standard');
   const btnSbx = document.getElementById('btn-sp-sandbox');
   if (btnStd) btnStd.classList.toggle('active', mode === 'AI');
   if (btnSbx) btnSbx.classList.toggle('active', mode === 'TEST');
 
-  const diffRow = document.getElementById('ai-difficulty-row');
-  if (diffRow) diffRow.style.display = (mode === 'TEST') ? 'none' : 'flex';
-
   const startBtn = document.getElementById('btn-start-battle');
   if (startBtn) {
     if (mode === 'TEST') {
-      startBtn.innerText = "🛠️ Launch Sandbox (Pass & Play)";
+      startBtn.innerText = "🛠️ Begin Sandbox Battle";
       startBtn.style.background = 'linear-gradient(135deg, #0284c7, #0369a1)';
       startBtn.style.borderColor = '#38bdf8';
       startBtn.style.boxShadow = '0 0 16px rgba(56, 189, 248, 0.4)';
     } else {
-      startBtn.innerText = "Start Battle";
+      startBtn.innerText = "⚔️ Begin Battle";
       startBtn.style.background = '';
       startBtn.style.borderColor = '';
       startBtn.style.boxShadow = '';
     }
   }
-  setGameMode(mode);
 }
 
 function setTutorialSelection(mode) {
@@ -652,7 +806,7 @@ function setGameMode(mode) {
     if (onlineSession.active) cancelOnlineSession(true);
   } else if (mode === 'TEST') {
     if (startBtn) {
-      startBtn.innerText = "🛠️ Launch Sandbox Mode";
+      startBtn.innerText = "🛠️ Begin Sandbox Battle";
       startBtn.style.background = 'linear-gradient(135deg, #0284c7, #0369a1)';
       startBtn.style.borderColor = '#38bdf8';
       startBtn.style.boxShadow = '0 0 16px rgba(56, 189, 248, 0.4)';
@@ -661,7 +815,7 @@ function setGameMode(mode) {
     if (onlineSession.active) cancelOnlineSession(true);
   } else {
     if (startBtn) {
-      startBtn.innerText = "Start Battle";
+      startBtn.innerText = "⚔️ Begin Battle";
       startBtn.style.background = '';
       startBtn.style.borderColor = '';
       startBtn.style.boxShadow = '';
@@ -1156,10 +1310,12 @@ function handleCommonOnlineUIEvents(payload) {
     return true;
   }
   if (payload.type === 'UI_ROLL_FORCE_WIN') {
+    window._onlineRollReadySet = new Set();
     performAnimatedRoll(payload.title, payload.text, null, payload.modifier, payload.targetVal, true, null, payload.rollerIndex, true);
     return true;
   }
   if (payload.type === 'UI_ROLL_PREPARE') {
+    window._onlineRollReadySet = new Set();
     performAnimatedRoll(payload.title, payload.text, null, payload.modifier, payload.targetVal, payload.forceWin, payload.rollDetails, payload.rollerIndex, true);
     return true;
   }
@@ -1169,7 +1325,22 @@ function handleCommonOnlineUIEvents(payload) {
     }
     return true;
   }
+  if (payload.type === 'UI_ROLL_CONTINUE_STATUS') {
+    const cBtn = document.getElementById('roll-continue-btn') || document.querySelector('#modal-actions button');
+    if (cBtn && !cBtn.disabled) {
+      cBtn.innerText = "✓ Opponent Ready — Click Continue";
+    }
+    return true;
+  }
+  if (payload.type === 'UI_ROLL_CONTINUE_DONE') {
+    window._onlineRollReadySet = new Set();
+    if (typeof activeRollAnimationContext !== 'undefined' && activeRollAnimationContext && activeRollAnimationContext.finish) {
+      activeRollAnimationContext.finish();
+    }
+    return true;
+  }
   if (payload.type === 'UI_ROLL_ANIMATION') {
+    window._onlineRollReadySet = new Set();
     if (typeof activeRollAnimationContext !== 'undefined' && activeRollAnimationContext && activeRollAnimationContext.startRoll) {
       activeRollAnimationContext.startRoll(payload.finalRoll, payload.rollDetails);
     } else {
@@ -1215,6 +1386,8 @@ function handleCommonOnlineUIEvents(payload) {
   }
   if (payload.type === 'UI_PROMPT_DEFENDER') {
     if (Number(payload.targetPlayerIndex) !== Number(getLocalPlayerIndex())) return true;
+    const cm = document.getElementById('clash-modal');
+    if (cm) cm.style.display = 'none';
     const opp = (gameState && gameState.players) ? gameState.players[payload.targetPlayerIndex] : null;
     if (opp) {
       let targetUnit = (payload.tType === 'hero') ? opp.hero : (payload.tType === 'bz' ? opp.battleZone[payload.tSlot] : opp.bench[payload.tSlot]);
@@ -1236,6 +1409,7 @@ function handleCommonOnlineUIEvents(payload) {
     return true;
   }
   if (payload.type === 'UI_DEFENDER_RESPONSE') {
+    if (typeof clearCombatDeclarationOverlay === 'function') clearCombatDeclarationOverlay();
     setupClashContext(resolveLiveAttackerInfo(payload.aInfo), payload.defenderPlayerIndex, payload.tType, payload.tSlot, payload.isCounter, payload.heroCounterAsset, payload.defActiveWeapons, payload.strikeNum);
     currentClash._logChunks = [];
     currentClash._phaseState = 'pre_roll';
@@ -1410,6 +1584,7 @@ function handleCommonOnlineUIEvents(payload) {
     const closeModalNow = () => {
       const modal = document.getElementById('clash-modal');
       if (modal) modal.style.display = 'none';
+      if (typeof clearCombatDeclarationOverlay === 'function') clearCombatDeclarationOverlay();
       currentClash = null;
       if (typeof checkCinematicTurnAndStrikeBanners === 'function') {
         checkCinematicTurnAndStrikeBanners();
@@ -1810,6 +1985,7 @@ function quitBattleToMenu() {
   closeCardDetail();
   const clashModal = document.getElementById('clash-modal');
   if (clashModal) clashModal.style.display = 'none';
+  if (typeof clearCombatDeclarationOverlay === 'function') clearCombatDeclarationOverlay();
   const showcaseOverlay = document.getElementById('action-showcase-overlay');
   if (showcaseOverlay) showcaseOverlay.style.display = 'none';
   if (typeof cancelTargeting === 'function') {
@@ -2643,14 +2819,6 @@ async function handleChallengerAction(payload) {
         cardName: targetUnit.name
       };
       if (!opp.isAI) {
-        await triggerCardPlayShowcase(
-          atkPlayer,
-          liveAInfo.card,
-          `${atkPlayer.name.toUpperCase()} DECLARED STRIKE`,
-          `Targeting ${opp.name}'s ${targetUnit.name}`,
-          null,
-          tgtInfo
-        );
         sendOnlineBroadcast({
           type: 'UI_OPEN_ATTACKER_WAITING',
           aInfo: liveAInfo,
@@ -2673,6 +2841,7 @@ async function handleChallengerAction(payload) {
       broadcastOnlineState();
     }
   } else if (action === 'defenderDecision') {
+    if (typeof clearCombatDeclarationOverlay === 'function') clearCombatDeclarationOverlay();
     const opp = gameState.players[payload.playerIndex];
     let targetUnit = (payload.finalTargetType === 'hero') ? opp.hero : (payload.finalTargetType === 'bz' ? opp.battleZone[payload.finalTargetSlot] : opp.bench[payload.finalTargetSlot]);
     await executeStrikeResolution(resolveLiveAttackerInfo(payload.aInfo), opp, payload.finalTargetType, payload.finalTargetSlot, targetUnit, payload.isCounter, payload.heroCounterAsset, payload.defActiveWeapons);
@@ -2687,6 +2856,8 @@ async function handleChallengerAction(payload) {
   } else if (action === 'rollClashDefender') {
     await rollClashDefender();
     broadcastOnlineState();
+  } else if (action === 'rollContinueReady') {
+    handleOnlineRollContinueReady(p1.index);
   } else if (action === 'tradeCard') {
     const cIdx = payload.cardIndex !== undefined ? payload.cardIndex : payload.handIndex;
     const card = p1.hand[cIdx];
@@ -2763,5 +2934,46 @@ function broadcastOnlineState(lastLogMsg) {
     gameState: JSON.parse(JSON.stringify(gameState)),
     lastLog: lastLogMsg || null
   });
+}
+
+function handleOnlineRollContinueReady(playerIndex) {
+  if (!onlineSession.active || onlineSession.role !== 'HOST') return;
+  if (!window._onlineRollReadySet) window._onlineRollReadySet = new Set();
+  window._onlineRollReadySet.add(Number(playerIndex));
+
+  let requiredHumans = [];
+  if (typeof currentClash !== 'undefined' && currentClash) {
+    const involved = new Set();
+    if (currentClash.attackerPlayer && !currentClash.attackerPlayer.isAI && !currentClash.attackerPlayer.isEliminated) {
+      involved.add(Number(currentClash.attackerPlayer.index));
+    }
+    if (currentClash.defenderPlayer && !currentClash.defenderPlayer.isAI && !currentClash.defenderPlayer.isEliminated) {
+      involved.add(Number(currentClash.defenderPlayer.index));
+    }
+    requiredHumans = Array.from(involved);
+  } else {
+    requiredHumans = (gameState.players || [])
+      .filter(p => p && !p.isAI && !p.isEliminated)
+      .map(p => Number(p.index));
+  }
+
+  const allReady = requiredHumans.length <= 1 || requiredHumans.every(idx => window._onlineRollReadySet.has(idx));
+  if (!allReady) {
+    if (!window._onlineRollReadySet.has(Number(getLocalPlayerIndex()))) {
+      const cBtn = document.getElementById('roll-continue-btn') || document.querySelector('#modal-actions button');
+      if (cBtn && !cBtn.disabled) cBtn.innerText = "✓ Opponent Ready — Click Continue";
+    }
+    sendOnlineBroadcast({
+      type: 'UI_ROLL_CONTINUE_STATUS',
+      readyPlayers: Array.from(window._onlineRollReadySet)
+    });
+    return;
+  }
+
+  window._onlineRollReadySet = new Set();
+  sendOnlineBroadcast({ type: 'UI_ROLL_CONTINUE_DONE' });
+  if (typeof activeRollAnimationContext !== 'undefined' && activeRollAnimationContext && activeRollAnimationContext.finish) {
+    activeRollAnimationContext.finish();
+  }
 }
 

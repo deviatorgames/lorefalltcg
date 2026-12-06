@@ -46,6 +46,7 @@ function isLocalPlayer(playerOrIndex) {
 let activeRollAnimationContext = null;
 
 async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, forceWin, rollDetails = null, rollerIndex = null, fromNetwork = false) {
+    if (window.LOREFALL_SIM_FAST) return;
     const myIdx = getLocalPlayerIndex();
     const isBot = Boolean(rollerIndex !== null && rollerIndex !== undefined && gameState.players && gameState.players[rollerIndex]?.isAI);
 
@@ -121,6 +122,7 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
         
         let hasResolved = false;
         let autoDismissTimer = null;
+        let localContinueClicked = false;
         function finishAndResolve() {
             if (hasResolved) return;
             hasResolved = true;
@@ -136,15 +138,44 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
             resolve();
         }
 
+        const handleRollContinueClick = (btnEl) => {
+            if (hasResolved || localContinueClicked) return;
+            const needsWaitGate = Boolean(onlineSession.active && typeof hasRemoteHumanOpponent === 'function' && hasRemoteHumanOpponent() && !window.LOREFALL_SIM_FAST);
+            if (!needsWaitGate) {
+                finishAndResolve();
+                return;
+            }
+            localContinueClicked = true;
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerText = "⏳ Waiting for opponent to click Continue...";
+                btnEl.style.opacity = "0.75";
+            }
+            if (onlineSession.role !== 'HOST') {
+                sendOnlineBroadcast({
+                    type: 'CLIENT_ACTION',
+                    action: 'rollContinueReady',
+                    playerIndex: getLocalPlayerIndex()
+                });
+            } else if (typeof handleOnlineRollContinueReady === 'function') {
+                handleOnlineRollContinueReady(getLocalPlayerIndex());
+            }
+        };
+
+        const hasLocalHumanPlayer = (gameState && Array.isArray(gameState.players))
+            ? gameState.players.some((p, idx) => p && !p.isAI && isLocalPlayer(idx))
+            : true;
+        const shouldAutoDismissContinue = Boolean(isOpponent && (!hasLocalHumanPlayer || window.LOREFALL_FAST_TEST || window.LOREFALL_SIM_FAST));
+
         if (forceWin) {
             const btn = document.createElement('button');
             btn.className = 'btn btn-primary';
             btn.innerText = "Continue";
-            btn.onclick = finishAndResolve;
+            btn.onclick = () => handleRollContinueClick(btn);
             c.appendChild(btn);
             modal.classList.add('active');
             if (typeof updateTutorialUI === 'function') setTimeout(updateTutorialUI, 30);
-            if (isOpponent) {
+            if (shouldAutoDismissContinue) {
                 autoDismissTimer = setTimeout(finishAndResolve, 1800);
             }
         } else {
@@ -177,7 +208,8 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
                 function flash() {
                     let elapsed = Date.now() - startTime;
                     const rowEl = document.getElementById('animated-roll-row');
-                    if (elapsed > 1100) {
+                    const spinDuration = window.LOREFALL_FAST_TEST ? 120 : 1100;
+                    if (elapsed > spinDuration) {
                         const actualFinal = (fVal !== null && fVal !== undefined) ? fVal : finalRoll;
                         const advBoxes = rowEl ? Array.from(rowEl.querySelectorAll('[data-adv-idx]')) : [];
                         const mainBox = rowEl ? rowEl.querySelector('[data-main-die]') : null;
@@ -242,14 +274,15 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
                         c.innerHTML = "";
                         const contBtn = document.createElement('button');
                         contBtn.className = 'btn btn-primary';
+                        contBtn.id = 'roll-continue-btn';
                         contBtn.innerText = "Continue";
                         contBtn.style.width = "100%";
-                        contBtn.onclick = finishAndResolve;
+                        contBtn.onclick = () => handleRollContinueClick(contBtn);
                         c.appendChild(contBtn);
                         if (typeof updateTutorialUI === 'function') setTimeout(updateTutorialUI, 30);
 
-                        if (isOpponent) {
-                            autoDismissTimer = setTimeout(finishAndResolve, 2400);
+                        if (shouldAutoDismissContinue) {
+                            autoDismissTimer = setTimeout(finishAndResolve, window.LOREFALL_FAST_TEST ? 150 : 2400);
                         }
                     } else {
                         if (rowEl) {
@@ -300,6 +333,10 @@ async function performAnimatedRoll(title, text, finalRoll, modifier, targetVal, 
 
                 if (!onlineSession.active) {
                     setTimeout(() => startRollAnimation(finalRoll, rollDetails), 350);
+                } else if (isBot) {
+                    autoDismissTimer = setTimeout(() => {
+                        if (!hasResolved && !rollStarted) finishAndResolve();
+                    }, 4500);
                 }
             } else {
                 btn.innerText = `🎲 Roll ${diceBtnDesc}`;
@@ -962,5 +999,247 @@ document.addEventListener('click', (e) => {
   const obs = new MutationObserver(syncParentMatchState);
   obs.observe(gs, { attributes: true, attributeFilter: ['class'] });
   syncParentMatchState();
+})();
+
+(function initFastTestAndAutoPilot() {
+  try {
+    let search = window.location.search || '';
+    if (!search && window.parent && window.parent !== window) {
+      try { search = window.parent.location.search || ''; } catch (e) {}
+    }
+    const params = new URLSearchParams(search);
+    window.LOREFALL_FAST_TEST = params.get('fastTest') === '1' || params.get('aiAuto') === '1';
+    window.LOREFALL_AI_AUTO = params.get('aiAuto') === '1';
+  } catch (e) {
+    window.LOREFALL_FAST_TEST = false;
+    window.LOREFALL_AI_AUTO = false;
+  }
+
+  window.__lorefallTestErrors = [];
+  window.addEventListener('error', (ev) => {
+    window.__lorefallTestErrors.push({ type: 'error', msg: ev.message, src: ev.filename, line: ev.lineno, ts: Date.now() });
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    window.__lorefallTestErrors.push({ type: 'rejection', msg: String(ev.reason), ts: Date.now() });
+  });
+
+  window.enableLorefallAutoPlay = (fast = true) => {
+    window.LOREFALL_FAST_TEST = Boolean(fast);
+    window.LOREFALL_AI_AUTO = true;
+    startAutoPilotLoop();
+  };
+
+  let pilotTimer = null;
+  let lastActionTs = 0;
+
+  function runAutoPlayPilotTick() {
+    if (!window.LOREFALL_AI_AUTO || !gameState || gameState.gameOver) return;
+    const gs = document.getElementById('game-screen');
+    const gm = document.getElementById('game-modal');
+    const isGameOrModalActive = (gs && gs.classList.contains('active')) || (gm && gm.classList.contains('active'));
+    if (!isGameOrModalActive) return;
+    const now = Date.now();
+    if (now - lastActionTs < 240) return;
+
+    // 1. Dismiss Action Showcase if dismissible by this client
+    const showcase = document.getElementById('action-showcase-overlay');
+    if (showcase && showcase.style.display === 'flex') {
+      const cont = showcase.querySelector('.action-showcase-ack-btn');
+      if (cont && cont.offsetParent !== null && !cont.disabled) {
+        lastActionTs = now;
+        cont.click();
+      }
+      return;
+    }
+
+    // 1b. Handle floating passive ability popups (e.g., Gladeweaver Triggered)
+    const passiveOk = document.querySelector('button[id^="popup-ok-btn-"]');
+    if (passiveOk && passiveOk.offsetParent !== null && !passiveOk.disabled) {
+      lastActionTs = now;
+      passiveOk.click();
+      return;
+    }
+
+    // 2. Handle active #game-modal (roll prompts, scout hand, deploy choices, weapon prompts, etc.)
+    const gameModal = document.getElementById('game-modal');
+    if (gameModal && gameModal.classList.contains('active')) {
+      const btns = Array.from(document.querySelectorAll('#modal-actions button')).filter(b => !b.disabled && b.offsetParent !== null);
+      if (btns.length > 0) {
+        const preferred = btns.find(b => /Roll|Continue|Keep Hand|Yes|Confirm|Battle Zone|Bench|OK/i.test(b.textContent || ''))
+          || btns.find(b => !/Return to Menu|Cancel/i.test(b.textContent || ''));
+        if (preferred) {
+          lastActionTs = now;
+          preferred.click();
+        }
+      }
+      return;
+    }
+
+    // 3a. Handle #combat-decl-overlay non-blocking declaration HUD
+    const declOverlay = document.getElementById('combat-decl-overlay');
+    if (declOverlay && declOverlay.style.display === 'flex') {
+      const dBtns = Array.from(document.querySelectorAll('#combat-decl-actions button')).filter(b => !b.disabled && b.offsetParent !== null);
+      if (dBtns.length > 0) {
+        const preferred = dBtns.find(b => /Vanguard Block|Counterstrike|Hold the Line/i.test(b.textContent || '')) || dBtns[0];
+        if (preferred) {
+          lastActionTs = now;
+          preferred.click();
+        }
+      }
+      return;
+    }
+
+    // 3. Handle #clash-modal actions
+    const clashModal = document.getElementById('clash-modal');
+    if (clashModal && clashModal.style.display === 'flex') {
+      const cBtns = Array.from(document.querySelectorAll('#clash-actions button')).filter(b => !b.disabled && b.offsetParent !== null);
+      if (cBtns.length > 0) {
+        const preferred = cBtns.find(b => /Roll|Complete Strike|Counterstrike|Hold the Line|Resolve Strike/i.test(b.textContent || '')) || cBtns[0];
+        if (preferred) {
+          lastActionTs = now;
+          preferred.click();
+        }
+      }
+      return;
+    }
+
+    // 4. Handle board targeting
+    const myIdx = typeof getLocalPlayerIndex === 'function' ? getLocalPlayerIndex() : 0;
+    if (gameState.targetingState && gameState.targetingState.player && gameState.targetingState.player.index === myIdx) {
+      const validTgt = document.querySelector('.card-slot.valid-target');
+      if (validTgt) {
+        lastActionTs = now;
+        validTgt.click();
+      } else {
+        const cancelBtn = document.querySelector('#targeting-banner button');
+        if (cancelBtn) { lastActionTs = now; cancelBtn.click(); }
+      }
+      return;
+    }
+
+    if (gameState.flashSelectionState) {
+      const cancelBtn = document.querySelector('#targeting-banner button');
+      if (cancelBtn) { lastActionTs = now; cancelBtn.click(); }
+      return;
+    }
+
+    if (typeof isPlayerActiveTurn === 'function' && !isPlayerActiveTurn(myIdx)) return;
+    const p = gameState.players && gameState.players[myIdx];
+    if (!p || p.isAI || p.isEliminated) return;
+
+    const phase = PHASES[gameState.currentPhaseIndex];
+    if (phase === 'COMMAND') {
+      // 1. Learn an affordable compatible Skill if not yet learned this turn
+      const alreadyLearned = (typeof isTeamsMode === 'function' && isTeamsMode()) ? p.skillLearnedThisTurn : gameState.skillLearnedThisTurn;
+      if (!alreadyLearned && typeof learnSkill === 'function') {
+        const skillIdx = (p.hand || []).findIndex(c => {
+          if (!c || c.type !== 'Skill' || (c.manaCost || 0) > p.manaPool) return false;
+          const slot = (c.skillLevel || 1) - 1;
+          if (!p.skills || p.skills[slot] || (slot > 0 && !p.skills[slot - 1])) return false;
+          if (c.compatibleClasses && p.hero && p.hero.unitClass) {
+            const heroCls = String(p.hero.unitClass).toLowerCase();
+            const compat = String(c.compatibleClasses).toLowerCase();
+            if (compat !== 'any' && !compat.includes(heroCls)) return false;
+          }
+          return true;
+        });
+        if (skillIdx !== -1) {
+          lastActionTs = now;
+          learnSkill(p, skillIdx);
+          return;
+        }
+      }
+
+      // 2. Play an affordable Ally to BZ/Bench if space is available
+      const emptyBz = p.battleZone.findIndex(s => s === null);
+      const emptyBench = p.bench.findIndex(s => s === null);
+      const allyIdx = (p.hand || []).findIndex(c => c && c.type === 'Ally' && (c.manaCost || 0) <= p.manaPool);
+      if (allyIdx !== -1 && (emptyBz !== -1 || emptyBench !== -1) && typeof deployAllyToSlot === 'function') {
+        lastActionTs = now;
+        const zone = emptyBz !== -1 ? 'bz' : 'bench';
+        const slot = emptyBz !== -1 ? emptyBz : emptyBench;
+        deployAllyToSlot(p, allyIdx, zone, slot);
+        return;
+      }
+
+      // 3. Play an affordable Synergy if space is available
+      if (p.synergies && p.synergies.some(s => s === null) && typeof playSynergy === 'function') {
+        const synIdx = (p.hand || []).findIndex(c => c && c.type === 'Synergy' && (c.manaCost || 0) <= p.manaPool);
+        if (synIdx !== -1) {
+          lastActionTs = now;
+          playSynergy(p, synIdx);
+          return;
+        }
+      }
+
+      // 4. Charge BZ allies or learned skills
+      if (p.manaPool > 0 && typeof modifyCharge === 'function') {
+        const bzNeed = p.battleZone.findIndex(u => u && (u.charge || 0) < (u.chargeReq || 1));
+        if (bzNeed !== -1) {
+          lastActionTs = now;
+          modifyCharge(myIdx, 'bz', bzNeed, 1);
+          return;
+        }
+        const skNeed = p.skills.findIndex(s => s && (s.charge || 0) < (s.chargeReq || 1));
+        if (skNeed !== -1) {
+          lastActionTs = now;
+          modifyCharge(myIdx, 'skill', skNeed, 1);
+          return;
+        }
+      }
+      const nextBtn = document.getElementById('btn-next-phase');
+      if (nextBtn && !nextBtn.disabled) {
+        lastActionTs = now;
+        nextBtn.click();
+      }
+    } else if (phase === 'COMBAT') {
+      if (gameState.selectedAttacker) {
+        const tgt = document.querySelector('.card-slot.targetable');
+        if (tgt) {
+          lastActionTs = now;
+          tgt.click();
+          return;
+        }
+      }
+      if ((gameState.strikesUsed || 0) < (gameState.maxStrikes || 3) && typeof declareStrikeFromDetail === 'function') {
+        const atkBz = p.battleZone.findIndex(u => u && !u.isExhausted && (u.charge || 0) >= (u.chargeReq || 1));
+        if (atkBz !== -1) {
+          lastActionTs = now;
+          declareStrikeFromDetail(myIdx, 'bz', atkBz);
+          return;
+        }
+        if (p.hero && !p.hero.isExhausted) {
+          const atkSk = p.skills.findIndex(s => s && (s.charge || 0) >= (s.chargeReq || 1));
+          if (atkSk !== -1) {
+            lastActionTs = now;
+            declareStrikeFromDetail(myIdx, 'skill', atkSk);
+            return;
+          }
+        }
+      }
+      const nextBtn = document.getElementById('btn-next-phase');
+      if (nextBtn && !nextBtn.disabled) {
+        lastActionTs = now;
+        nextBtn.click();
+      }
+    } else if (phase === 'END') {
+      const nextBtn = document.getElementById('btn-next-phase');
+      if (nextBtn && !nextBtn.disabled) {
+        lastActionTs = now;
+        nextBtn.click();
+      }
+    }
+  }
+
+  function startAutoPilotLoop() {
+    if (pilotTimer) return;
+    pilotTimer = setInterval(runAutoPlayPilotTick, 300);
+  }
+
+  if (window.LOREFALL_AI_AUTO || new URLSearchParams(window.location.search).get('aiPilot') === '1') {
+    window.LOREFALL_AI_AUTO = true;
+    window.LOREFALL_FAST_TEST = true;
+    startAutoPilotLoop();
+  }
 })();
 

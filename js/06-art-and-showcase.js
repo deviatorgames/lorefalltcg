@@ -949,6 +949,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 async function triggerCardPlayShowcase(player, card, actionTag, description, targetSlotId = null, targetInfo = null) {
+  if (window.LOREFALL_SIM_FAST) return;
   if (!player || !card) return;
   const pIdx = player.index !== undefined ? Number(player.index) : 0;
   const myIdx = Number(getLocalPlayerIndex());
@@ -1142,8 +1143,8 @@ function pumpCinematicBannerQueue() {
   el.classList.add('is-playing');
   setTimeout(() => {
     el.classList.remove('is-playing');
-    setTimeout(() => pumpCinematicBannerQueue(), 90);
-  }, 2660);
+    setTimeout(() => pumpCinematicBannerQueue(), window.LOREFALL_FAST_TEST ? 20 : 90);
+  }, window.LOREFALL_FAST_TEST ? 140 : 2660);
 }
 
 function hasAnyAvailableStrikes(activeIdx) {
