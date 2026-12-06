@@ -75,50 +75,97 @@
     </div>
   </div>
 
-  <!-- CATEGORY 1: SINGLE PLAYER -->
-  <div id="cat-panel-single" style="display:none; flex-direction:column; align-items:center; gap:12px; width:100%; max-width:1180px;">
-    <!-- Submenu Top Header with Back Button -->
+  <!-- CATEGORY 1: SINGLE PLAYER (5-Step Wizard) -->
+  <div id="cat-panel-single" style="display:none; flex-direction:column; align-items:center; gap:14px; width:100%; max-width:1180px;">
+    <!-- Submenu Top Header with Step-Aware Back Button -->
     <div class="submenu-header-bar">
-      <button class="btn btn-secondary" onclick="showMainMenu()" style="padding:7px 16px; font-size:0.85rem; display:flex; align-items:center; gap:6px;">
-        <span>←</span><span>Back to Main Menu</span>
+      <button class="btn btn-secondary" id="sp-back-btn" onclick="goBackSinglePlayerStep()" style="padding:7px 16px; font-size:0.85rem; display:flex; align-items:center; gap:6px;">
+        <span>←</span><span id="sp-back-label">Back to Main Menu</span>
       </button>
-      <div style="font-size:1.15rem; font-weight:800; color:var(--gold); letter-spacing:1px; text-transform:uppercase;">⚔️ Single Player</div>
-      <div style="width:140px;"></div>
-    </div>
-    <!-- AI Mode: Difficulty Selection -->
-    <div class="mode-select" id="ai-difficulty-row" style="margin-top:0; align-items:center;">
-      <span style="font-size:0.82rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; margin-right:4px;">AI Mode:</span>
-      <button class="btn btn-secondary" id="btn-diff-easy" style="padding:7px 18px; font-size:0.85rem;" onclick="setAIDifficulty('EASY')">Easy</button>
-      <button class="btn btn-secondary active" id="btn-diff-medium" style="padding:7px 18px; font-size:0.85rem;" onclick="setAIDifficulty('MEDIUM')">Medium</button>
-      <button class="btn btn-secondary" id="btn-diff-hard" style="padding:7px 18px; font-size:0.85rem;" onclick="setAIDifficulty('HARD')">Hard</button>
+      <div id="sp-header-title" style="font-size:1.15rem; font-weight:800; color:var(--gold); letter-spacing:1px; text-transform:uppercase;">⚔️ Single Player</div>
+      <div id="sp-step-indicator" class="sp-step-pill">Step 1 of 5</div>
     </div>
 
-    <!-- Single Player Mode: Standard vs Sandbox Mode -->
-    <div class="mode-select" style="margin-top:0;">
-      <button class="btn btn-secondary active" id="btn-sp-standard" onclick="setSinglePlayerMode('AI')">⚔️ Standard Battle (vs AI)</button>
-      <button class="btn btn-secondary" id="btn-sp-sandbox" onclick="setSinglePlayerMode('TEST')">🛠️ Sandbox Mode (Pass & Play)</button>
-    </div>
-
-    <!-- Deck Selection Area -->
-    <div style="display:flex; justify-content:space-between; align-items:center; width:100%; max-width:1180px; padding:0 8px; margin-bottom:-4px;">
-      <div style="font-size:0.78rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:1.5px;">
-        Select Your Saved Deck (<span id="saved-deck-count-label">Loading...</span>)
+    <!-- STEP 1: Mode Selection (Standard Battle vs Sandbox) -->
+    <div id="sp-step-mode" class="arena-menu-cards-row" style="max-width:780px; margin-top:6px;">
+      <div class="arena-menu-card" id="btn-sp-standard" onclick="chooseSinglePlayerMode('AI')">
+        <div class="menu-card-icon">⚔️</div>
+        <div class="menu-card-title">Standard Battle</div>
+        <div class="menu-card-desc">Duel against an AI opponent with adjustable tactical difficulty (Easy, Medium, or Hard).</div>
+        <div class="menu-card-btn">Choose Difficulty &rarr;</div>
       </div>
-      <div id="arena-deck-community-toggle" onclick="toggleArenaCommunityDecks()" class="arena-community-toggle" title="Click to toggle between Official Only and All Community Decks">
-        <span id="arena-btn-official" class="toggle-pill active">🛡️ Official</span>
-        <span id="arena-btn-community" class="toggle-pill">🧪 Community</span>
+      <div class="arena-menu-card" id="btn-sp-sandbox" onclick="chooseSinglePlayerMode('TEST')">
+        <div class="menu-card-icon">🛠️</div>
+        <div class="menu-card-title">Sandbox Mode</div>
+        <div class="menu-card-desc">Pass &amp; Play both sides with free Mana and Gold controls for deck testing and experimentation.</div>
+        <div class="menu-card-btn">Choose Your Deck &rarr;</div>
       </div>
     </div>
-    <div class="deck-selection-box" id="deck-selection-box">
-      <!-- Dynamically populated from Saved Decks -->
-    </div>
-    <div id="opponent-deck-row" style="display:flex; align-items:center; gap:10px; background:#141c28; border:1px solid #2e3e52; padding:8px 16px; border-radius:8px;">
-      <span style="font-size:0.8rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;">Opponent Deck:</span>
-      <select id="opponent-deck-select" onchange="selectOpponentDeck(this.value)" style="background:#0c0f14; color:#fff; border:1px solid #334155; border-radius:6px; padding:6px 12px; font-size:0.85rem; font-weight:600; cursor:pointer; outline:none;">
-      </select>
+
+    <!-- STEP 2: AI Difficulty Selection (Standard Battle Only) -->
+    <div id="sp-step-difficulty" class="arena-menu-cards-row" style="display:none; max-width:980px; margin-top:6px;">
+      <div class="arena-menu-card" id="btn-diff-easy" onclick="chooseSinglePlayerDifficulty('EASY')">
+        <div class="menu-card-icon">🐣</div>
+        <div class="menu-card-title">Easy</div>
+        <div class="menu-card-desc">Relaxed pacing with forgiving strike choices. Ideal for learning a new deck or hero.</div>
+        <div class="menu-card-btn">Select Easy &rarr;</div>
+      </div>
+      <div class="arena-menu-card" id="btn-diff-medium" onclick="chooseSinglePlayerDifficulty('MEDIUM')">
+        <div class="menu-card-icon">⚔️</div>
+        <div class="menu-card-title">Medium</div>
+        <div class="menu-card-desc">Balanced tactical AI that builds Skills, equips gear, and sequences combat strikes.</div>
+        <div class="menu-card-btn">Select Medium &rarr;</div>
+      </div>
+      <div class="arena-menu-card" id="btn-diff-hard" onclick="chooseSinglePlayerDifficulty('HARD')">
+        <div class="menu-card-icon">💀</div>
+        <div class="menu-card-title">Hard</div>
+        <div class="menu-card-desc">Ruthless tactical AI with coordinated multi-strike lethal, reactive Flashes, and tight resource play.</div>
+        <div class="menu-card-btn">Select Hard &rarr;</div>
+      </div>
     </div>
 
-    <button class="btn btn-primary" id="btn-start-battle" style="padding:14px 50px; font-size:1.1rem; margin-top:2px;" onclick="startGame()">Start Battle</button>
+    <!-- STEP 3: Choose Your Deck -->
+    <div id="sp-step-player-deck" style="display:none; flex-direction:column; align-items:center; gap:10px; width:100%;">
+      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; max-width:1180px; padding:0 8px; margin-bottom:-2px; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
+          <span style="font-size:1.05rem; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1.2px;">🛡️ Choose Your Deck</span>
+          <span style="font-size:0.75rem; font-weight:700; color:var(--text-dim);">(<span id="saved-deck-count-label">Loading...</span>)</span>
+        </div>
+        <div id="arena-deck-community-toggle" onclick="toggleArenaCommunityDecks()" class="arena-community-toggle" title="Click to toggle between Official Only and All Community Decks">
+          <span id="arena-btn-official" class="toggle-pill active">🛡️ Official</span>
+          <span id="arena-btn-community" class="toggle-pill">🧪 Community</span>
+        </div>
+      </div>
+      <div class="deck-selection-box" id="deck-selection-box" style="max-height:54vh;">
+        <!-- Dynamically populated from Saved Decks -->
+      </div>
+    </div>
+
+    <!-- STEP 4: Choose Opponent's Deck -->
+    <div id="sp-step-opponent-deck" class="is-opponent-step" style="display:none; flex-direction:column; align-items:center; gap:10px; width:100%;">
+      <div id="sp-selected-player-banner" class="sp-locked-banner"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; max-width:1180px; padding:0 8px; margin-bottom:-2px; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
+          <span style="font-size:1.05rem; font-weight:800; color:#fda4af; text-transform:uppercase; letter-spacing:1.2px;">🎯 Choose Opponent's Deck</span>
+          <span style="font-size:0.75rem; font-weight:700; color:var(--text-dim);">(<span id="opp-deck-count-label">Loading...</span>)</span>
+        </div>
+        <div id="arena-opp-community-toggle" onclick="toggleArenaCommunityDecks()" class="arena-community-toggle" title="Click to toggle between Official Only and All Community Decks">
+          <span id="arena-opp-btn-official" class="toggle-pill active">🛡️ Official</span>
+          <span id="arena-opp-btn-community" class="toggle-pill">🧪 Community</span>
+        </div>
+      </div>
+      <div class="deck-selection-box" id="opponent-deck-selection-box" style="max-height:48vh;">
+        <!-- Dynamically populated from Saved Decks -->
+      </div>
+    </div>
+
+    <!-- STEP 5: Final Matchup VS Screen & Begin Battle -->
+    <div id="sp-step-versus" class="sp-versus-wrap" style="display:none;">
+      <div id="sp-versus-cards-row" class="sp-versus-cards-row">
+        <!-- Populated by renderSinglePlayerVersusUI() -->
+      </div>
+      <button class="btn btn-primary" id="btn-start-battle" style="padding:15px 56px; font-size:1.15rem; margin-top:6px; letter-spacing:0.6px;" onclick="startGame()">⚔️ Begin Battle</button>
+    </div>
   </div>
 
   <!-- CATEGORY 2: MULTIPLAYER -->
@@ -696,6 +743,40 @@
     </div>
     <div id="action-showcase-card-slot" class="action-showcase-card-slot" title="Click to preview full card" onclick="openActionShowcaseCardDetail()"></div>
     <button class="action-showcase-ack-btn" onclick="dismissActionShowcase()">OK / Confirm (Click, Space, or Enter)</button>
+  </div>
+</div>
+
+<!-- Non-Blocking Board Combat Declaration Overlay (Arrow + Floating Choice HUD) -->
+<div id="combat-decl-overlay" class="combat-decl-overlay" style="display:none;">
+  <svg id="combat-decl-arrow-svg" class="action-showcase-arrow-svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="declArrowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#38bdf8" />
+        <stop offset="55%" stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#f43f5e" />
+      </linearGradient>
+      <filter id="declArrowGlow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="4" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <marker id="declArrowHead" markerWidth="12" markerHeight="12" refX="8" refY="6" orient="auto">
+        <path d="M 1 1 L 11 6 L 1 11 L 3.5 6 Z" fill="#f43f5e" />
+      </marker>
+    </defs>
+    <path id="combat-decl-arrow-glow" class="action-showcase-arrow-glow" d="" style="stroke: url(#declArrowGrad); filter: url(#declArrowGlow);" />
+    <path id="combat-decl-arrow-path" class="action-showcase-arrow-path" d="" style="stroke: url(#declArrowGrad);" marker-end="url(#declArrowHead)" />
+    <circle id="combat-decl-arrow-origin" class="action-showcase-arrow-origin" cx="0" cy="0" r="6" />
+  </svg>
+  <div id="combat-decl-target-ring" class="action-showcase-target-ring" style="display:none;">
+    <span class="action-showcase-target-badge">🎯 TARGET</span>
+  </div>
+  <div id="combat-decl-hud" class="combat-decl-hud">
+    <div id="combat-decl-header" class="combat-decl-header">⚔️ STRIKE 1 • DECLARATION</div>
+    <div id="combat-decl-sub" class="combat-decl-sub"></div>
+    <div id="combat-decl-actions" class="combat-decl-actions"></div>
   </div>
 </div>
 <div id="ability-narration-banner"></div>
