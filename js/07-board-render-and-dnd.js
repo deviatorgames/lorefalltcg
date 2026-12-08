@@ -602,7 +602,8 @@ function renderPlayer(pIdx, explicitPrx = null) {
   
   const localPlayerIdx = getLocalPlayerIndex();
   const curPhaseName = PHASES[gameState.currentPhaseIndex];
-  const canChargeHeroEquip = Boolean(p && !p.isAI && isPlayerActiveTurn(localPlayerIdx) && isSameTeam(localPlayerIdx, pIdx) && curPhaseName === "COMMAND");
+  const isMobileBoard = window.matchMedia && (window.matchMedia('(max-height: 560px)').matches || window.matchMedia('(max-width: 950px)').matches);
+  const canChargeHeroEquip = Boolean(!isMobileBoard && p && !p.isAI && isPlayerActiveTurn(localPlayerIdx) && isSameTeam(localPlayerIdx, pIdx) && curPhaseName === "COMMAND");
   const heroEquips = (p.hero.equipment && Array.isArray(p.hero.equipment)) ? p.hero.equipment : [];
   const heroEquipPeeksHTML = heroEquips.map((eq, eqIdx) => {
     if (!eq) return '';
@@ -1175,7 +1176,9 @@ function createCardHTML(card, pIdx, zone, slot) {
       atkPosClass = "mini-ally-atk";      // middle bottom
     }
 
+    const isMobileBoard = window.matchMedia && (window.matchMedia('(max-height: 560px)').matches || window.matchMedia('(max-width: 950px)').matches);
     const canClickCharge = Boolean(
+      !isMobileBoard &&
       p && !p.isAI && isPlayerActiveTurn(localIdx) && isSameTeam(localIdx, pIdx) &&
       currentPhase === "COMMAND" &&
       (zone === 'bz' || zone === 'bench' || zone === 'skill') &&
@@ -1193,7 +1196,7 @@ function createCardHTML(card, pIdx, zone, slot) {
       : "";
 
     const allyEquips = (isAlly && card.equipment && Array.isArray(card.equipment)) ? card.equipment.filter(Boolean) : [];
-    const canChargeAllyEquip = Boolean(p && !p.isAI && isPlayerActiveTurn(localIdx) && isSameTeam(localIdx, pIdx) && currentPhase === "COMMAND" && (zone === 'bz' || zone === 'bench'));
+    const canChargeAllyEquip = Boolean(!isMobileBoard && p && !p.isAI && isPlayerActiveTurn(localIdx) && isSameTeam(localIdx, pIdx) && currentPhase === "COMMAND" && (zone === 'bz' || zone === 'bench'));
     const allyEquipBarsHTML = allyEquips.map((eq, eqIdx) => {
       const hasChReq = eq.chargeReq !== undefined;
       const isChReady = hasChReq && (eq.charge || 0) >= (eq.chargeReq || 1);

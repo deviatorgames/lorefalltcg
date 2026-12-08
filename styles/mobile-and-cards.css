@@ -308,8 +308,21 @@
     }
     .mini-stat-overlay .mini-ally-charge,
     .ally-mini .mini-charge-icon {
-      top: 1px !important;
+      top: 17px !important;
       left: 1px !important;
+    }
+    .card-slot:not(.hero-card-slot) .mini-dex,
+    .ally-mini .mini-dex {
+      top: 17px !important;
+      right: 1px !important;
+    }
+    .mini-charge-icon.charge-clickable {
+      pointer-events: none !important;
+      cursor: default !important;
+    }
+    .mini-charge-icon.charge-clickable::after {
+      display: none !important;
+      animation: none !important;
     }
     .mini-stat-overlay .mini-ally-atk,
     .ally-mini .mini-atk-icon {
@@ -1482,14 +1495,19 @@
     transform: none !important;
   }
 
-  /* 2. Ally live board stats: Charge in top-left (where mana was), Attack in middle bottom */
+  /* 2. Ally live board stats: Charge in top-left (below hover name), Dex in top-right (below hover name), Attack in middle bottom */
   .mini-stat-overlay .mini-ally-charge,
   .ally-mini .mini-charge-icon {
-    top: 2px !important;
+    top: 20px !important;
     left: 2px !important;
     right: auto !important;
     bottom: auto !important;
     transform: none !important;
+  }
+  .card-slot:not(.hero-card-slot) .mini-dex,
+  .ally-mini .mini-dex {
+    top: 20px !important;
+    right: 2px !important;
   }
   .mini-stat-overlay .mini-ally-atk,
   .ally-mini .mini-atk-icon {
