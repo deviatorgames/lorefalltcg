@@ -460,6 +460,7 @@ let currentMenuCategory = 'SINGLE';
 let selectedTutorialMode = 'TUTORIAL';
 
 function showMainMenu() {
+  if (typeof AudioManager !== 'undefined' && AudioManager.stopBGM) AudioManager.stopBGM();
   if (typeof toggleMobileHandDrawer === 'function') toggleMobileHandDrawer(false);
   const combatLog = document.getElementById('combat-log-box');
   if (combatLog) combatLog.style.display = 'none';
@@ -1978,6 +1979,7 @@ async function promptQuitBattle() {
 }
 
 function quitBattleToMenu() {
+  if (typeof AudioManager !== 'undefined' && AudioManager.stopBGM) AudioManager.stopBGM();
   if (typeof cleanupTutorialEngine === 'function') {
     cleanupTutorialEngine();
   }

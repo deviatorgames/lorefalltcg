@@ -1213,8 +1213,18 @@ function renderClashScreen() {
   }
   if (currentClash.attacker.attackType === "Ranged") atkDie = "D20";
           
+  const clashActsEl = document.getElementById('clash-actions');
+  if (clashActsEl) clashActsEl.innerHTML = "";
+
   if (currentClash.attackerPlayer.isAI) {
-    setTimeout(rollClashAttacker, 1000);
+    if (clashActsEl) {
+      clashActsEl.innerHTML = `
+        <div style="text-align:center; padding:12px; color:#38bdf8; font-size:1.05rem; font-weight:bold;">
+          🎲 ${currentClash.attackerPlayer.name} is rolling...
+        </div>
+      `;
+    }
+    setTimeout(rollClashAttacker, 50);
   } else if (onlineSession.active && !isLocalPlayer(currentClash.attackerPlayer.index)) {
     document.getElementById('clash-actions').innerHTML = `
       <div style="text-align:center; padding:12px; color:#38bdf8; font-size:1.1rem; font-weight:bold; background:rgba(15,23,42,0.85); border:1px solid #38bdf8; border-radius:8px;">
@@ -2432,7 +2442,7 @@ async function resolveClashDamage() {
       logHTML += `<div>${aUnit.name} takes <strong style="color:#f43f5e; font-size:1.1rem;">${currentClash.defDamage}</strong> counter damage!</div>`;
       
       // Breakthrough on Counterstrike against Attacking Vanguard
-      const isAttackerVanguard = (currentClash.aInfo.type === 'bz' && currentClash.aInfo.slot === currentClash.attackerPlayer.battleZone.findIndex(s => s !== null));
+      const isAttackerVanguard = ((currentClash.aInfo.type === 'bz' || currentClash.aInfo.type === 'ally') && currentClash.aInfo.slot === currentClash.attackerPlayer.battleZone.findIndex(s => s !== null));
       if (isAttackerVanguard && currentClash.defDamage > aUnit.currentHealth) {
           rawCounterBreakthrough = currentClash.defDamage - aUnit.currentHealth;
           const aHero = currentClash.attackerPlayer.hero;
@@ -2761,7 +2771,7 @@ async function closeClashAndApply(forceClose = false) {
 
   if (clash.isCounter && !gameState.gameOver) {
       const counterActor = (clash.tType === 'hero' && clash.heroCounterAsset) ? clash.heroCounterAsset : clash.tUnit;
-      await dispatchGlobalHook('onCounterstrike', { triggerPlayer: attackerPlayer, counterstriker: counterActor, counterstrikerPlayer: clash.defenderPlayer, originalAttackerPlayer: attackerPlayer, strikeCount: clash.strikeNum, aInfo: clash.aInfo });
+      await dispatchGlobalHook('onCounterstrike', { triggerPlayer: clash.defenderPlayer, counterstriker: counterActor, counterstrikerPlayer: clash.defenderPlayer, originalAttackerPlayer: attackerPlayer, strikeCount: clash.strikeNum, aInfo: clash.aInfo });
   }
 
   if (attacker?.mechanics?.strikeEndsCombatPhase || currentClash?.attacker?.mechanics?.strikeEndsCombatPhase || currentClash?.aInfo?.card?.mechanics?.strikeEndsCombatPhase) {

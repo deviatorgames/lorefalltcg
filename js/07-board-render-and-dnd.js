@@ -642,7 +642,8 @@ function renderPlayer(pIdx, explicitPrx = null) {
 
   const isMyTurn = (isPlayerActiveTurn(pIdx) && !p.isAI);
   const isCommand = (PHASES[gameState.currentPhaseIndex] === "COMMAND");
-  const canDrag = isMyTurn && isCommand;
+  const isMobileTouch = window.matchMedia && (window.matchMedia('(max-height: 560px)').matches || window.matchMedia('(max-width: 950px)').matches);
+  const canDrag = isMyTurn && isCommand && !isMobileTouch;
   
   // Render Battle Zone and Bench only on primary prefixes ('p1' and 'p2') since Teams share Battle Zone & Bench
   if (prx === 'p1' || prx === 'p2') {
@@ -1121,7 +1122,7 @@ function createCardHTML(card, pIdx, zone, slot) {
     const atkBadgeHTML = atkVal !== "" ? `<div class="mini-atk-icon mini-atk-badge mini-hero-atk ${atkClass}"><span>${atkVal}</span></div>` : '';
 
     return `
-      <div class="card-mini hero-mini ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}">
+      <div class="card-mini hero-mini ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}" data-pidx="${pIdx}" data-zone="hero" data-slot="0">
         <img class="card-mini-img ${getCardImgFadeClass(artUrl)}" src="${artUrl}" alt="${card.name}" decoding="async" fetchpriority="high" onload="markCardImgLoaded(this)" onerror="${hasBoardCardArt(card) ? `handleBoardCardArtError('${safeName}', this)` : `handleCardArtError('${safeName}', this)`}">
         <div class="mini-stat-overlay">
           ${kwBadgesHTML}
@@ -1204,10 +1205,12 @@ function createCardHTML(card, pIdx, zone, slot) {
         ? ` onclick="event.stopPropagation(); modifyCharge(${pIdx}, '${equipZoneKey}', ${eqIdx}, 1);" title="Click to +1 Charge (1 Mana)"`
         : '';
       const eqTitle = (eq.name || 'Equipment').replace(/"/g, '&quot;');
+      const bottomOffset = -6 + (eqIdx * 16);
+      const zVal = Math.max(1, 10 - eqIdx);
       return `
         <div class="ally-equip-bar"
              data-eq-idx="${eqIdx}"
-             style="top: ${eqIdx * 15}px;"
+             style="bottom: calc(100% + ${bottomOffset}px); z-index: ${zVal};"
              title="${eqTitle}"
              onclick="event.stopPropagation(); openEquipmentDetail(${pIdx}, '${zone}', ${slot}, ${eqIdx}, event)"
              onmouseenter="event.stopPropagation(); showArenaPreview(event, ${pIdx}, '${equipZoneKey}', ${eqIdx})"
@@ -1218,7 +1221,6 @@ function createCardHTML(card, pIdx, zone, slot) {
       `;
     }).join('');
     const allyEquipClass = allyEquips.length > 0 ? 'has-ally-equip' : '';
-    const allyEquipStyle = allyEquips.length > 0 ? ` style="--ally-equip-offset: ${allyEquips.length * 15}px;"` : '';
 
     const isGoldCost = card.goldCost !== undefined;
     const costClass = isGoldCost ? 'mini-gold' : 'mini-mana';
@@ -1227,8 +1229,9 @@ function createCardHTML(card, pIdx, zone, slot) {
     const zoneClass = isSkill ? 'skill-mini' : (isAlly ? 'ally-mini' : (isSynergy ? 'synergy-mini' : ''));
 
     return `
-      <div class="card-mini ${zoneClass} ${allyEquipClass} ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass} ${chargedCardClass}"${allyEquipStyle} data-instance-id="${card.instanceId || ''}">
-        ${allyEquipBarsHTML}
+      ${allyEquipBarsHTML}
+      <div class="card-mini ${zoneClass} ${allyEquipClass} ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass} ${chargedCardClass}" data-instance-id="${card.instanceId || ''}" data-pidx="${pIdx}" data-zone="${zone}" data-slot="${slot}">
+        <div class="board-hover-name">${card.name}</div>
         <img class="card-mini-img ${isFullCard ? 'board-crop-img' : ''} ${getCardImgFadeClass(artUrl)}" src="${artUrl}" alt="${card.name}" decoding="async" onload="markCardImgLoaded(this); if(this.naturalHeight > this.naturalWidth * 1.2) this.classList.add('board-crop-img');" onerror="handleBoardCardArtError('${safeName}', this)">
         ${ownerBadgeHTML}
         <div class="mini-stat-overlay">
@@ -2094,6 +2097,9 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
           }
         }
       }
+      if (phase === "COMMAND" && isMyTurn && (zone === 'bz' || zone === 'bench') && !card.benchLocked) {
+        actionsHTML += `<button class="btn btn-secondary" style="width:100%; margin-top:6px; border-color:#38bdf8; color:#bae6fd; font-weight:bold; padding:9px;" onclick="promptMoveBoardAllyFromDetail(${p.index}, '${zone}', ${slot})">🔄 Move Slot</button>`;
+      }
       if (zone === 'discard') {
         actionsHTML += `<button class="btn btn-primary" style="width:100%; margin-top:8px; background:linear-gradient(135deg, #0284c7, #0369a1);" onclick="closeCardDetail(); showDiscardInspect(${p.index});">↩ Return to Discard Pile</button>`;
       }
@@ -2279,8 +2285,30 @@ async function handleCardInteraction(pIdx, zone, slot) {
     }
   }
 
-  // 3. Standard interaction: Open card details
+  // 3. Standard interaction: On mobile, tap expands card & reveals icons (hold opens full preview)
+  if (window._suppressNextBoardClick && Date.now() < window._suppressNextBoardClick) {
+    return;
+  }
   if (card) {
+    const isMobileBoard = window.matchMedia && (window.matchMedia('(max-height: 560px)').matches || window.matchMedia('(max-width: 950px)').matches);
+    if (isMobileBoard && zone !== 'hero') {
+      const bzPrx = getPlayerBoardZonePrefix(pIdx);
+      const domPrx = getPlayerDomPrefix(pIdx);
+      let slotId = null;
+      if (zone === 'bz') slotId = `${bzPrx}-bz-${slot}`;
+      else if (zone === 'bench') slotId = `${bzPrx}-bench-${slot}`;
+      else if (zone === 'skill') slotId = `${domPrx}-skill-${slot}`;
+      else if (zone === 'synergy') slotId = `${domPrx}-synergy-${slot}`;
+      const slotEl = slotId ? document.getElementById(slotId) : null;
+      if (slotEl) {
+        const wasExpanded = slotEl.classList.contains('mobile-card-expanded');
+        document.querySelectorAll('.card-slot.mobile-card-expanded').forEach(el => el.classList.remove('mobile-card-expanded'));
+        if (!wasExpanded) {
+          slotEl.classList.add('mobile-card-expanded');
+        }
+        return;
+      }
+    }
     openCardDetail(pIdx, zone, slot);
   }
 }
@@ -2406,6 +2434,30 @@ function closeCardDetail() {
   if (typeof updateTutorialUI === 'function') setTimeout(updateTutorialUI, 40);
 }
 function playFromHandDetail(slot) { closeCardDetail(); toggleMobileHandDrawer(false); playCardFromHand(slot); }
+async function promptMoveBoardAllyFromDetail(pIdx, fromZone, fromSlot) {
+  const p = gameState.players[pIdx];
+  if (!p) return;
+  const actingIdx = (onlineSession.active || isTeamsMode()) ? getLocalPlayerIndex() : pIdx;
+  const bzLabels = ['Vanguard (Slot 1)', 'Flank (Slot 2)', 'Rear (Slot 3)'];
+  const opts = [];
+  for (let i = 0; i < 3; i++) {
+    if (!(fromZone === 'bz' && fromSlot === i)) {
+      const occ = p.battleZone[i];
+      opts.push({ text: `⚔️ ${bzLabels[i]}${occ ? ` (Swap w/ ${occ.name})` : ' (Empty)'}`, value: { toZone: 'bz', toSlot: i } });
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    if (!(fromZone === 'bench' && fromSlot === i)) {
+      const occ = p.bench[i];
+      opts.push({ text: `🪑 Bench ${i + 1}${occ ? ` (Swap w/ ${occ.name})` : ' (Empty)'}`, value: { toZone: 'bench', toSlot: i } });
+    }
+  }
+  opts.push({ text: 'Cancel', value: null });
+  const choice = await showModalAsync('Move Ally', 'Choose destination slot:', opts);
+  if (!choice) return;
+  closeCardDetail();
+  await swapPlayerSlots(actingIdx, fromZone, fromSlot, choice.toZone, choice.toSlot);
+}
 function playFlashFromHandDetail(pIdx, slot) { closeCardDetail(); toggleMobileHandDrawer(false); playFlashCard(gameState.players[pIdx], slot); }
 function modifyChargeFromDetail(pIdx, zone, slot, delta) { 
   const myIdx = getLocalPlayerIndex();

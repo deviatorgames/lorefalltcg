@@ -122,7 +122,7 @@
   .player-half { min-height: 0; height: 100%; min-width: 520px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: clamp(4px, 0.8vw, 8px); background: rgba(18, 24, 34, 0.88); border: 1px solid #1e293b; border-radius: 8px; padding: clamp(2px, 0.4vw, 6px); position: relative; overflow: hidden; }
   .support-zone { flex: 1; min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 2px; background: rgba(0, 0, 0, 0.25); padding: 3px 6px; border-radius: 6px; border: 1px dashed #243042; align-content: center; }
   .hero-zone { flex: 0 0 auto; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; background: rgba(0, 0, 0, 0.18); border-radius: 8px; padding: 3px 8px; border: 1px solid rgba(255, 215, 0, 0.15); }
-  .board-zone { flex: 1.15; min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 3px; align-content: center; overflow: hidden; }
+  .board-zone { flex: 1.15; min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 3px; align-content: center; overflow: visible; }
   .side-column { width: clamp(120px, 13vw, 155px); flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; background: rgba(0, 0, 0, 0.3); padding: 6px; border-radius: 6px; position: relative; z-index: 6; }
 
   .zone-label { font-size: 0.62rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); font-weight: 700; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1px; }
@@ -275,29 +275,36 @@
     background: rgba(6, 95, 70, 0.78);
   }
 
-  /* Ally Top Equipment Header Strips (keeps 10:7 slot aspect ratio, shifts Ally art down) */
+  /* Ally Top Equipment Peek Tabs (stacked above the card edge just like Hero Equipment Peeks) */
   .ally-equip-bar {
     position: absolute;
-    left: 0;
-    right: 0;
-    height: 15px;
-    padding: 0 5px;
-    background: linear-gradient(180deg, #332918 0%, #1c1710 85%);
-    border-bottom: 1px solid rgba(180, 146, 72, 0.75);
+    left: 3px;
+    right: 3px;
+    height: 22px;
+    padding: 2px 6px 6px 6px;
+    border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(180deg, #332918 0%, #1c1710 65%, #0f172a 100%);
+    border: 1.5px solid #b49248;
+    border-bottom: none;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.75);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 4px;
     color: #fef3c7;
-    font-size: 0.54rem;
+    font-size: 0.56rem;
     font-weight: 800;
-    line-height: 1;
-    z-index: 6;
+    line-height: 1.15;
+    letter-spacing: 0.2px;
     pointer-events: auto;
     cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
   }
   .ally-equip-bar:hover {
-    background: linear-gradient(180deg, #473920 0%, #261f14 85%);
+    transform: translateY(-2px);
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #473920 0%, #261f14 70%, #172033 100%);
+    z-index: 11 !important;
   }
   .ally-equip-bar-name {
     flex: 1;
@@ -309,31 +316,18 @@
   }
   .ally-equip-bar-cost {
     flex-shrink: 0;
-    font-size: 0.5rem;
+    font-size: 0.52rem;
     font-weight: 800;
     color: var(--gold);
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.55);
     border: 1px solid rgba(212, 175, 55, 0.45);
     border-radius: 999px;
     padding: 0 4px;
     line-height: 1.15;
   }
-  .ally-mini.has-ally-equip .card-mini-img:not(.board-crop-img) {
-    top: var(--ally-equip-offset, 15px);
-  }
-  .ally-mini.has-ally-equip .card-mini-img.board-crop-img {
-    top: calc(-8.5714% + var(--ally-equip-offset, 15px));
-  }
-  .ally-mini.has-ally-equip .mini-stat-overlay .mini-ally-charge,
-  .ally-mini.has-ally-equip .mini-charge-icon {
-    top: calc(2px + var(--ally-equip-offset, 15px)) !important;
-  }
-  .ally-mini.has-ally-equip .mini-stat-overlay .mini-dex,
-  .ally-mini.has-ally-equip .mini-dex {
-    top: calc(2px + var(--ally-equip-offset, 15px)) !important;
-  }
-  .ally-mini.has-ally-equip .board-kw-strip {
-    top: calc(3px + var(--ally-equip-offset, 15px));
+  .ally-mini.has-ally-equip {
+    position: relative;
+    z-index: 12;
   }
 
   /* ==========================================================================

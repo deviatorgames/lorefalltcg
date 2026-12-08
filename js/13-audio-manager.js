@@ -533,6 +533,16 @@ const AudioManager = {
     this.playBGM();
   },
 
+  stopBGM() {
+    this.bgmWanted = false;
+    try {
+      if (this.bgmAudio) {
+        this.bgmAudio.pause();
+        this.bgmAudio.currentTime = 0;
+      }
+    } catch(e) {}
+  },
+
   updateBGMVolume() {
     if (!this.bgmAudio) return;
     const effective = this.bgmMuted ? 0 : Math.max(0, Math.min(1, this.bgmVolume * 0.75));

@@ -219,6 +219,10 @@ function selectAITarget(aiPlayer, sourceCard, effect, targetType) {
 
 async function executeHook(card, eventType, context) {
           if (!card || !card.mechanics || !card.mechanics.passiveAbilities) return;
+          if (/irith\s+goldenthorn/i.test(card.name || "")) {
+            const ownerP = context && context.triggerPlayer;
+            if (!ownerP || !isPlayerActiveTurn(ownerP.index) || context.isCounter) return;
+          }
           
           // Pre-fetch target if needed so conditions can evaluate it properly
           let targetedUnit = context.targetUnit || null;

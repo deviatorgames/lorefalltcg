@@ -102,9 +102,91 @@
 
     .card-slot:not(.hero-card-slot) {
       height: 100% !important;
-      max-height: clamp(48px, 16vh, 74px) !important;
-      aspect-ratio: 10 / 7 !important;
+      max-height: clamp(46px, 14.8vh, 70px) !important;
+      aspect-ratio: 10 / 6.2 !important;
       border-radius: 4px !important;
+    }
+    .card-mini:not(.hero-mini) {
+      aspect-ratio: 10 / 6.2;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card-mini:not(.hero-mini) .card-mini-img:not(.board-crop-img) {
+      width: 106%;
+      left: -3%;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 86%;
+    }
+    .card-mini:not(.hero-mini) .card-mini-img.board-crop-img {
+      width: 106%;
+      left: -3%;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 24%;
+    }
+    .card-mini:not(.hero-mini) .mini-stat-overlay > *:not(.board-kw-strip) {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .card-mini:not(.hero-mini) .board-kw-badge:not(.status-badge) {
+      display: none;
+    }
+    .card-mini:not(.hero-mini) .board-quick-strike-btn,
+    .card-mini:not(.hero-mini) .ally-owner-badge {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .card-slot:not(.hero-card-slot):has(.card-mini) {
+      transition: transform 0.16s ease, border-color 0.2s;
+    }
+    .card-slot:not(.hero-card-slot).mobile-card-expanded {
+      z-index: 30;
+      transform: scale(1.18) translateY(-3px);
+    }
+    .card-slot:not(.hero-card-slot).mobile-card-expanded .card-mini:not(.hero-mini) {
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), 0 0 14px rgba(56, 189, 248, 0.55);
+    }
+    .card-slot:not(.hero-card-slot).mobile-card-expanded .card-mini:not(.hero-mini) .mini-stat-overlay > *:not(.board-kw-strip) {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .card-slot:not(.hero-card-slot).mobile-card-expanded .card-mini:not(.hero-mini) .board-kw-badge:not(.status-badge) {
+      display: inline-flex;
+    }
+    .card-slot:not(.hero-card-slot).mobile-card-expanded .card-mini:not(.hero-mini) .board-quick-strike-btn,
+    .card-slot:not(.hero-card-slot).mobile-card-expanded .card-mini:not(.hero-mini) .ally-owner-badge {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .card-slot:not(.hero-card-slot).mobile-card-expanded .card-mini:not(.hero-mini) .board-hover-name {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 2px 5px;
+      background: linear-gradient(180deg, rgba(10, 14, 20, 0.94) 0%, rgba(10, 14, 20, 0.72) 80%, transparent 100%);
+      color: #fef3c7;
+      font-size: 0.58rem;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px #000;
+      z-index: 8;
+      pointer-events: none;
+    }
+    .card-slot:not(.hero-card-slot).mobile-card-expanded .card-mini:not(.hero-mini) .board-kw-strip {
+      top: 17px;
     }
     .hero-card-slot {
       height: 98% !important;
@@ -1050,7 +1132,11 @@
   }
 
   .card-slot:hover .card-mini { border-color: var(--mana); box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4); transform: translateY(-2px); }
-  .card-mini.exhausted { opacity: 0.6; filter: grayscale(0.5); transform: rotate(3deg); }
+  .card-mini.exhausted { transform: rotate(3deg); }
+  .card-mini.exhausted > :not(.board-kw-strip):not(.ally-owner-badge) { opacity: 0.55; filter: grayscale(0.55); }
+  .card-mini.exhausted .board-kw-strip,
+  .card-mini.exhausted .status-badge,
+  .card-mini.exhausted .ally-owner-badge { opacity: 1; filter: none; }
   .card-slot.targetable .card-mini {
     border-color: #f43f5e;
     animation: flashTargetRed 0.65s infinite alternate ease-in-out;
@@ -1491,4 +1577,102 @@
 
   .health-bar-container { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: rgba(15, 23, 42, 0.9); z-index: 4; overflow: hidden; }
   .health-bar-fill { height: 100%; background: var(--health); transition: width 0.3s; }
+
+  .board-hover-name { display: none; }
+
+  /* Desktop-Only Board Compression & Hover Reveal (Non-Hero slots only; Mobile untouched) */
+  @media (min-width: 951px) and (min-height: 561px) {
+    .card-slot:not(.hero-card-slot) {
+      aspect-ratio: 10 / 6.2 !important;
+      max-height: clamp(64px, 11.4vh, 92px);
+    }
+    .card-mini:not(.hero-mini) {
+      aspect-ratio: 10 / 6.2;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    /* Lock 1:1 natural PNG aspect ratio with object-fit: cover so zero Y-squishing occurs */
+    .card-mini:not(.hero-mini) .card-mini-img:not(.board-crop-img) {
+      width: 106%;
+      left: -3%;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 86%;
+    }
+    .card-mini:not(.hero-mini) .card-mini-img.board-crop-img {
+      width: 106%;
+      left: -3%;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 24%;
+    }
+
+    /* Hide all board icons except effect statuses (.status-badge) by default on non-Hero cards */
+    .card-mini:not(.hero-mini) .mini-stat-overlay > *:not(.board-kw-strip) {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .card-mini:not(.hero-mini) .board-kw-badge:not(.status-badge) {
+      display: none;
+    }
+    .card-mini:not(.hero-mini) .board-quick-strike-btn,
+    .card-mini:not(.hero-mini) .ally-owner-badge {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    /* On Hover (non-Hero): grow the whole slot (card + equipment peeks) together as one entity */
+    .card-slot:not(.hero-card-slot):has(.card-mini) {
+      transition: transform 0.16s ease, border-color 0.2s;
+    }
+    .card-slot:not(.hero-card-slot):has(.card-mini):hover {
+      z-index: 30;
+      transform: scale(1.16) translateY(-3px);
+    }
+    .card-slot:not(.hero-card-slot):hover .card-mini:not(.hero-mini) {
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), 0 0 14px rgba(56, 189, 248, 0.55);
+    }
+    .card-slot:not(.hero-card-slot):hover .card-mini:not(.hero-mini) .mini-stat-overlay > *:not(.board-kw-strip) {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .card-slot:not(.hero-card-slot):hover .card-mini:not(.hero-mini) .board-kw-badge:not(.status-badge) {
+      display: inline-flex;
+    }
+    .card-slot:not(.hero-card-slot):hover .card-mini:not(.hero-mini) .board-quick-strike-btn,
+    .card-slot:not(.hero-card-slot):hover .card-mini:not(.hero-mini) .ally-owner-badge {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .card-slot:not(.hero-card-slot):hover .card-mini:not(.hero-mini) .board-hover-name {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 2px 6px;
+      background: linear-gradient(180deg, rgba(10, 14, 20, 0.94) 0%, rgba(10, 14, 20, 0.72) 80%, transparent 100%);
+      color: #fef3c7;
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px #000;
+      z-index: 8;
+      pointer-events: none;
+      letter-spacing: 0.2px;
+    }
+    .card-slot:not(.hero-card-slot):hover .card-mini:not(.hero-mini) .board-kw-strip {
+      top: 19px;
+    }
+  }
 

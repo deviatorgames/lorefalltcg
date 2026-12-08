@@ -610,112 +610,8 @@ let loupeState = {
 };
 
 function initCardMagnifierLoupe() {
-  const loupe = document.getElementById('card-magnifier-loupe');
-  if (!loupe || window._loupeInitialized) return;
-  window._loupeInitialized = true;
-
-  const getImgFromTarget = (target) => {
-    if (!target) return null;
-    if (target.tagName === 'IMG' && target.closest('#arena-hover-preview, #card-detail-modal, .fc-container, .scout-card, .clash-arena, .action-showcase-overlay')) {
-      return target;
-    }
-    const container = target.closest('#arena-hover-preview, #card-detail-modal, .fc-container, .scout-card, .clash-arena, .action-showcase-overlay');
-    if (container) {
-      return container.querySelector('img.fc-card-full-img, .fc-card-art-frame img, img');
-    }
-    return null;
-  };
-
-  const updateLoupeAt = (clientX, clientY) => {
-    if (!loupeState.active || !loupeState.targetImg) return;
-    const img = loupeState.targetImg;
-    const rect = img.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-
-    const loupeRadius = loupeState.radius;
-    let loupeX = clientX;
-    let loupeY = clientY - 95;
-
-    // If near the top, float to the side instead so it stays completely on-screen
-    if (loupeY - loupeRadius < 5) {
-      loupeY = clientY;
-      loupeX = (clientX < window.innerWidth / 2) ? clientX + 105 : clientX - 105;
-    }
-    loupeX = Math.max(loupeRadius + 5, Math.min(window.innerWidth - loupeRadius - 5, loupeX));
-    loupeY = Math.max(loupeRadius + 5, Math.min(window.innerHeight - loupeRadius - 5, loupeY));
-
-    loupe.style.left = `${loupeX}px`;
-    loupe.style.top = `${loupeY}px`;
-
-    const relX = clientX - rect.left;
-    const relY = clientY - rect.top;
-    const bgW = rect.width * loupeState.zoom;
-    const bgH = rect.height * loupeState.zoom;
-
-    const bgX = -(relX * loupeState.zoom - loupeRadius);
-    const bgY = -(relY * loupeState.zoom - loupeRadius);
-
-    loupe.style.backgroundSize = `${bgW}px ${bgH}px`;
-    loupe.style.backgroundPosition = `${bgX}px ${bgY}px`;
-  };
-
-  const startLoupe = (img, clientX, clientY) => {
-    if (!img) return;
-    const src = img.currentSrc || img.src;
-    if (!src) return;
-
-    loupeState.active = true;
-    loupeState.targetImg = img;
-    loupe.style.backgroundImage = `url("${src}")`;
-    loupe.classList.add('active');
-    updateLoupeAt(clientX, clientY);
-
-    if (navigator.vibrate) {
-      try { navigator.vibrate(15); } catch(err) {}
-    }
-  };
-
-  const stopLoupe = () => {
-    if (loupeState.timer) {
-      clearTimeout(loupeState.timer);
-      loupeState.timer = null;
-    }
-    if (loupeState.active) {
-      loupeState.active = false;
-      loupeState.targetImg = null;
-      loupe.classList.remove('active');
-    }
-  };
-
-  document.addEventListener('pointerdown', (e) => {
-    const img = getImgFromTarget(e.target);
-    if (!img) return;
-
-    loupeState.startX = e.clientX;
-    loupeState.startY = e.clientY;
-
-    if (loupeState.timer) clearTimeout(loupeState.timer);
-    loupeState.timer = setTimeout(() => {
-      startLoupe(img, e.clientX, e.clientY);
-    }, 140);
-  }, { passive: true });
-
-  document.addEventListener('pointermove', (e) => {
-    if (loupeState.timer && !loupeState.active) {
-      const dist = Math.hypot(e.clientX - loupeState.startX, e.clientY - loupeState.startY);
-      if (dist > 14) {
-        clearTimeout(loupeState.timer);
-        loupeState.timer = null;
-      }
-    }
-    if (loupeState.active) {
-      updateLoupeAt(e.clientX, e.clientY);
-      if (e.cancelable) e.preventDefault();
-    }
-  }, { passive: false });
-
-  document.addEventListener('pointerup', stopLoupe, { passive: true });
-  document.addEventListener('pointercancel', stopLoupe, { passive: true });
+  // Disabled: touch-and-hold on mobile now opens the full card preview cleanly without loupe conflicts.
+  return;
 }
 
 function isFullscreenActive() {
@@ -1241,5 +1137,45 @@ document.addEventListener('click', (e) => {
     window.LOREFALL_FAST_TEST = true;
     startAutoPilotLoop();
   }
+
+  // Mobile Board Card: Tap outside collapses expanded card; Hold (420ms) opens full card preview
+  let boardHoldState = null;
+  const cancelBoardHold = () => {
+    if (boardHoldState && boardHoldState.timer) clearTimeout(boardHoldState.timer);
+    boardHoldState = null;
+  };
+  document.addEventListener('touchstart', (e) => {
+    const slotEl = e.target && e.target.closest ? e.target.closest('.card-slot') : null;
+    if (!slotEl) {
+      document.querySelectorAll('.card-slot.mobile-card-expanded').forEach(el => el.classList.remove('mobile-card-expanded'));
+      return;
+    }
+    if (e.target.closest('.hero-equip-peek, .ally-equip-bar, .charge-clickable, .board-quick-strike-btn')) return;
+    const mini = slotEl.querySelector('.card-mini');
+    if (!mini || mini.dataset.pidx === undefined) return;
+    const pIdx = parseInt(mini.dataset.pidx, 10);
+    const zone = mini.dataset.zone;
+    const slot = parseInt(mini.dataset.slot, 10);
+    const t = e.touches && e.touches[0];
+    if (!t || isNaN(pIdx) || !zone || isNaN(slot)) return;
+    cancelBoardHold();
+    const timer = setTimeout(() => {
+      boardHoldState = null;
+      window._suppressNextBoardClick = Date.now() + 600;
+      if (typeof openCardDetail === 'function') {
+        openCardDetail(pIdx, zone, slot);
+      }
+    }, 420);
+    boardHoldState = { startX: t.clientX, startY: t.clientY, timer };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!boardHoldState || !e.touches || !e.touches[0]) return;
+    const t = e.touches[0];
+    if (Math.hypot(t.clientX - boardHoldState.startX, t.clientY - boardHoldState.startY) > 12) {
+      cancelBoardHold();
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', cancelBoardHold, { passive: true });
+  document.addEventListener('touchcancel', cancelBoardHold, { passive: true });
 })();
 
