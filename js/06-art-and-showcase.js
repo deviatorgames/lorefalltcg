@@ -1328,5 +1328,8 @@ function renderAll() {
   if (typeof scheduleCombatAutoEndCheck === 'function') {
     scheduleCombatAutoEndCheck();
   }
+  if (typeof renderSlotArrangeModal === 'function' && window.slotArrangeState && window.slotArrangeState.open) {
+    renderSlotArrangeModal();
+  }
 }
 

@@ -2434,29 +2434,251 @@ function closeCardDetail() {
   if (typeof updateTutorialUI === 'function') setTimeout(updateTutorialUI, 40);
 }
 function playFromHandDetail(slot) { closeCardDetail(); toggleMobileHandDrawer(false); playCardFromHand(slot); }
-async function promptMoveBoardAllyFromDetail(pIdx, fromZone, fromSlot) {
-  const p = gameState.players[pIdx];
-  if (!p) return;
+window.slotArrangeState = window.slotArrangeState || { open: false, pIdx: 0, selected: null };
+let activeArrangePointerDrag = null;
+
+function cleanupArrangePointerDrag() {
+  if (!activeArrangePointerDrag) return;
+  if (activeArrangePointerDrag.ghost && activeArrangePointerDrag.ghost.parentNode) {
+    activeArrangePointerDrag.ghost.parentNode.removeChild(activeArrangePointerDrag.ghost);
+  }
+  if (activeArrangePointerDrag.sourceEl) {
+    activeArrangePointerDrag.sourceEl.classList.remove('slot-is-dragging');
+  }
+  if (activeArrangePointerDrag.hoveredEl) {
+    activeArrangePointerDrag.hoveredEl.classList.remove('slot-drag-hover');
+  }
+  if (activeArrangePointerDrag.onMove) document.removeEventListener('pointermove', activeArrangePointerDrag.onMove);
+  if (activeArrangePointerDrag.onUp) document.removeEventListener('pointerup', activeArrangePointerDrag.onUp);
+  if (activeArrangePointerDrag.onCancel) document.removeEventListener('pointercancel', activeArrangePointerDrag.onCancel);
+  activeArrangePointerDrag = null;
+}
+
+function closeSlotArrangeModal() {
+  cleanupArrangePointerDrag();
+  window.slotArrangeState.open = false;
+  window.slotArrangeState.selected = null;
+  const modal = document.getElementById('slot-arrange-modal');
+  if (modal) {
+    modal.style.display = 'none';
+    modal.innerHTML = '';
+  }
+}
+
+async function executeArrangeMove(fromZone, fromSlot, toZone, toSlot) {
+  const actingIdx = window.slotArrangeState.pIdx;
+  window.slotArrangeState.selected = null;
+  if (onlineSession.active && onlineSession.role !== 'HOST') {
+    sendOnlineBroadcast({
+      type: 'CLIENT_ACTION',
+      playerIndex: actingIdx,
+      action: 'swapSlots',
+      fromZone,
+      fromSlot,
+      toZone,
+      toSlot
+    });
+    renderSlotArrangeModal();
+    return;
+  }
+  await swapPlayerSlots(actingIdx, fromZone, fromSlot, toZone, toSlot);
+  if (window.slotArrangeState.open) {
+    renderSlotArrangeModal();
+  }
+}
+
+function handleArrangeSlotTap(zone, slot, hasUnit) {
+  const sel = window.slotArrangeState.selected;
+  if (!sel) {
+    if (!hasUnit) return;
+    window.slotArrangeState.selected = { zone, slot };
+    renderSlotArrangeModal();
+    return;
+  }
+  if (sel.zone === zone && sel.slot === slot) {
+    window.slotArrangeState.selected = null;
+    renderSlotArrangeModal();
+    return;
+  }
+  executeArrangeMove(sel.zone, sel.slot, zone, slot);
+}
+
+function onArrangeSlotPointerDown(e, zone, slot, hasUnit) {
+  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+  cleanupArrangePointerDrag();
+
+  const sourceEl = e.currentTarget;
+  const startX = e.clientX;
+  const startY = e.clientY;
+  const state = {
+    startX,
+    startY,
+    zone,
+    slot,
+    hasUnit,
+    dragging: false,
+    sourceEl,
+    ghost: null,
+    hoveredEl: null,
+    onMove: null,
+    onUp: null,
+    onCancel: null
+  };
+
+  state.onMove = (moveEvt) => {
+    if (!state.hasUnit) return;
+    const dist = Math.hypot(moveEvt.clientX - state.startX, moveEvt.clientY - state.startY);
+    if (!state.dragging && dist > 10) {
+      state.dragging = true;
+      sourceEl.classList.add('slot-is-dragging');
+      const rect = sourceEl.getBoundingClientRect();
+      const cardEl = sourceEl.querySelector('.card-mini');
+      if (cardEl) {
+        const ghost = document.createElement('div');
+        ghost.className = 'arrange-drag-ghost';
+        ghost.style.width = `${rect.width}px`;
+        ghost.style.height = `${rect.height}px`;
+        ghost.appendChild(cardEl.cloneNode(true));
+        document.body.appendChild(ghost);
+        state.ghost = ghost;
+      }
+    }
+    if (state.dragging) {
+      if (moveEvt.cancelable) moveEvt.preventDefault();
+      if (state.ghost) {
+        state.ghost.style.left = `${moveEvt.clientX}px`;
+        state.ghost.style.top = `${moveEvt.clientY}px`;
+      }
+      const hits = document.elementsFromPoint(moveEvt.clientX, moveEvt.clientY);
+      const targetSlotEl = hits.find(el => el.classList && el.classList.contains('arrange-slot')) || null;
+      if (state.hoveredEl && state.hoveredEl !== targetSlotEl) {
+        state.hoveredEl.classList.remove('slot-drag-hover');
+      }
+      if (targetSlotEl && targetSlotEl !== sourceEl) {
+        targetSlotEl.classList.add('slot-drag-hover');
+        state.hoveredEl = targetSlotEl;
+      } else {
+        state.hoveredEl = null;
+      }
+    }
+  };
+
+  state.onUp = (upEvt) => {
+    const wasDragging = state.dragging;
+    let dropZone = null;
+    let dropSlot = null;
+    if (wasDragging) {
+      const hits = document.elementsFromPoint(upEvt.clientX, upEvt.clientY);
+      const targetSlotEl = hits.find(el => el.classList && el.classList.contains('arrange-slot'));
+      if (targetSlotEl && targetSlotEl !== sourceEl) {
+        dropZone = targetSlotEl.getAttribute('data-zone');
+        dropSlot = parseInt(targetSlotEl.getAttribute('data-slot'), 10);
+      }
+    }
+    cleanupArrangePointerDrag();
+    if (wasDragging) {
+      if (dropZone && !Number.isNaN(dropSlot) && (dropZone !== state.zone || dropSlot !== state.slot)) {
+        executeArrangeMove(state.zone, state.slot, dropZone, dropSlot);
+      }
+    } else {
+      handleArrangeSlotTap(state.zone, state.slot, state.hasUnit);
+    }
+  };
+
+  state.onCancel = () => {
+    cleanupArrangePointerDrag();
+  };
+
+  activeArrangePointerDrag = state;
+  document.addEventListener('pointermove', state.onMove, { passive: false });
+  document.addEventListener('pointerup', state.onUp, { passive: true });
+  document.addEventListener('pointercancel', state.onCancel, { passive: true });
+}
+
+function renderSlotArrangeModal() {
+  const modal = document.getElementById('slot-arrange-modal');
+  if (!modal || !window.slotArrangeState.open) return;
+  const actingIdx = window.slotArrangeState.pIdx;
+  const p = gameState.players[actingIdx];
+  if (!p || PHASES[gameState.currentPhaseIndex] !== "COMMAND") {
+    closeSlotArrangeModal();
+    return;
+  }
+
+  const sel = window.slotArrangeState.selected;
+  const selUnit = sel ? ((sel.zone === 'bz' ? p.battleZone[sel.slot] : p.bench[sel.slot]) || null) : null;
+  if (sel && !selUnit) {
+    window.slotArrangeState.selected = null;
+  }
+
+  const bzLabels = ['VANGUARD', 'FLANK', 'REAR'];
+  const buildSlotHTML = (zone, slotIdx, tagLabel) => {
+    const arr = (zone === 'bz') ? p.battleZone : p.bench;
+    const unit = arr[slotIdx];
+    const isSelected = Boolean(window.slotArrangeState.selected && window.slotArrangeState.selected.zone === zone && window.slotArrangeState.selected.slot === slotIdx);
+    const unitHTML = unit
+      ? createCardHTML(unit, actingIdx, zone, slotIdx)
+      : `<span class="arrange-empty-label">${tagLabel}</span>`;
+    const lockPill = (unit && unit.benchLocked)
+      ? `<span class="arrange-bench-lock-pill">🔒 Locked</span>`
+      : '';
+    return `
+      <div class="arrange-slot ${unit ? 'has-unit' : ''} ${isSelected ? 'arrange-selected' : ''}"
+           data-zone="${zone}"
+           data-slot="${slotIdx}"
+           onpointerdown="onArrangeSlotPointerDown(event, '${zone}', ${slotIdx}, ${unit ? 'true' : 'false'})">
+        ${unitHTML}
+        ${lockPill}
+        <span class="arrange-slot-tag">${tagLabel}</span>
+      </div>
+    `;
+  };
+
+  const hintText = selUnit
+    ? `Selected: <strong>${selUnit.name}</strong> — tap any slot to move/swap, or drag any card.`
+    : `Drag &amp; drop any unit between slots, or tap a unit then tap a destination.`;
+
+  modal.innerHTML = `
+    <div class="slot-arrange-panel" onclick="event.stopPropagation()">
+      <div class="slot-arrange-header">
+        <div class="slot-arrange-title-wrap">
+          <div class="slot-arrange-title">⚔️ Arrange Formation (6 Slots)</div>
+          <div class="slot-arrange-hint">${hintText}</div>
+        </div>
+        <button type="button" class="slot-arrange-done-btn" onclick="closeSlotArrangeModal()">✓ Done</button>
+      </div>
+      <div class="slot-arrange-rows">
+        <div class="slot-arrange-row-block">
+          <div class="slot-arrange-row-label">⚔️ Battle Zone</div>
+          <div class="slot-arrange-row">
+            ${[0, 1, 2].map(i => buildSlotHTML('bz', i, bzLabels[i])).join('')}
+          </div>
+        </div>
+        <div class="slot-arrange-row-block">
+          <div class="slot-arrange-row-label">🪑 Bench</div>
+          <div class="slot-arrange-row">
+            ${[0, 1, 2].map(i => buildSlotHTML('bench', i, `BENCH ${i + 1}`)).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  modal.style.display = 'flex';
+}
+
+function openSlotArrangeModal(pIdx, preselectZone = null, preselectSlot = null) {
   const actingIdx = (onlineSession.active || isTeamsMode()) ? getLocalPlayerIndex() : pIdx;
-  const bzLabels = ['Vanguard (Slot 1)', 'Flank (Slot 2)', 'Rear (Slot 3)'];
-  const opts = [];
-  for (let i = 0; i < 3; i++) {
-    if (!(fromZone === 'bz' && fromSlot === i)) {
-      const occ = p.battleZone[i];
-      opts.push({ text: `⚔️ ${bzLabels[i]}${occ ? ` (Swap w/ ${occ.name})` : ' (Empty)'}`, value: { toZone: 'bz', toSlot: i } });
-    }
-  }
-  for (let i = 0; i < 3; i++) {
-    if (!(fromZone === 'bench' && fromSlot === i)) {
-      const occ = p.bench[i];
-      opts.push({ text: `🪑 Bench ${i + 1}${occ ? ` (Swap w/ ${occ.name})` : ' (Empty)'}`, value: { toZone: 'bench', toSlot: i } });
-    }
-  }
-  opts.push({ text: 'Cancel', value: null });
-  const choice = await showModalAsync('Move Ally', 'Choose destination slot:', opts);
-  if (!choice) return;
+  window.slotArrangeState = {
+    open: true,
+    pIdx: actingIdx,
+    selected: (preselectZone !== null && preselectSlot !== null) ? { zone: preselectZone, slot: preselectSlot } : null
+  };
+  renderSlotArrangeModal();
+}
+
+function promptMoveBoardAllyFromDetail(pIdx, fromZone, fromSlot) {
   closeCardDetail();
-  await swapPlayerSlots(actingIdx, fromZone, fromSlot, choice.toZone, choice.toSlot);
+  openSlotArrangeModal(pIdx, fromZone, fromSlot);
 }
 function playFlashFromHandDetail(pIdx, slot) { closeCardDetail(); toggleMobileHandDrawer(false); playFlashCard(gameState.players[pIdx], slot); }
 function modifyChargeFromDetail(pIdx, zone, slot, delta) { 
