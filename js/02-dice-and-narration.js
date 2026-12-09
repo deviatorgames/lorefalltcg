@@ -215,13 +215,14 @@ async function showPassivePopup(card, text, fromNetwork = false) {
         });
     }
     const popup = document.createElement('div');
+    popup.className = 'passive-trigger-popup';
     popup.style.position = 'fixed';
-    popup.style.top = '20%';
+    popup.style.top = '50%';
     popup.style.left = '50%';
     popup.style.transform = 'translate(-50%, -50%) scale(0.8)';
     popup.style.background = '#1e293b';
     popup.style.border = '2px solid var(--mana)';
-    popup.style.padding = '24px 40px';
+    popup.style.padding = '20px 32px';
     popup.style.borderRadius = '12px';
     popup.style.color = '#fff';
     popup.style.zIndex = '1000';
@@ -232,7 +233,10 @@ async function showPassivePopup(card, text, fromNetwork = false) {
     popup.style.display = 'flex';
     popup.style.flexDirection = 'column';
     popup.style.alignItems = 'center';
-    popup.style.gap = '16px';
+    popup.style.gap = '14px';
+    popup.style.maxWidth = 'min(92vw, 440px)';
+    popup.style.maxHeight = '86vh';
+    popup.style.overflowY = 'auto';
     
     // Randomize an ID in case of rapid cascading popups
     const btnId = 'popup-ok-btn-' + Math.floor(Math.random() * 10000);

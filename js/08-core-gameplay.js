@@ -475,24 +475,26 @@ async function promptPlayFlash(player, cardIndex) {
         showToast("No valid targets on the board!");
         return;
       }
+      const chosenText = chosenSubEffect.text || (choices[chosenChoiceIdx] && choices[chosenChoiceIdx].text) || null;
       const chosenUnit = await new Promise(res => {
         promptForBoardTarget(player, `Select a target for ${card.name}.`, (tP, tType, tSlot, tUnit) => {
           if (tUnit && tP) {
             targetInfo = { playerIndex: tP.index, targetType: tType, targetSlot: tSlot };
           }
           res(tUnit);
-        }, card, chosenSubEffect.target);
+        }, card, chosenSubEffect.target, chosenText);
       });
       if (!chosenUnit) return;
     }
   } else {
     // 2. Check if card has an onPlay ability requiring a board target
     let reqType = null;
+    let matchingOnPlayAbility = null;
     if (card.mechanics?.passiveAbilities) {
       for (const ability of card.mechanics.passiveAbilities) {
         if (ability.trigger === "onPlay" && ability.effect) {
-          if (isBoardTargetType(ability.effect.target)) reqType = ability.effect.target;
-          else if (ability.effect.successEffect && isBoardTargetType(ability.effect.successEffect.target)) reqType = ability.effect.successEffect.target;
+          if (isBoardTargetType(ability.effect.target)) { reqType = ability.effect.target; matchingOnPlayAbility = ability; break; }
+          else if (ability.effect.successEffect && isBoardTargetType(ability.effect.successEffect.target)) { reqType = ability.effect.successEffect.target; matchingOnPlayAbility = ability; break; }
         }
       }
     }
@@ -501,13 +503,16 @@ async function promptPlayFlash(player, cardIndex) {
         showToast("No valid targets on the board!");
         return;
       }
+      const onPlayAbilityText = (matchingOnPlayAbility && typeof getSpecificAbilityText === 'function')
+        ? getSpecificAbilityText(card, matchingOnPlayAbility)
+        : null;
       const chosenUnit = await new Promise(res => {
         promptForBoardTarget(player, `Select a target for ${card.name}.`, (tP, tType, tSlot, tUnit) => {
           if (tUnit && tP) {
             targetInfo = { playerIndex: tP.index, targetType: tType, targetSlot: tSlot };
           }
           res(tUnit);
-        }, card, reqType);
+        }, card, reqType, onPlayAbilityText);
       });
       if (!chosenUnit) return;
     }

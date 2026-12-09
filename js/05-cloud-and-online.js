@@ -1380,7 +1380,8 @@ function handleCommonOnlineUIEvents(payload) {
           });
         },
         resolvedCard,
-        payload.reqType
+        payload.reqType,
+        payload.abilityText || null
       );
     }
     return true;
@@ -2914,7 +2915,7 @@ function promptOnlineEquip(pIdx, cardIndex) {
 }
 
 window._pendingRemoteBoardTarget = null;
-function requestRemoteBoardTarget(triggerPlayer, card, reqType) {
+function requestRemoteBoardTarget(triggerPlayer, card, reqType, abilityText = null) {
   return new Promise((resolve) => {
     const reqId = 'tgt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     window._pendingRemoteBoardTarget = { reqId, resolve };
@@ -2923,7 +2924,8 @@ function requestRemoteBoardTarget(triggerPlayer, card, reqType) {
       requestId: reqId,
       targetPlayerIndex: triggerPlayer.index,
       sourceCardName: card ? card.name : 'Ability',
-      reqType
+      reqType,
+      abilityText
     });
   });
 }

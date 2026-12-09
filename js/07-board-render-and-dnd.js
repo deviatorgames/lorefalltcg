@@ -2937,9 +2937,10 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
   }
 };
 
-function promptForBoardTarget(player, titleMsg, onSelectCallback, sourceCard, targetType = "targetCharacter") {
+function promptForBoardTarget(player, titleMsg, onSelectCallback, sourceCard, targetType = "targetCharacter", abilityTextOverride = null) {
     document.getElementById('targeting-text').innerHTML = `<strong>Targeting:</strong> ${titleMsg}`;
-    document.getElementById('targeting-ability').innerHTML = sourceCard && sourceCard.abilities ? formatAbilityReminderItalics(sourceCard.abilities) : "";
+    const rawAbilityText = abilityTextOverride || (sourceCard && sourceCard.abilities) || "";
+    document.getElementById('targeting-ability').innerHTML = rawAbilityText ? formatAbilityReminderItalics(rawAbilityText) : "";
     
     const wasJustDeployed = Boolean(sourceCard && sourceCard._justDeployed);
     if (sourceCard) sourceCard._justDeployed = false;

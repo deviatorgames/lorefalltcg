@@ -1364,25 +1364,56 @@ function checkKeyword(card, player, keyword) {
        });
    }
 
-   const auraSources = [player.hero, ...(player.battleZone || []), ...(player.bench || []), ...(player.synergies || []), ...(player.hero?.equipment || [])];
-   auraSources.forEach(u => {
-       if (u && u !== card && u.mechanics && u.mechanics.staticModifiers) {
+   const targetClass = (card.unitClass || card.heroClass || "").trim().toLowerCase();
+   const targetRace = (card.race || "").trim().toLowerCase();
+   const checkSameClassAura = (mod, sourceChar, condCard) => {
+       if (!mod || !mod.effect || mod.effect.action !== "grantKeyword" || !matchesKw(mod.effect.value)) return false;
+       if (mod.effect.target !== "allFriendlySameClass") return false;
+       const uClass = (sourceChar.unitClass || sourceChar.heroClass || "").trim().toLowerCase();
+       const uRace = (sourceChar.race || "").trim().toLowerCase();
+       const matchesClass = Boolean(
+           (targetClass && uClass && targetClass === uClass) ||
+           (!uClass && targetRace && uRace && targetRace === uRace)
+       );
+       if (!matchesClass) return false;
+       return evaluateCondition(mod.condition, condCard || sourceChar, { triggerPlayer: player });
+   };
+
+   const auraCharacters = [player.hero, ...(player.battleZone || []), ...(player.bench || [])];
+   auraCharacters.forEach(u => {
+       if (!u || u === card) return;
+       if (kw === "advantage") {
+           const uClass = (u.unitClass || u.heroClass || "").trim().toLowerCase();
+           const uRace = (u.race || "").trim().toLowerCase();
+           const matchesClass = Boolean(
+               (targetClass && uClass && targetClass === uClass) ||
+               (!uClass && targetRace && uRace && targetRace === uRace)
+           );
+           if (matchesClass && checkKeyword(u, player, "allegiance")) {
+               hasKw = true;
+           }
+       }
+       if (u.mechanics && u.mechanics.staticModifiers) {
            u.mechanics.staticModifiers.forEach(mod => {
-               if (mod.effect && mod.effect.action === "grantKeyword" && matchesKw(mod.effect.value)) {
-                   const targetClass = (card.unitClass || card.heroClass || "").trim().toLowerCase();
-                   const uClass = (u.unitClass || u.heroClass || "").trim().toLowerCase();
-                   const targetRace = (card.race || "").trim().toLowerCase();
-                   const uRace = (u.race || "").trim().toLowerCase();
-                   const matchesClass = Boolean(
-                       (targetClass && uClass && targetClass === uClass) ||
-                       (!uClass && targetRace && uRace && targetRace === uRace)
-                   );
-                   if (mod.effect.target === "allFriendlySameClass" && matchesClass) {
-                       if (evaluateCondition(mod.condition, u, { triggerPlayer: player })) hasKw = true;
-                   }
-               }
+               if (checkSameClassAura(mod, u, u)) hasKw = true;
            });
        }
+       if (u.equipment && Array.isArray(u.equipment)) {
+           u.equipment.forEach(eq => {
+               if (!eq || !eq.mechanics || !eq.mechanics.staticModifiers) return;
+               const meetsCharge = eq.chargeReq === undefined || (eq.charge || 0) >= eq.chargeReq;
+               if (!meetsCharge) return;
+               eq.mechanics.staticModifiers.forEach(mod => {
+                   if (checkSameClassAura(mod, u, u)) hasKw = true;
+               });
+           });
+       }
+   });
+   (player.synergies || []).forEach(syn => {
+       if (!syn || syn === card || !syn.mechanics || !syn.mechanics.staticModifiers) return;
+       syn.mechanics.staticModifiers.forEach(mod => {
+           if (checkSameClassAura(mod, syn, syn)) hasKw = true;
+       });
    });
    return hasKw;
 }

@@ -234,6 +234,7 @@ async function executeHook(card, eventType, context) {
               let requiresBoardTarget = false;
               let reqType = "targetCharacter";
               let matchingEffect = null;
+              let matchingAbility = null;
               for (const ability of card.mechanics.passiveAbilities) {
                   if (ability.trigger === eventType) {
                       // Note: for targetClass / notTargetClass conditions, targetUnit is needed first, so check if ability requires a board target even before targetClass condition
@@ -248,6 +249,7 @@ async function executeHook(card, eventType, context) {
                       if (req) { 
                           requiresBoardTarget = true; 
                           matchingEffect = ability.effect;
+                          matchingAbility = ability;
                           reqType = ability.effect.target || (ability.effect.successEffect && ability.effect.successEffect.target) || "targetCharacter"; 
                           if (ability.effect.action === "multipleEffects") {
                               const subE = ability.effect.effects.find(e => e.target && e.target.startsWith("target"));
@@ -262,13 +264,16 @@ async function executeHook(card, eventType, context) {
                       addLogEntry(`<strong>${card.name}</strong> triggered, but there are no valid targets on the board.`);
                       return;
                   }
+                  const specificAbilityText = (typeof getSpecificAbilityText === 'function' && matchingAbility)
+                      ? getSpecificAbilityText(card, matchingAbility)
+                      : null;
                   if (context.triggerPlayer.isAI) {
                       targetedUnit = selectAITarget(context.triggerPlayer, card, matchingEffect, reqType);
                       if (!targetedUnit) return;
                       context.targetUnit = targetedUnit;
                   } else if (onlineSession.active && context.triggerPlayer.index !== onlineSession.myPlayerIndex) {
                       if (onlineSession.role === 'HOST' && typeof requestRemoteBoardTarget === 'function') {
-                          targetedUnit = await requestRemoteBoardTarget(context.triggerPlayer, card, reqType);
+                          targetedUnit = await requestRemoteBoardTarget(context.triggerPlayer, card, reqType, specificAbilityText);
                           if (!targetedUnit) { context.cancelled = true; return; }
                           context.targetUnit = targetedUnit;
                       } else {
@@ -279,7 +284,7 @@ async function executeHook(card, eventType, context) {
                       context.targetUnit = targetedUnit;
                   } else {
                       targetedUnit = await new Promise(res => {
-                          promptForBoardTarget(context.triggerPlayer, `Select a target on the board.`, (tP, tType, tSlot, tUnit) => res(tUnit), card, reqType);
+                          promptForBoardTarget(context.triggerPlayer, `Select a target on the board.`, (tP, tType, tSlot, tUnit) => res(tUnit), card, reqType, specificAbilityText);
                       });
                       if (!targetedUnit) { context.cancelled = true; return; } // Stop execution if cancelled
                       context.targetUnit = targetedUnit;
@@ -518,8 +523,9 @@ async function executeEffect(effect, sourceCard, context, preResolvedTargets = n
       if (!aiChosen) return;
       targets = [aiChosen];
     } else {
+      const specificAbilityText = context.abilityText || (context.ability && typeof getSpecificAbilityText === 'function' ? getSpecificAbilityText(sourceCard, context.ability) : null);
       let chosen = await new Promise(res => {
-          promptForBoardTarget(p, `Select a target on the board.`, (tP, tType, tSlot, tUnit) => res(tUnit), sourceCard, targetType);
+          promptForBoardTarget(p, `Select a target on the board.`, (tP, tType, tSlot, tUnit) => res(tUnit), sourceCard, targetType, specificAbilityText);
       });
       if (!chosen) { context.cancelled = true; return; }
       targets = [chosen];

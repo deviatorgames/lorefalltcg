@@ -1091,8 +1091,9 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       mech.staticModifiers.push({ effect: { action: "grantKeyword", value: "aptitude", target: selfOrEquippedTarget } });
     }
     if (/\bAllegiance\b/i.test(clause)) {
+      mech.staticModifiers.push({ effect: { action: "grantKeyword", value: "allegiance", target: selfOrEquippedTarget } });
       mech.staticModifiers.push({
-        condition: { type: "allegiance", unitClass: data["Class"] || data["Race"] || "Ranger" },
+        condition: { type: "allegiance", unitClass: data["Class"] || data["Race"] || null },
         effect: { action: "grantKeyword", value: "advantage", target: "allFriendlySameClass" }
       });
     }

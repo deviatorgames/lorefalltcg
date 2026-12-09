@@ -125,9 +125,18 @@ const TUTORIAL_STEPS = [
     id: "hero_gold",
     title: "🪙 Gold Tokens Economy",
     text: "You have <strong>3 Gold Tokens</strong>. Gold is spent on Weapons, Armor, and Flash Potions. Get more gold by selling applicable cards in the end phase.",
-    taskPrompt: "Inspect Gold, then click 'Next: Allies ▶'.",
-    actionButtonText: "Next: Allies ▶",
+    taskPrompt: "Inspect Gold, then click 'Next: Controls ▶'.",
+    actionButtonText: "Next: Controls ▶",
     getTargetEl: () => document.querySelector('#half-p1 .stat-gold') || document.getElementById('p1-gold-val'),
+    canClick: () => true
+  },
+  {
+    id: "board_controls_intro",
+    title: "🎮 Board Layout & Controls (Desktop & Mobile)",
+    text: "<strong>Desktop:</strong> Board cards stay compact—only effect statuses show while idle. <strong>Hover</strong> over any card to grow it and reveal its <strong>Name</strong> and <strong>Board Icons</strong>, <strong>click</strong> to open its full preview, or <strong>drag &amp; drop</strong> Allies between Battle Zone and Bench slots.<br><br><strong>Mobile:</strong> <strong>Tap</strong> any board card once to expand it and reveal its Name and Board Icons (tap again to collapse). <strong>Press &amp; hold</strong> a board card to open its full preview, where you can add <strong>Charge (⚡)</strong> or tap <strong>🔄 Move Slot</strong> to rearrange your 6 slots in a live Formation view!",
+    taskPrompt: "Review the Desktop & Mobile controls, then click 'Next: Allies ▶'.",
+    actionButtonText: "Next: Allies ▶",
+    getTargetEl: () => document.getElementById('p1-hero-slot'),
     canClick: () => true
   },
   {
@@ -217,8 +226,8 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_inspect",
     title: "⚡ The Charge System (⚡)",
-    text: "Allies require <strong>Charge (⚡)</strong> to attack.<br><br>During Command Phase, you can invest leftover Mana: <strong>1 Mana = +1 Charge⚡</strong>.<br><br>Click the <strong>⚡ Charge</strong> badge directly on <strong>Bastion Defender</strong> on the board, or click the card to open its preview and click <strong>'+ Add Charge'</strong>.",
-    taskPrompt: "Click the ⚡ badge on Bastion Defender, or click the card to open its preview.",
+    text: "Allies require <strong>Charge (⚡)</strong> to attack.<br><br>During Command Phase, you can invest leftover Mana: <strong>1 Mana = +1 Charge⚡</strong>.<br><br><strong>Desktop:</strong> Click the pulsing <strong>⚡ Charge</strong> badge directly on <strong>Bastion Defender</strong>, or click the card to open its preview.<br><strong>Mobile:</strong> Board Charge badges don't pulse or click directly—<strong>press &amp; hold</strong> Bastion Defender to open its preview and tap <strong>'+ Add Charge'</strong>.",
+    taskPrompt: "Desktop: Click ⚡ or the card. Mobile: Press & hold Bastion Defender to open preview.",
     getTargetEl: () => {
       if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
       return document.getElementById('p1-bz-0');
@@ -261,8 +270,8 @@ const TUTORIAL_STEPS = [
   {
     id: "select_attacker",
     title: "🎯 Declaring Strikes (3 Strikes Per Turn)",
-    text: "You have 3 Strikes per turn. Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Bastion Defender</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
-    taskPrompt: "Click '⚔️ Strike' on Bastion Defender, or click the card to open its preview.",
+    text: "You have 3 Strikes per turn. On <strong>Desktop</strong>, hover and click <strong>'⚔️ Strike'</strong> on <strong>Bastion Defender</strong>, or click the card for its preview.<br><br>On <strong>Mobile</strong>, <strong>tap</strong> Bastion Defender to expand and reveal <strong>'⚔️ Strike'</strong>, or <strong>press &amp; hold</strong> to open its preview and tap <strong>'⚔️ Declare Strike'</strong>.",
+    taskPrompt: "Click/tap '⚔️ Strike' on Bastion Defender, or open its preview (press & hold on mobile).",
     getTargetEl: () => {
       if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
       return document.getElementById('p1-bz-0');
@@ -358,8 +367,8 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_sniper_select",
     title: "⚡ Select Sniper for Charging",
-    text: "Windrider Sniper requires <strong>3 Charge (⚡ 3/3)</strong>. Click the <strong>⚡ Charge</strong> badge directly on her card on the board, or click her card to open its preview and click <strong>'+ Add Charge'</strong>.",
-    taskPrompt: "Click the ⚡ badge on Windrider Sniper, or click her card to open the preview.",
+    text: "Windrider Sniper requires <strong>3 Charge (⚡ 3/3)</strong>. On <strong>Desktop</strong>, click the pulsing <strong>⚡ Charge</strong> badge on her card or click her card to open its preview. On <strong>Mobile</strong>, <strong>press &amp; hold</strong> her card to open its preview and tap <strong>'+ Add Charge'</strong>.",
+    taskPrompt: "Desktop: Click ⚡ or the card. Mobile: Press & hold Windrider Sniper to open preview.",
     getTargetEl: () => {
       const p = gameState?.players?.[0];
       if (!p) return document.getElementById('p1-bz-0');
@@ -425,8 +434,8 @@ const TUTORIAL_STEPS = [
   {
     id: "select_ranged_attacker",
     title: "🏹 Initiate Ranged Strike",
-    text: "Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Windrider Sniper</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there.",
-    taskPrompt: "Click '⚔️ Strike' on Windrider Sniper, or click the card to open its preview.",
+    text: "Click/tap the <strong>'⚔️ Strike'</strong> button on <strong>Windrider Sniper</strong> (hover on Desktop, or tap to expand on Mobile), or open her preview (<strong>press &amp; hold</strong> on Mobile) and click <strong>'⚔️ Declare Strike'</strong>.",
+    taskPrompt: "Click/tap '⚔️ Strike' on Windrider Sniper, or open her preview (press & hold on mobile).",
     getTargetEl: () => {
       const p = gameState?.players?.[0];
       if (!p) return document.getElementById('p1-bz-0');
@@ -563,10 +572,19 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_hero_intro",
     title: "👑 Athran's Commander Ability & Defense Scaling",
-    text: "Meet your Hero: <strong>Prince Athran of Korvas</strong> (30 HP, 4 Natural Mana, 4 Power, 4 Dexterity, 3 Gold).<br><br>Notice Athran's passive Hero ability:<br><em style='color:var(--gold);'>\"Athran has +1 Defense for every Soldier you control in play.\"</em><br><br>Right now, your Defense is 0 because you have no Soldiers on the battlefield. Let's deploy your first defender!",
-    taskPrompt: "Inspect Athran, then click 'Deploy Soldier ▶'.",
-    actionButtonText: "Deploy Soldier ▶",
+    text: "Meet your Hero: <strong>Prince Athran of Korvas</strong> (30 HP, 4 Natural Mana, 4 Power, 4 Dexterity, 3 Gold).<br><br>Notice Athran's passive Hero ability:<br><em style='color:var(--gold);'>\"Athran has +1 Defense for every Soldier you control in play.\"</em><br><br>Right now, your Defense is 0 because you have no Soldiers on the battlefield. Next, a quick look at Desktop &amp; Mobile controls!",
+    taskPrompt: "Inspect Athran, then click 'Controls Guide ▶'.",
+    actionButtonText: "Controls Guide ▶",
     getTargetEl: () => null,
+    canClick: (t) => Boolean(t.closest('#tut-action-text button') || t.closest('#tutorial-hud'))
+  },
+  {
+    id: "id_board_controls_intro",
+    title: "🎮 Board Layout & Controls (Desktop & Mobile)",
+    text: "<strong>Desktop:</strong> Board cards stay compact—only effect statuses show while idle. <strong>Hover</strong> over a card to grow it and reveal its <strong>Name</strong> and <strong>Board Icons</strong>, <strong>click</strong> for full preview, or <strong>drag &amp; drop</strong> Allies between slots.<br><br><strong>Mobile:</strong> <strong>Tap</strong> a board card once to expand it and reveal its Name and Board Icons (tap again to collapse). <strong>Press &amp; hold</strong> a board card to open its full preview, where you can add <strong>Charge (⚡)</strong> or tap <strong>🔄 Move Slot</strong> to rearrange all 6 slots in a live Formation view!",
+    taskPrompt: "Click 'Deploy Soldier ▶' when ready.",
+    actionButtonText: "Deploy Soldier ▶",
+    getTargetEl: () => document.getElementById('p1-hero-slot'),
     canClick: (t) => Boolean(t.closest('#tut-action-text button') || t.closest('#tutorial-hud'))
   },
   {
@@ -764,8 +782,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_select_bastion_bench",
     title: "🛡️ Select Bastion Defender on Bench",
-    text: "Drag <strong>Bastion Defender</strong> from your Bench (Slot 1) to Battle Zone Slot 1, or click the card to open its preview and deploy from there.",
-    taskPrompt: "Drag Bastion Defender to Battle Zone, or click it to open preview.",
+    text: "<strong>Desktop:</strong> Drag <strong>Bastion Defender</strong> from your Bench (Slot 1) to Battle Zone Slot 1, or click the card to open its preview.<br><br><strong>Mobile:</strong> <strong>Press &amp; hold</strong> Bastion Defender to open his preview, then tap <strong>'⚔️ Deploy to Battle Zone'</strong> (or <strong>'🔄 Move Slot'</strong> to drag/tap him in the live 6-slot Formation screen).",
+    taskPrompt: "Desktop: Drag to Battle Zone or click to open preview. Mobile: Press & hold to open preview.",
     getTargetEl: () => document.getElementById('p1-bench-0'),
     canClick: (t) => {
       const el = document.getElementById('p1-bench-0');
@@ -894,8 +912,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_select_sniper_bench_charge",
     title: "⚡ Select Windrider Sniper on Bench",
-    text: "Click the <strong>⚡ Charge</strong> badge directly on <strong>Windrider Sniper</strong> on your Bench (Slot 1), or click her card to open its preview and click <strong>'+ Add Charge'</strong>.",
-    taskPrompt: "Click the ⚡ badge on Windrider Sniper, or click her card to open preview.",
+    text: "<strong>Desktop:</strong> Click the pulsing <strong>⚡ Charge</strong> badge on <strong>Windrider Sniper</strong> on your Bench, or click her card to open its preview.<br><strong>Mobile:</strong> <strong>Press &amp; hold</strong> Windrider Sniper to open her preview and tap <strong>'+ Add Charge'</strong> (board Charge badges don't pulse/click on mobile).",
+    taskPrompt: "Desktop: Click ⚡ or the card. Mobile: Press & hold Windrider Sniper to open preview.",
     getTargetEl: () => document.getElementById('p1-bench-0'),
     canClick: (t) => {
       const el = document.getElementById('p1-bench-0');
@@ -1082,8 +1100,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_sniper_bench",
     title: "🏹 Select Windrider Sniper on Bench",
-    text: "Drag <strong>Windrider Sniper</strong> from your Bench (Slot 1) to the Battle Zone, or click her card to open its preview and deploy from there.",
-    taskPrompt: "Drag Windrider Sniper to Battle Zone, or click her to open preview.",
+    text: "<strong>Desktop:</strong> Drag <strong>Windrider Sniper</strong> from your Bench (Slot 1) to the Battle Zone, or click her card to open its preview.<br><br><strong>Mobile:</strong> <strong>Press &amp; hold</strong> Windrider Sniper to open her preview, then tap <strong>'⚔️ Deploy to Battle Zone'</strong> (or <strong>'🔄 Move Slot'</strong> to rearrange in the 6-slot view).",
+    taskPrompt: "Desktop: Drag to Battle Zone or click to open preview. Mobile: Press & hold to open preview.",
     getTargetEl: () => document.getElementById('p1-bench-0'),
     canClick: (t) => {
       const el = document.getElementById('p1-bench-0');
@@ -1141,8 +1159,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_bash_charge",
     title: "⚡ Select Skill: Bash",
-    text: "Click the <strong>⚡ Charge</strong> badge directly on <strong>Bash</strong> in Skill Slot 2, or click the card to open its preview and click <strong>'+ Add Charge'</strong>.",
-    taskPrompt: "Click the ⚡ badge on Bash, or click Bash to open preview.",
+    text: "<strong>Desktop:</strong> Click the pulsing <strong>⚡ Charge</strong> badge on <strong>Bash</strong> in Skill Slot 2, or click the card to open its preview.<br><strong>Mobile:</strong> <strong>Press &amp; hold</strong> Bash to open its preview and tap <strong>'+ Add Charge'</strong>.",
+    taskPrompt: "Desktop: Click ⚡ or Bash. Mobile: Press & hold Bash to open preview.",
     getTargetEl: () => document.getElementById('p1-skill-1'),
     canClick: (t) => {
       const el = document.getElementById('p1-skill-1');
@@ -1171,8 +1189,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_sniper_charge",
     title: "🏹 Select Windrider Sniper in Battle Zone",
-    text: "You have 1 Mana remaining. Windrider Sniper currently has <strong>⚡ 2/3 Charge</strong>. Click the <strong>⚡ Charge</strong> badge directly on <strong>Windrider Sniper</strong> on the board, or click her card to open its preview and allocate that final 1 Mana!",
-    taskPrompt: "Click the ⚡ badge on Windrider Sniper, or click her card to open preview.",
+    text: "You have 1 Mana remaining. Windrider Sniper currently has <strong>⚡ 2/3 Charge</strong>. On <strong>Desktop</strong>, click her pulsing <strong>⚡ Charge</strong> badge or click her card to open its preview. On <strong>Mobile</strong>, <strong>press &amp; hold</strong> her card to open its preview and allocate that final 1 Mana!",
+    taskPrompt: "Desktop: Click ⚡ or her card. Mobile: Press & hold Windrider Sniper to open preview.",
     getTargetEl: () => {
       const p = gameState.players[0];
       const slot = p.battleZone.findIndex(u => u && u.name === "Windrider Sniper");
@@ -1364,8 +1382,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_broadsword",
     title: "🗡️ Step 2: Inspect & Charge Sharpened Broadsword",
-    text: "Prince Athran is now armed with the Broadsword! Equipment cards have their own Charge Requirements.<br><br>Click the <strong>⚡ Charge</strong> badge on the equipped Broadsword on the board, or click the <strong>'Equip (1)'</strong> badge / Prince Athran to open its preview and charge it there!",
-    taskPrompt: "Click the ⚡ badge on Broadsword, or click 'Equip (1)' / Prince Athran.",
+    text: "Prince Athran is now armed with the Broadsword! Equipment cards have their own Charge Requirements.<br><br><strong>Desktop:</strong> Click the pulsing <strong>⚡ Charge</strong> badge on the equipped Broadsword bar, or click <strong>'Equip (1)'</strong> / Prince Athran to open its preview.<br><strong>Mobile:</strong> Tap the equipped Broadsword bar above Athran (or <strong>press &amp; hold</strong> Athran ➔ Equip) to open its preview and charge it there!",
+    taskPrompt: "Open Sharpened Broadsword's preview (or click its ⚡ badge on Desktop).",
     getTargetEl: () => document.getElementById('p1-equip-tab') || document.getElementById('p1-hero-slot'),
     canClick: (t) => {
       const tab = document.getElementById('p1-equip-tab');
@@ -2178,14 +2196,18 @@ function onTutorialAction(type, payload) {
     } else if (currentStep.id === 'id_sniper_deploy_bz') {
       setTutorialStepById('id_sniper_target_glade');
     }
-  } else if (type === 'DEPLOYED_FROM_BENCH') {
+  } else if (type === 'DEPLOYED_FROM_BENCH' || (type === 'SLOT_SWAPPED' && payload?.fromZone === 'bench' && payload?.toZone === 'bz')) {
     if (currentStep.id === 'id_turn2_select_bastion_bench') {
+      if (typeof closeSlotArrangeModal === 'function') closeSlotArrangeModal();
       setTutorialStepById('id_turn2_select_mana_potion');
     } else if (currentStep.id === 'id_turn2_deploy_bastion_bz') {
+      if (typeof closeSlotArrangeModal === 'function') closeSlotArrangeModal();
       advanceTutorialStep();
     } else if (currentStep.id === 'id_turn3_select_sniper_bench') {
+      if (typeof closeSlotArrangeModal === 'function') closeSlotArrangeModal();
       setTutorialStepById('id_turn3_select_bash');
     } else if (currentStep.id === 'id_turn3_deploy_sniper_bz') {
+      if (typeof closeSlotArrangeModal === 'function') closeSlotArrangeModal();
       advanceTutorialStep();
     }
   } else if (type === 'PROMPT_EQUIP_OPENED') {
