@@ -645,7 +645,7 @@ async function spawnToken(player, tokenIdOrName, startReady = false, forcedZone 
         if (onlineSession && onlineSession.active) broadcastOnlineState();
         return token;
     } else if (openBench !== -1) {
-        token.benchLocked = true;
+        token.benchLocked = false;
         player.bench[openBench] = token;
         addLogEntry(`${player.name} spawned <strong>${token.name}</strong> on the Bench.`);
         await executeHook(token, 'onPlay', { triggerPlayer: player });
@@ -872,7 +872,7 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
            chosenAlly.ownerIndex = p.index;
            if (effect.discardNextTurn) chosenAlly.discardAtTurnStart = true;
            if (openBz !== -1) p.battleZone[openBz] = chosenAlly;
-           else { chosenAlly.benchLocked = true; p.bench[openBench] = chosenAlly; }
+           else { chosenAlly.benchLocked = false; p.bench[openBench] = chosenAlly; }
            addLogEntry(`${p.name} revived <strong>${chosenAlly.name}</strong>!`);
            await executeHook(chosenAlly, 'onPlay', { triggerPlayer: p });
        }

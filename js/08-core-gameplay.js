@@ -257,6 +257,15 @@ async function runManaPhase() {
   ensureTeamSharedZones(activeP.index);
 
   activeMembers.forEach(p => {
+    if (!p) return;
+    if (p.hero) {
+      if (p.hero.isFrozen) { p.hero.isFrozen = false; } else { p.hero.isExhausted = false; }
+    }
+    [...p.battleZone, ...p.bench].forEach(ally => {
+      if (ally) {
+        if (ally.isFrozen) { ally.isFrozen = false; } else { ally.isExhausted = false; }
+      }
+    });
     [p.hero, ...p.battleZone, ...p.bench, ...p.skills].forEach(u => {
       if (u) {
         Object.keys(u).forEach(k => { if(k.startsWith("temp")) delete u[k]; });
@@ -341,11 +350,11 @@ async function resolveEndPhase() {
       ? gameState.players.filter(p => p && isSameTeam(p.index, gameState.activePlayerIndex) && !p.isEliminated)
       : [activeP].filter(Boolean);
 
-    // In Lorefall rules, unused mana persists and carries over across turns (mana is NOT reset to 0 in the End Phase)
+    // In Lorefall rules, unused mana persists and carries over across turns (mana is NOT reset to 0 in the End Phase).
+    // Exhaustion only resets at the beginning of each player's own turn (in resolveManaPhase).
     gameState.players.forEach(p => {
         if (!p) return;
-        if (p.hero.isFrozen) { p.hero.isFrozen = false; } else { p.hero.isExhausted = false; }
-        [...p.battleZone, ...p.bench].forEach(ally => { if (ally) { ally.currentHealth = ally.maxHealth || ally.health; if (ally.isFrozen) { ally.isFrozen = false; } else { ally.isExhausted = false; } ally.chargeAddedThisTurn = 0; } });
+        [...p.battleZone, ...p.bench].forEach(ally => { if (ally) { ally.currentHealth = ally.maxHealth || ally.health; ally.chargeAddedThisTurn = 0; } });
         [p.hero, ...p.battleZone, ...p.bench, ...p.skills].forEach(u => {
             if (u) {
                 Object.keys(u).forEach(k => { if (k.startsWith("temp")) delete u[k]; });
@@ -1098,7 +1107,6 @@ async function retreatToBench(playerIndex, bzSlot) {
 async function deployFromBench(playerIndex, benchSlot) {
   const p = gameState.players[playerIndex]; if (PHASES[gameState.currentPhaseIndex] !== "COMMAND") return;
   const unit = p.bench[benchSlot]; if (!unit) return;
-  if (unit.benchLocked) { showToast(`${unit.name} is Bench Locked until your next turn!`); return; }
   const bzSlot = p.battleZone.findIndex(s => s === null);
   if (bzSlot === -1) { showToast("Battle Zone full! Drag unit to swap positions with any slot."); return; }
   if (onlineSession.active && onlineSession.role !== 'HOST') {

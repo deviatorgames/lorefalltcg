@@ -2728,7 +2728,7 @@ async function handleChallengerAction(payload) {
         card.chargeAddedThisTurn = 0;
         card.isExhausted = false;
         card.hasAttackedThisTurn = false;
-        card.benchLocked = (payload.choice === "bench");
+        card.benchLocked = false;
         card.ownerIndex = pIdx;
         if (payload.choice === "bz" && p1.nextAllyBonusDex) {
           card.dexterity = (card.dexterity || 0) + p1.nextAllyBonusDex;

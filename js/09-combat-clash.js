@@ -677,6 +677,9 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
       if (step1Choice === "flash") {
           clearCombatDeclarationOverlay();
           await openFlashStackMenuAsync(defenderPlayer);
+          if (!isStrikeAttackerAlive(aInfo)) {
+              return await executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUnit, false, null, []);
+          }
           return await promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlot, tUnit);
       } else if (step1Choice === "hero") {
           finalTargetType = 'hero';
@@ -718,6 +721,9 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
   if (step2Choice === "flash") {
       clearCombatDeclarationOverlay();
       await openFlashStackMenuAsync(defenderPlayer);
+      if (!isStrikeAttackerAlive(aInfo)) {
+          return await executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUnit, false, null, []);
+      }
       return await promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlot, tUnit);
   }
 
@@ -993,16 +999,60 @@ async function openFlashStackMenuAsync(player) {
   });
 }
 
+function findLiveAttackerCard(aInfo) {
+  if (!aInfo || !gameState || !gameState.players) return null;
+  const p = gameState.players[aInfo.playerIndex];
+  if (!p || p.isEliminated) return null;
+  const orig = aInfo.card;
+  const origId = orig && orig.instanceId;
+  if (aInfo.type === 'hero') {
+    return (p.hero && p.hero.currentHealth > 0) ? p.hero : null;
+  }
+  if (aInfo.type === 'skill') {
+    if (!p.hero || p.hero.currentHealth <= 0 || !p.skills) return null;
+    if (origId) {
+      const byId = p.skills.find(s => s && s.instanceId === origId);
+      if (byId) return byId;
+    }
+    if (orig && p.skills.includes(orig)) return orig;
+    return (!orig && p.skills[aInfo.slot]) ? p.skills[aInfo.slot] : null;
+  }
+  const zoneArr = (aInfo.type === 'bench') ? p.bench : p.battleZone;
+  if (!zoneArr) return null;
+  if (origId) {
+    const idx = zoneArr.findIndex(u => u && u.instanceId === origId);
+    if (idx !== -1) {
+      aInfo.slot = idx;
+      return zoneArr[idx].currentHealth > 0 ? zoneArr[idx] : null;
+    }
+    return null;
+  }
+  if (orig) {
+    const idx = zoneArr.indexOf(orig);
+    if (idx !== -1) {
+      aInfo.slot = idx;
+      return orig.currentHealth > 0 ? orig : null;
+    }
+    return null;
+  }
+  const bySlot = zoneArr[aInfo.slot];
+  return (bySlot && bySlot.currentHealth > 0) ? bySlot : null;
+}
+
+function isStrikeAttackerAlive(aInfo) {
+  if (!aInfo || aInfo._attackerDefeated) return false;
+  return Boolean(findLiveAttackerCard(aInfo));
+}
+
 function resolveLiveAttackerInfo(aInfo) {
   if (!aInfo || !gameState || !gameState.players) return aInfo;
-  const p = gameState.players[aInfo.playerIndex];
-  if (!p) return aInfo;
-  let liveCard = null;
-  if (aInfo.type === 'hero') liveCard = p.hero;
-  else if (aInfo.type === 'skill') liveCard = p.skills ? p.skills[aInfo.slot] : null;
-  else if (aInfo.type === 'ally' || aInfo.type === 'bz') liveCard = p.battleZone ? p.battleZone[aInfo.slot] : null;
-  else if (aInfo.type === 'bench') liveCard = p.bench ? p.bench[aInfo.slot] : null;
-  if (liveCard) aInfo.card = liveCard;
+  const liveCard = findLiveAttackerCard(aInfo);
+  if (liveCard) {
+    aInfo.card = liveCard;
+    aInfo._attackerDefeated = false;
+  } else {
+    aInfo._attackerDefeated = true;
+  }
   return aInfo;
 }
 
@@ -1013,6 +1063,15 @@ async function executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUni
   const attacker = aInfo.card;
   gameState.strikesUsed += 1; updateStrikePips();
   const strikeNum = gameState.strikesUsed;
+
+  if (aInfo._attackerDefeated || !attacker || (attacker.currentHealth !== undefined && attacker.currentHealth <= 0)) {
+    const attackerName = attacker ? attacker.name : 'Attacker';
+    addLogEntry(`<strong style="color:#f59e0b;">Strike Fizzled:</strong> ${attackerName} was defeated before the clash — strike resolves without combat (Strike used).`);
+    if (typeof showToast === 'function') showToast(`${attackerName} was defeated before striking!`);
+    renderAll();
+    if (onlineSession.active) broadcastOnlineState();
+    return;
+  }
 
   let interventionText = "";
   if (tType === 'hero' && attacker.attackType === 'Melee' && defenderPlayer.battleZone.some(s => s !== null)) {
@@ -1153,6 +1212,17 @@ async function executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUni
   currentClash.effectiveDef = effectiveDef;
   currentClash.isPierced = isPierced;
 
+  if (!isStrikeAttackerAlive(currentClash.aInfo)) {
+      const clashModal = document.getElementById('clash-modal');
+      if (clashModal) clashModal.style.display = 'none';
+      const attackerName = currentClash.attacker ? currentClash.attacker.name : 'Attacker';
+      addLogEntry(`<strong style="color:#f59e0b;">Strike Fizzled:</strong> ${attackerName} was defeated before the clash — strike resolves without combat (Strike used).`);
+      currentClash = null;
+      renderAll();
+      if (onlineSession.active) broadcastOnlineState();
+      return;
+  }
+
   renderClashScreen();
 }
 
@@ -1267,6 +1337,17 @@ async function triggerAttackerClashFlash() {
   if (modal) modal.style.display = 'none';
   await openFlashStackMenuAsync(currentClash.attackerPlayer);
   if (modal) modal.style.display = 'flex';
+  if (!isStrikeAttackerAlive(currentClash.aInfo)) {
+      const clashModal = document.getElementById('clash-modal');
+      if (clashModal) clashModal.style.display = 'none';
+      const attackerName = currentClash.attacker ? currentClash.attacker.name : 'Attacker';
+      addLogEntry(`<strong style="color:#f59e0b;">Strike Fizzled:</strong> ${attackerName} was defeated before the clash — strike resolves without combat (Strike used).`);
+      currentClash = null;
+      renderAll();
+      if (onlineSession.active) broadcastOnlineState();
+      return;
+  }
+
   renderClashScreen();
 }
 function checkKeyword(card, player, keyword) {
@@ -1818,7 +1899,8 @@ async function rollClashAttacker() {
               currentClash.atkDamage = 2;
           } else if (currentClash.tType === 'hero' && gameState.turnNumber === 2) {
               currentClash.atkHit = true;
-              currentClash.atkDamage = 3;
+              totalDieRoll = 2;
+              currentClash.atkDamage = 2 + power;
           } else if (currentClash.attacker?.name === "Stonekeep Sentry") {
               currentClash.atkHit = true;
               currentClash.atkDamage = 2;

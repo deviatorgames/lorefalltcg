@@ -705,11 +705,10 @@ async function manageAIFormation(pIdx, diff, stage = 'initial') {
   // A. BENCH & ROTATION MANAGEMENT (Stage: 'initial' or 'post_charge')
   // -------------------------------------------------------------
   if (stage === 'initial' || stage === 'post_charge') {
-    // 1. Advance unlocked Bench units to open Battle Zone slots
+    // 1. Advance Bench units to open Battle Zone slots
     for (let bIdx = 0; bIdx < p.bench.length; bIdx++) {
       const bUnit = p.bench[bIdx];
-      // STRICT BENCH LOCK CONSTRAINT: Never move an ally with benchLocked true!
-      if (!bUnit || bUnit.benchLocked) continue;
+      if (!bUnit) continue;
 
       const openBz = p.battleZone.findIndex(s => s === null);
       if (openBz === -1) break;
@@ -745,12 +744,11 @@ async function manageAIFormation(pIdx, diff, stage = 'initial') {
       await swapPlayerSlots(pIdx, 'bench', bIdx, 'bz', openBz, true);
     }
 
-    // 2. Swapping charged or sturdy unlocked Bench units with uncharged/weak Battle Zone units
+    // 2. Swapping charged or sturdy Bench units with uncharged/weak Battle Zone units
     if (diff !== "EASY") {
       for (let bIdx = 0; bIdx < p.bench.length; bIdx++) {
         const bUnit = p.bench[bIdx];
-        // STRICT BENCH LOCK CONSTRAINT
-        if (!bUnit || bUnit.benchLocked) continue;
+        if (!bUnit) continue;
         if (profile.useBenchGarrison && checkKeyword(bUnit, p, "canStrikeFromBench")) continue;
 
         const canStrike = (bUnit.charge || 0) >= (bUnit.chargeReq || 1) && !bUnit.isExhausted;
@@ -935,7 +933,7 @@ async function runAITeammateCommandPhase(aiP) {
       aiP.hand.splice(i, 1);
       c.currentHealth = c.health;
       c.charge = 0;
-      c.benchLocked = useBench;
+      c.benchLocked = false;
       c.ownerIndex = aiP.index;
       c._justDeployed = true;
       if (useBench) aiP.bench[targetSlot] = c;
@@ -1112,7 +1110,7 @@ function checkAIAction() {
         activeP.hand.splice(currentIdx, 1);
         c.currentHealth = c.health;
         c.charge = 0;
-        c.benchLocked = useBench;
+        c.benchLocked = false;
         c.ownerIndex = activeP.index;
         c._justDeployed = true;
         if (useBench) activeP.bench[targetSlot] = c;
@@ -1327,7 +1325,7 @@ function checkAIAction() {
           if (!u || u.isExhausted) return;
           if (checkKeyword(u, activeP, "canStrikeFromBench")) {
             pushActiveUnit(u, false, 0);
-          } else if (!u.benchLocked && profile.useBenchGarrison) {
+          } else if (profile.useBenchGarrison) {
             const targetCharge = getUnitOptimalChargeTarget(u, activeP, diff);
             const need = targetCharge - (u.charge || 0);
             const hasBzOpenOrSwap = activeP.battleZone.includes(null) || activeP.battleZone.some(bz => bz && ((bz.charge || 0) < (bz.chargeReq || 1) || bz.isExhausted));

@@ -2276,7 +2276,7 @@
     outline-offset: 3px !important;
     z-index: 1050 !important;
   }
-  .tutorial-target:not(.mini-stat-overlay *):not(.mini-mana):not(.mini-gold):not(.mini-dex):not(.mini-hp):not(.mini-pow):not(.mini-atk-icon):not(.mini-atk-badge):not(.mini-charge-icon) {
+  .tutorial-target:not(.mini-stat-overlay *):not(.mini-mana):not(.mini-gold):not(.mini-dex):not(.mini-hp):not(.mini-pow):not(.mini-atk-icon):not(.mini-atk-badge):not(.mini-charge-icon):not(.hero-equip-peek) {
     position: relative !important;
   }
   .mini-stat-overlay > div.tutorial-target {

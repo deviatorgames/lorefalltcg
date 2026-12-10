@@ -266,7 +266,7 @@ async function deployAllyToSlot(player, cardIndex, choice, targetSlot) {
   card.charge = 0;
   card.chargeAddedThisTurn = 0;
   card.isExhausted = false;
-  card.benchLocked = (choice === "bench");
+  card.benchLocked = false;
   card.ownerIndex = player.index;
   card._justDeployed = true;
   if (choice === "bz" && player.nextAllyBonusDex) {
@@ -320,16 +320,6 @@ async function swapPlayerSlots(pIdx, fromZone, fromSlot, toZone, toSlot, isAICal
       showToast("Moving card slots is disabled during this tutorial step!");
       return false;
     }
-  }
-
-  // Bench Lock validation
-  if (fromZone === 'bench' && toZone === 'bz' && sourceUnit.benchLocked) {
-    if (!isAICall) showToast(`${sourceUnit.name} is Bench Locked until your next turn!`);
-    return;
-  }
-  if (toZone === 'bench' && fromZone === 'bz' && targetUnit && targetUnit.benchLocked) {
-    if (!isAICall) showToast(`${targetUnit.name} is Bench Locked until your next turn!`);
-    return;
   }
 
   // If moving into an empty slot in a different zone, snap destination to the leftmost open slot
@@ -2100,7 +2090,7 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
           }
         }
       }
-      if (phase === "COMMAND" && isMyTurn && (zone === 'bz' || zone === 'bench') && !card.benchLocked) {
+      if (phase === "COMMAND" && isMyTurn && (zone === 'bz' || zone === 'bench')) {
         actionsHTML += `<button class="btn btn-secondary" style="width:100%; margin-top:6px; border-color:#38bdf8; color:#bae6fd; font-weight:bold; padding:9px;" onclick="promptMoveBoardAllyFromDetail(${p.index}, '${zone}', ${slot})">🔄 Move Slot</button>`;
       }
       if (zone === 'discard') {
@@ -2622,16 +2612,12 @@ function renderSlotArrangeModal() {
     const unitHTML = unit
       ? createCardHTML(unit, actingIdx, zone, slotIdx)
       : `<span class="arrange-empty-label">${tagLabel}</span>`;
-    const lockPill = (unit && unit.benchLocked)
-      ? `<span class="arrange-bench-lock-pill">🔒 Locked</span>`
-      : '';
     return `
       <div class="arrange-slot ${unit ? 'has-unit' : ''} ${isSelected ? 'arrange-selected' : ''}"
            data-zone="${zone}"
            data-slot="${slotIdx}"
            onpointerdown="onArrangeSlotPointerDown(event, '${zone}', ${slotIdx}, ${unit ? 'true' : 'false'})">
         ${unitHTML}
-        ${lockPill}
         <span class="arrange-slot-tag">${tagLabel}</span>
       </div>
     `;

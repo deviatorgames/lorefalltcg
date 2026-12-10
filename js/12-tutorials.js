@@ -773,7 +773,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_intro",
     title: "🛡️ Form Up: Move Bastion to Vanguard & Deploy Sniper to Bench",
-    text: "Turn 2 begins! Athran generates 4 Mana (bringing you to 4 Mana and 6 Gold). You draw <strong>Tavern Draught</strong> from your loot deck.<br><br>Notice two core tactical maneuvers:<br>1. <strong style='color:#38bdf8;'>Bench Lock Expiration (Form Up)</strong>: At the start of your Command Phase, the Bench Lock on Bastion Defender expires! You can freely move Bastion from the Bench into the Battle Zone Vanguard at zero cost!<br>2. <strong style='color:#fbbf24;'>Windrider Sniper to the Bench</strong>: Windrider Sniper costs 5 Mana. Since Bastion Defender will defend our Vanguard, we will deploy Windrider Sniper to the Bench so she can gather Charge from the Garrison Bonus!<br><br>Let's first Form Up and move Bastion Defender into the Vanguard!",
+    text: "Turn 2 begins! Athran generates 4 Mana (bringing you to 4 Mana and 6 Gold). You draw <strong>Tavern Draught</strong> from your loot deck.<br><br>Notice two core tactical maneuvers:<br>1. <strong style='color:#38bdf8;'>Form Up (Command Phase Rotation)</strong>: During your Command Phase, you can freely move Allies between your Bench and Battle Zone at zero cost! Let's move Bastion Defender from the Bench into the Vanguard.<br>2. <strong style='color:#fbbf24;'>Windrider Sniper to the Bench</strong>: Windrider Sniper costs 5 Mana. Since Bastion Defender will defend our Vanguard, we will deploy Windrider Sniper to the Bench so she can gather Charge from the Garrison Bonus!<br><br>Let's first Form Up and move Bastion Defender into the Vanguard!",
     taskPrompt: "Click 'Form Up: Move Bastion ▶'.",
     actionButtonText: "Form Up: Move Bastion ▶",
     getTargetEl: () => null,
@@ -952,30 +952,30 @@ const INDEPTH_TUTORIAL_STEPS = [
   },
   {
     id: "id_turn2_select_bastion",
-    title: "⚔️ Declare Strike with Bastion Defender",
-    text: "Click the <strong>'⚔️ Strike'</strong> button at the bottom of <strong>Bastion Defender</strong>, or click the card to open its preview and click <strong>'⚔️ Declare Strike'</strong> from there!",
-    taskPrompt: "Click '⚔️ Strike' on Bastion Defender, or click the card to open its preview.",
+    title: "⚔️ Declare Strike with Slash",
+    text: "Click the <strong>'⚔️ Strike'</strong> button on <strong>Slash</strong> (Skill Slot 1), or open its preview (<strong>press &amp; hold</strong> on mobile) and click <strong>'⚔️ Declare Strike'</strong>!<br><br><em>Tactical Tip:</em> Keeping <strong>Bastion Defender</strong> un-exhausted lets him counterstrike when Favar attacks on his turn!",
+    taskPrompt: "Click/tap '⚔️ Strike' on Slash, or open its preview.",
     getTargetEl: () => {
-      if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
+      if (gameState?.players?.[0]?.hero) gameState.players[0].hero.isExhausted = false;
       const p2 = gameState.players[1];
       if (p2 && p2.battleZone.some(s => s !== null)) {
         p2.battleZone = [null, null, null];
         renderAll();
       }
-      return document.getElementById('p1-bz-0');
+      return document.getElementById('p1-skill-0');
     },
     canClick: (t) => {
-      const el = document.getElementById('p1-bz-0');
+      const el = document.getElementById('p1-skill-0');
       return Boolean(el && (t === el || el.contains(t)));
     }
   },
   {
     id: "id_turn2_declare_bastion",
-    title: "⚔️ Declare Bastion Strike",
-    text: "Confirm strike declaration for Bastion Defender.",
+    title: "⚔️ Declare Slash Strike",
+    text: "Confirm strike declaration for <strong>Slash</strong>.",
     taskPrompt: "Click '⚔️ Declare Strike'.",
     getTargetEl: () => {
-      if (gameState?.players?.[0]?.battleZone[0]) gameState.players[0].battleZone[0].isExhausted = false;
+      if (gameState?.players?.[0]?.hero) gameState.players[0].hero.isExhausted = false;
       return document.querySelector('#card-detail-modal button[onclick*="declareStrikeFromDetail"]');
     },
     canClick: (t) => {
@@ -996,8 +996,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   },
   {
     id: "id_turn2_clash_bastion",
-    title: "💥 Bastion Strikes Favar Dahv!",
-    text: "Bastion Defender charges in! Click <strong>'🎲 Roll Attack (D4)'</strong> to roll your attack die and resolve physical damage (D4 + Power = 3 damage, 26 -> 23 HP)!",
+    title: "💥 Athran Strikes Favar Dahv with Slash!",
+    text: "Prince Athran strikes with <strong>Slash</strong>! Click <strong>'🎲 Roll Attack (D4)'</strong> to roll your attack die and deal physical damage (D4 + 4 Power = 6 damage, 26 -> 20 HP)!",
     taskPrompt: "Click '🎲 Roll Attack (D4)' to roll dice and resolve damage!",
     getTaskPrompt: () => getTutorialClashPrompt("Click '🎲 Roll Attack (D4)' to roll dice and resolve damage!"),
     getTargetEl: () => getTutorialClashTargetBtn(),
@@ -1006,7 +1006,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_advance_end",
     title: "⏳ Advance to End Phase (Garrison Bonus for Sniper!)",
-    text: "Favar Dahv was hit for 3 damage (down to 23 HP)! Bastion's charge remains safe because attacking does not deplete charge.<br><br>In the End Phase, <strong>Windrider Sniper on the Bench will gain +1 Charge from the Garrison Bonus (reaching ⚡ 2/3 Charge!)</strong><br><br>Click 'NEXT PHASE' to enter End Phase.",
+    text: "Favar Dahv was hit for 6 damage (down to 20 HP)! Bastion Defender stayed ready (un-exhausted) in your Vanguard so he can counterstrike on Favar's turn, and Slash's charge remains safe.<br><br>In the End Phase, <strong>Windrider Sniper on the Bench will gain +1 Charge from the Garrison Bonus (reaching ⚡ 2/3 Charge!)</strong><br><br>Click 'NEXT PHASE' to enter End Phase.",
     taskPrompt: "Click 'NEXT PHASE' to enter End Phase.",
     getTargetEl: () => document.getElementById('btn-next-phase'),
     canClick: (t) => {
@@ -1039,7 +1039,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_opp_turn2_heal",
     title: "🧪 Opponent Turn 2: Flash Potion & Hero Passive",
-    text: "Favar is wounded from Turn 2 (23 HP)! He drinks a <strong>Small Healing Potion</strong> (costs <strong>2 Gold</strong>, 3 -> 1 Gold) to recover <strong>+5 HP</strong> back to 26 max HP.<br><br>Healing triggers Favar's Hero passive ability:<br><em style='color:var(--gold);'>\"When Favar recovers health, inspect the top card of his loot deck.\"</em>",
+    text: "Favar is wounded from Turn 2 (20 HP)! He drinks a <strong>Small Healing Potion</strong> (costs <strong>2 Gold</strong>, 3 -> 1 Gold) to recover <strong>+5 HP</strong> up to 25 HP.<br><br>Healing triggers Favar's Hero passive ability:<br><em style='color:var(--gold);'>\"When Favar recovers health, inspect the top card of his loot deck.\"</em>",
     taskPrompt: "Click 'Drink Potion ▶' to trigger heal & Hero passive.",
     actionButtonText: "Drink Potion ▶",
     getTargetEl: () => null,
@@ -1382,14 +1382,12 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_broadsword",
     title: "🗡️ Step 2: Inspect & Charge Sharpened Broadsword",
-    text: "Prince Athran is now armed with the Broadsword! Equipment cards have their own Charge Requirements.<br><br><strong>Desktop:</strong> Click the pulsing <strong>⚡ Charge</strong> badge on the equipped Broadsword bar, or click <strong>'Equip (1)'</strong> / Prince Athran to open its preview.<br><strong>Mobile:</strong> Tap the equipped Broadsword bar above Athran (or <strong>press &amp; hold</strong> Athran ➔ Equip) to open its preview and charge it there!",
-    taskPrompt: "Open Sharpened Broadsword's preview (or click its ⚡ badge on Desktop).",
-    getTargetEl: () => document.getElementById('p1-equip-tab') || document.getElementById('p1-hero-slot'),
+    text: "Prince Athran is now armed with the Broadsword! Equipment cards have their own Charge Requirements.<br><br><strong>Desktop:</strong> Click the pulsing <strong>⚡ Charge</strong> badge on the <strong>Sharpened Broadsword</strong> popout above Athran, or click the popout to open its preview.<br><strong>Mobile:</strong> Tap the <strong>Sharpened Broadsword</strong> popout above Prince Athran to open its preview and charge it there!",
+    taskPrompt: "Click/tap the 'Sharpened Broadsword' popout above Prince Athran.",
+    getTargetEl: () => document.querySelector('#p1-hero-slot .hero-equip-peek') || document.getElementById('p1-hero-slot'),
     canClick: (t) => {
-      const tab = document.getElementById('p1-equip-tab');
-      const hero = document.getElementById('p1-hero-slot');
-      const eqBtn = document.querySelector('#card-detail-modal button[onclick*="openEquipmentDetail"]');
-      return Boolean((tab && (t === tab || tab.contains(t))) || (hero && (t === hero || hero.contains(t))) || (eqBtn && (t === eqBtn || eqBtn.contains(t))));
+      const peek = document.querySelector('#p1-hero-slot .hero-equip-peek');
+      return Boolean(peek && (t === peek || peek.contains(t)));
     }
   },
   {
@@ -2126,7 +2124,9 @@ function onTutorialAction(type, payload) {
       advanceTutorialStep();
     } else if (currentStep.id === 'id_turn2_select_sniper_charge' && (payload.zone === 'bz' || payload.card?.name === 'Windrider Sniper')) {
       advanceTutorialStep();
-    } else if ((currentStep.id === 'select_attacker' || currentStep.id === 'id_turn2_select_bastion') && payload.card?.name === 'Bastion Defender') {
+    } else if (currentStep.id === 'select_attacker' && payload.card?.name === 'Bastion Defender') {
+      advanceTutorialStep();
+    } else if (currentStep.id === 'id_turn2_select_bastion' && (payload.zone === 'skill' || payload.card?.name === 'Slash')) {
       advanceTutorialStep();
     } else if (currentStep.id === 'id_turn3_select_sniper_bench' && (payload.zone === 'bench' || payload.card?.name === 'Windrider Sniper')) {
       advanceTutorialStep();
@@ -2315,7 +2315,7 @@ function onTutorialAction(type, payload) {
       id_turn4_select_sniper_2: 'id_turn4_target_favar_sniper'
     };
     if (directStrikeTargetMap[currentStep.id]) {
-      const expectedZone = currentStep.id === 'id_turn4_select_bash' ? 'skill' : 'bz';
+      const expectedZone = (currentStep.id === 'id_turn4_select_bash' || currentStep.id === 'id_turn2_select_bastion') ? 'skill' : 'bz';
       if (!payload || payload.zone === expectedZone) {
         setTutorialStepById(directStrikeTargetMap[currentStep.id]);
       }
