@@ -3033,6 +3033,13 @@ async function checkDefeated(player, unit) {
 
   addLogEntry("<strong>" + unit.name + "</strong> was defeated!");
   gameState.enemiesDefeatedThisTurn = true;
+  if (gameState && Array.isArray(gameState.players) && player) {
+    gameState.players.forEach(pl => {
+      if (pl && !isSameTeam(pl.index, player.index)) {
+        pl.defeatedEnemyAllyThisTurn = true;
+      }
+    });
+  }
   await dispatchGlobalHook('onDefeat', { triggerPlayer: player, defeatedUnit: unit });
   
   const wasInBattleZone = player.battleZone.some(u => u && (u === unit || (u.instanceId && unit.instanceId && u.instanceId === unit.instanceId)));

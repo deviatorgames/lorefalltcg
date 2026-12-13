@@ -440,7 +440,7 @@ function evaluateCondition(condition, card, context) {
     return found > 0;
   }
   if (condition.type === "isVanguard") return p.battleZone[0] === card;
-  if (condition.type === "enemyDefeatedThisTurn") return gameState.enemiesDefeatedThisTurn;
+  if (condition.type === "enemyDefeatedThisTurn") return Boolean(p && p.defeatedEnemyAllyThisTurn);
   if (condition.type === "enemyTookNonCombatDamageThisTurn") return Boolean(gameState.enemyTookNonCombatDamageThisTurn);
   if (condition.type === "rollValue") return context.rollValue === condition.value;
   

@@ -216,6 +216,7 @@ async function runManaPhase() {
 
   gameState.strikesUsed = 0; gameState.maxStrikes = 3; gameState.skillLearnedThisTurn = false; gameState.tradedThisTurn = false; updateStrikePips();
   gameState.enemiesDefeatedThisTurn = false;
+  (gameState.players || []).forEach(pl => { if (pl) pl.defeatedEnemyAllyThisTurn = false; });
   gameState.enemyTookNonCombatDamageThisTurn = false;
 
   activeMembers.forEach(p => {
