@@ -1293,6 +1293,7 @@ function checkCinematicTurnAndStrikeBanners() {
 
 function renderAll() {
   ensureTeamSharedZones();
+  if (typeof syncFriendlyHealthAuras === 'function') syncFriendlyHealthAuras();
   const gScreen = document.getElementById('game-screen');
   if (gScreen) {
     gScreen.classList.toggle('teams-mode', isTeamsMode());

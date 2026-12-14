@@ -26,6 +26,7 @@ async function healCharacter(player, target, amount) {
       addLogEntry(`${target.name} healed for ${actualGained} (New HP: ${target.currentHealth}).`);
   }
   if (actualGained > 0 && _healHookDepth < 3) {
+      gameState.healthGainedThisTurn = (gameState.healthGainedThisTurn || 0) + actualGained;
       _healHookDepth++;
       try {
           await dispatchGlobalHook('onHeal', { triggerPlayer: player, healedTarget: target, amount: actualGained });
@@ -216,7 +217,25 @@ async function runManaPhase() {
 
   gameState.strikesUsed = 0; gameState.maxStrikes = 3; gameState.skillLearnedThisTurn = false; gameState.tradedThisTurn = false; updateStrikePips();
   gameState.enemiesDefeatedThisTurn = false;
+  gameState.healthGainedThisTurn = 0;
   (gameState.players || []).forEach(pl => { if (pl) pl.defeatedEnemyAllyThisTurn = false; });
+  // Clear "until your next turn" effects cast by the newly active player(s)
+  const activeIdxs = new Set(activeMembers.map(am => am.index));
+  (gameState.players || []).forEach(pl => {
+    if (!pl) return;
+    [pl.hero, ...pl.battleZone, ...pl.bench, ...pl.skills].forEach(u => {
+      if (!u) return;
+      Object.keys(u).forEach(k => {
+        if (k.startsWith("untilNextTurnOwner_")) {
+          const kwName = k.slice("untilNextTurnOwner_".length);
+          if (activeIdxs.has(u[k])) {
+            delete u["untilNextTurn_" + kwName];
+            delete u[k];
+          }
+        }
+      });
+    });
+  });
   gameState.enemyTookNonCombatDamageThisTurn = false;
 
   activeMembers.forEach(p => {

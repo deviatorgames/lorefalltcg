@@ -1002,6 +1002,7 @@ const BOARD_KEYWORD_CHECKS = [
   { check: "aptitude", defKey: "Aptitude" },
   { check: "allegiance", defKey: "Allegiance" },
   { check: "overcharge", defKey: "Overcharge" },
+  { check: "protectionFromRanged", defKey: "Protection from Ranged" },
   { check: "protection", defKey: "Protection" },
   { check: "revive", defKey: "Revive" },
   { check: "chanceForCritical", defKey: "Chance for Critical" },
@@ -1035,7 +1036,8 @@ function getBoardKeywordBadgesHTML(card, player, zone) {
 
   if (card.isFrozen) addStatus("Frozen", "status-frozen", "FROZEN");
   if (card.isPoisoned) addStatus("Poison", "status-poison", "POISON");
-  if (card.isBlinded) addStatus("Blind", "status-blind", "BLIND");
+  if (card.isBlinded || card.temp_blind) addStatus("Blind", "status-blind", "BLIND");
+  if (card.noExhaustNextStrike) addStatus("No Exhaust", "status-free-strike", "NO EXHAUST");
   if (zone === 'hero' && player && player.isCursed) addStatus("Curse", "status-curse", "CURSED");
 
   BOARD_KEYWORD_CHECKS.forEach(item => {
@@ -1498,6 +1500,18 @@ const KEYWORD_DEFINITIONS = {
     icon: "🛡️",
     shortDesc: "Cannot be the target of.",
     fullText: "Protection (Cannot be the target of.)"
+  },
+  "Protection from Ranged": {
+    name: "Protection from Ranged",
+    icon: "🛡️",
+    shortDesc: "Cannot be targeted by Ranged strikes.",
+    fullText: "Protection from Ranged (Cannot be the target of any ranged strike.)"
+  },
+  "No Exhaust": {
+    name: "No Exhaust",
+    icon: "⚡",
+    shortDesc: "Does not exhaust on their next strike.",
+    fullText: "Does not exhaust on their next strike."
   },
   "Revive": {
     name: "Revive",

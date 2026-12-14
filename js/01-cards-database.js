@@ -181,6 +181,10 @@ const RAW_CARDS_JSON = [
   {
     "id": "Token_Elf Companion", "type": "Ally",
     "data": { "Race": "Elf", "Class": "Ranger", "Power": 1, "Attack": "D4", "Health": 3, "Faction": "Rootbound", "Card Name": "Elf Companion", "Dexterity": 2, "Attack Type": "Melee", "Card Rarity": "Common", "Strike Type": "Single", "Charge Requirement": 1, "Abilities": "Token Elf Companion unit.", "mechanics": {} }
+  },
+  {
+    "id": "Token_Covenant Conscript", "type": "Ally",
+    "data": { "Race": "Human", "Class": "Soldier", "Power": 0, "Attack": "D4", "Health": 2, "Faction": "Covenant", "Card Name": "Covenant Conscript", "Dexterity": 2, "Attack Type": "Melee", "Card Rarity": "Token", "Strike Type": "Single", "Charge Requirement": 1, "Abilities": "Token Covenant Conscript unit.", "mechanics": {} }
   }
 ];
 
@@ -442,6 +446,15 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
   if (/\bhas\s+knockback\s+this\s+strike\b/i.test(t)) {
     return { action: "grantKeyword", value: "knockback", target: "self", duration: "thisStrike" };
   }
+  if (/does\s+not\s+exhaust\s+(?:on\s+)?(?:their|its|his|her)?\s*next\s+strike/i.test(t)) {
+    const tgt = /target/i.test(t) ? guessTargetFromText(t) : "targetCharacter";
+    return { action: "grantNoExhaustNextStrike", target: tgt };
+  }
+  if (/protection\s+from\s+(?:any\s+)?ranged\s+strikes?\s+or\s+abilit(?:y|ies)/i.test(t)) {
+    const tgt = /target/i.test(t) ? guessTargetFromText(t) : "targetCharacter";
+    const dur = /this\s+strike/i.test(t) ? "thisStrike" : (/until\s+your\s+next\s+turn/i.test(t) ? "untilNextTurn" : (/this\s+turn/i.test(t) ? "thisTurn" : "untilNextTurn"));
+    return { action: "grantKeyword", value: "protectionFromRangedOrAbility", target: tgt, duration: dur };
+  }
   if (/cannot\s+be\s+the\s+target\s+of|\b(?:has|have|gets?|grant)\s+protection\b/i.test(t) && !/damage\s+reduction/i.test(t)) {
     const tgt = /target/i.test(t) ? guessTargetFromText(t) : "self";
     const dur = /this\s+strike/i.test(t) ? "thisStrike" : (/until\s+your\s+next\s+turn|this\s+turn/i.test(t) ? "thisTurn" : "permanent");
@@ -645,6 +658,20 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
         trigger: "onHeal",
         effect: { action: "vampiricRelay", target: "selfPlayer" }
       });
+      return;
+    }
+
+    // Annointed Herald / General Friendly Heal Trigger: "Whenever you or an ally you control gains health, <effect>"
+    const friendlyHealMatch = clause.match(/^(?:Whenever|Each\s+time)\s+(?:you\s+or\s+an\s+ally\s+you\s+control|you\s+or\s+a\s+friendly\s+character|an\s+ally\s+you\s+control)\s+(?:gains?|recovers?)\s+health\s*,\s*(.+)/i);
+    if (friendlyHealMatch) {
+      const eff = parseEnglishEffectClause(friendlyHealMatch[1], type, cardName);
+      if (eff) {
+        mech.passiveAbilities.push({
+          trigger: "onHeal",
+          condition: { type: "friendlyHealed" },
+          effect: eff
+        });
+      }
       return;
     }
 
@@ -1162,6 +1189,37 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
           value: parseInt(perChargeMod[1]),
           multiplier: "currentCharge",
           target: "self"
+        }
+      });
+      return;
+    }
+
+    // Blade of Divinity: "<Card> gets +1 ranged attack for every 1 health that was gained this turn."
+    const perHealTurnMod = clause.match(/gets?\s+([+-]\d+)\s+(ranged\s+attack|power|dexterity)\s+for\s+every\s+(\d+)\s+health\s+(?:that\s+was\s+)?gained\s+this\s+turn/i);
+    if (perHealTurnMod) {
+      mech.staticModifiers.push({
+        condition: { type: "healthGainedThisTurn" },
+        effect: {
+          action: "statBonus",
+          stat: parseStatNameFromEnglish(perHealTurnMod[2]),
+          value: parseInt(perHealTurnMod[1]),
+          perAmount: Math.max(1, parseInt(perHealTurnMod[3])),
+          multiplier: "healthGainedThisTurn",
+          target: "self"
+        }
+      });
+      return;
+    }
+
+    // Guiding Beacon: "Allies you control [get] with 3 health or lower get +2 health."
+    const lowHealthAuraMatch = clause.match(/Allies\s+you\s+control\s+(?:get\s+)?with\s+(\d+)\s+health\s+or\s+(?:lower|less)\s+(?:get|gain)\s+\+(\d+)\s+health/i);
+    if (lowHealthAuraMatch) {
+      mech.staticModifiers.push({
+        effect: {
+          action: "buffHealthAura",
+          maxBaseHealth: parseInt(lowHealthAuraMatch[1]),
+          amount: parseInt(lowHealthAuraMatch[2]),
+          target: "allFriendlyAllies"
         }
       });
       return;

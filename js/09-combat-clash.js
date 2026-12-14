@@ -72,14 +72,15 @@ function highlightCombatTargets() {
   const oppHeroPrx = getPlayerDomPrefix(opp.index);
 
   const highlightEnemyHeroes = () => {
-    if (!opp.isEliminated) {
+    const canTargetHero = (hPl) => hPl && !hPl.isEliminated && (!isRanged || !checkKeyword(hPl.hero, hPl, "protectionFromRanged"));
+    if (canTargetHero(opp)) {
       const heroEl = document.getElementById(oppHeroPrx + "-hero-slot");
       if (heroEl) heroEl.classList.add('targetable');
     }
     if (isTeamsMode()) {
       const mateIdx = getTeammateIndex(opp.index);
       const mate = gameState.players[mateIdx];
-      if (mate && !mate.isEliminated) {
+      if (canTargetHero(mate)) {
         const matePrx = getPlayerDomPrefix(mateIdx);
         const mateHeroEl = document.getElementById(matePrx + "-hero-slot");
         if (mateHeroEl) mateHeroEl.classList.add('targetable');
@@ -99,13 +100,13 @@ function highlightCombatTargets() {
     }
   } else {
     opp.battleZone.forEach((u, i) => { 
-      if (u) {
+      if (u && !checkKeyword(u, opp, "protectionFromRanged")) {
         const el = document.getElementById(oppZonePrx + "-bz-" + i);
         if (el) el.classList.add('targetable');
       }
     });
     opp.bench.forEach((u, i) => { 
-      if (u) {
+      if (u && !checkKeyword(u, opp, "protectionFromRanged")) {
         const el = document.getElementById(oppZonePrx + "-bench-" + i);
         if (el) el.classList.add('targetable');
       }
@@ -1354,7 +1355,9 @@ function checkKeyword(card, player, keyword) {
    if (!card) return false;
    const kw = keyword.toLowerCase();
    const isProt = (kw === "protection" || kw === "protectionfromenemyabilities" || kw === "cannotbethetargetof" || kw === "cannot be the target of");
-   if (card["temp_" + keyword] || card["temp_" + kw] || card["strikeTemp_" + keyword] || card["strikeTemp_" + kw] || card["persistent_" + keyword] || card["persistent_" + kw]) return true;
+   const isProtRanged = (kw === "protectionfromranged");
+   if (card["temp_" + keyword] || card["temp_" + kw] || card["strikeTemp_" + keyword] || card["strikeTemp_" + kw] || card["persistent_" + keyword] || card["persistent_" + kw] || card["untilNextTurn_" + keyword] || card["untilNextTurn_" + kw]) return true;
+   if ((isProt || isProtRanged) && (card.untilNextTurn_protectionFromRangedOrAbility || card.temp_protectionFromRangedOrAbility || card.persistent_protectionFromRangedOrAbility)) return true;
    if (isProt && (card.protection || card.protectionFromEnemyAbilities || card.temp_protection || card.temp_protectionFromEnemyAbilities)) return true;
    if (player && player.isCursed && kw === "disadvantage") return true;
 
@@ -1362,6 +1365,7 @@ function checkKeyword(card, player, keyword) {
        if (!val) return false;
        const v = String(val).toLowerCase();
        if (v === kw) return true;
+       if ((isProt || isProtRanged) && v === "protectionfromrangedorability") return true;
        if (isProt && (v === "protection" || v === "protectionfromenemyabilities" || v.includes("protection") || v.includes("cannot be the target of"))) return true;
        return false;
    };
@@ -2846,7 +2850,12 @@ async function closeClashAndApply(forceClose = false) {
   }
 
   const hasMultiStrike = attacker.strikeType === "Multi" || checkKeyword(attacker, attackerPlayer, "multiStrike") || checkKeyword(aUnit, attackerPlayer, "multiStrike");
-  if (!hasMultiStrike) {
+  const hasNoExhaustNext = Boolean(aUnit?.noExhaustNextStrike || attacker?.noExhaustNextStrike);
+  if (hasNoExhaustNext) {
+    if (aUnit?.noExhaustNextStrike) delete aUnit.noExhaustNextStrike;
+    if (attacker?.noExhaustNextStrike) delete attacker.noExhaustNextStrike;
+    addLogEntry(`<strong style="color:#38bdf8;">${aUnit.name}</strong> did not exhaust on their strike!`);
+  } else if (!hasMultiStrike) {
     if (currentClash.aInfo.type === 'skill') attackerPlayer.hero.isExhausted = true;
     else {
       attacker.isExhausted = true;

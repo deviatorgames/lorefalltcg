@@ -301,6 +301,18 @@
         shortDesc: "Cannot be the target of.",
         fullText: "Protection (Cannot be the target of.)"
       },
+      "Protection from Ranged": {
+        name: "Protection from Ranged",
+        icon: "🛡️",
+        shortDesc: "Cannot be targeted by any ranged strike or ability.",
+        fullText: "Protection from any ranged strike or ability."
+      },
+      "No Exhaust": {
+        name: "No Exhaust",
+        icon: "⚡",
+        shortDesc: "Does not exhaust on their next strike.",
+        fullText: "Does not exhaust on their next strike."
+      },
       "Revive": {
         name: "Revive",
         icon: "✨",
@@ -1034,6 +1046,67 @@
         effectTarget: "targetEnemyAlly",
         effectDuration: "thisTurn",
         recommended: "[Mana:2] Once per turn, target enemy ally gets Blind this turn. Blind (Enemies targeted by affected character roll chance for evasion.)"
+      },
+      {
+        name: "Holy Knight of Aureon (Strike 2: Protection from Ranged/Ability)",
+        category: "triggered",
+        trigEvent: "onStrike",
+        trigStrikeNum: 2,
+        trigStrikeZone: "any",
+        effectType: "keyword_grant",
+        effectKeyword: "Protection from Ranged",
+        effectTarget: "targetCharacter",
+        effectDuration: "untilNextTurn",
+        recommended: "Strike 2: Target character has protection from any ranged strike or ability until your next turn."
+      },
+      {
+        name: "Righteous Minion ([Mana:1] Target Blind)",
+        category: "activated",
+        actCostType: "mana",
+        actManaCost: 1,
+        effectType: "keyword_grant",
+        effectKeyword: "Blind",
+        effectTarget: "targetCharacter",
+        effectDuration: "thisTurn",
+        recommended: "[Mana:1] Target character has Blind this turn.\n\n(Blind: Characters targeted by affected character roll chance for evasion.)"
+      },
+      {
+        name: "Blade of Divinity (+1 Ranged per Health Gained)",
+        category: "static",
+        staticConditionMode: "scaling",
+        staticScaling: "health_gained_turn",
+        effectType: "stat_buff",
+        effectStat: "ranged attack",
+        effectAmount: 1,
+        recommended: "Blade of Divinity gets +1 ranged attack for every 1 health that was gained this turn."
+      },
+      {
+        name: "Guiding Beacon (Low-Health Allies +2 Health)",
+        category: "static",
+        staticConditionMode: "always",
+        effectType: "custom",
+        customEffectText: "Allies you control with 3 health or lower get +2 health.",
+        recommended: "Allies you control with 3 health or lower get +2 health."
+      },
+      {
+        name: "Annointed Herald (Heal -> Next Strike No Exhaust)",
+        category: "triggered",
+        trigEvent: "onHeal",
+        trigHealSubject: "friendlyOrHero",
+        effectType: "keyword_grant",
+        effectKeyword: "No Exhaust",
+        effectTarget: "targetCharacter",
+        effectDuration: "permanent",
+        recommended: "Whenever you or an ally you control gains health, target character does not exhaust their next strike."
+      },
+      {
+        name: "Gilded Conscripts (2 Covenant Conscript Tokens)",
+        category: "activated",
+        actCostType: "free",
+        effectType: "token",
+        tokenName: "Covenant Conscript",
+        tokenAmount: 2,
+        recommended: "You get 2 Covenant Conscript tokens."
       }
     ];
 
@@ -1135,7 +1208,7 @@
         return `${tgtPrefix} +${amt} ${statName}${dur ? ' ' + dur : ''}${scaleSuffix}.`;
       }
       if (s.effectType === 'keyword_grant') {
-        const dur = s.effectDuration === 'thisStrike' ? 'this strike' : (s.effectDuration === 'permanent' ? '' : 'this turn');
+        const dur = s.effectDuration === 'thisStrike' ? 'this strike' : (s.effectDuration === 'untilNextTurn' ? 'until your next turn' : (s.effectDuration === 'permanent' ? '' : 'this turn'));
         const durSuffix = dur ? ' ' + dur : '';
         const kw = s.effectKeyword || 'Freeze';
         const subj = getEffectTargetSubject(s.effectTarget, cName);
@@ -1188,6 +1261,12 @@
         }
         if (kw === 'Overcharge') {
           return `${subj} ${isYou ? 'get' : 'gets'} Overcharge. Overcharge (For every charge this character has above it's base threshold, they get +1 power.)`;
+        }
+        if (kw === 'Protection from Ranged') {
+          return `${subj} ${isYou ? 'have' : 'has'} protection from any ranged strike or ability${durSuffix}.`;
+        }
+        if (kw === 'No Exhaust') {
+          return `${subj} ${isYou ? 'do' : 'does'} not exhaust their next strike.`;
         }
         return `${subj} ${isYou ? 'get' : 'gets'} ${kw}${durSuffix}.`;
       }
@@ -1342,7 +1421,7 @@
         return `give ${tgt} +${amt} ${statName}${dur ? ' ' + dur : ''}${scaleSuffix}.`;
       }
       if (s.effectType === 'keyword_grant') {
-        const dur = s.effectDuration === 'thisStrike' ? 'this strike' : (s.effectDuration === 'permanent' ? '' : 'this turn');
+        const dur = s.effectDuration === 'thisStrike' ? 'this strike' : (s.effectDuration === 'untilNextTurn' ? 'until your next turn' : (s.effectDuration === 'permanent' ? '' : 'this turn'));
         const durSuffix = dur ? ' ' + dur : '';
         const kw = s.effectKeyword || 'Freeze';
         const obj = getEffectTargetObject(s.effectTarget, cName);
@@ -1702,6 +1781,7 @@
         }
 
         if (s.trigEvent === 'onHeal') {
+          if (s.trigHealSubject === 'friendlyOrHero') return `Whenever you or an ally you control gains health, ${fullOutcome}`;
           if (s.trigHealSubject === 'friendlyAlly') return `Whenever an ally you control gains health, ${fullOutcome}`;
           if (s.trigHealSubject === 'character') return `Whenever a character gains health, ${fullOutcome}`;
           return `Whenever you gain health, ${fullOutcome}`;
@@ -1814,6 +1894,9 @@
         if (s.staticConditionMode === 'scaling') {
           if (s.staticScaling === 'per_charge') {
             return `${cName} gets +${s.effectAmount || 1} ${s.effectStat || 'ranged attack'} for every charge on it.`;
+          }
+          if (s.staticScaling === 'health_gained_turn') {
+            return `${cName} gets +${s.effectAmount || 1} ${s.effectStat || 'ranged attack'} for every 1 health that was gained this turn.`;
           }
           if (s.staticScaling === 'discard_count') {
             return `${cName}'s ranged attack is equal to the total number of allies, skills, and synergies in your discard pile.`;
@@ -3194,6 +3277,7 @@
                           <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">2. Who gains health?</label>
                           <select value={trigHealSubject} onChange={e => { setTrigHealSubject(e.target.value); setIsManualEdit(false); }} className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200">
                             <option value="hero">You (Your Hero)</option>
+                            <option value="friendlyOrHero">You or an ally you control</option>
                             <option value="friendlyAlly">An ally you control</option>
                             <option value="character">Any character</option>
                           </select>
@@ -3384,6 +3468,7 @@
                           <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">2. Scaling Factor</label>
                           <select value={staticScaling} onChange={e => { setStaticScaling(e.target.value); setIsManualEdit(false); }} className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200">
                             <option value="per_charge">For every charge token on this card</option>
+                            <option value="health_gained_turn">For every 1 health gained this turn</option>
                             <option value="discard_count">Total cards in your discard pile</option>
                           </select>
                         </div>
@@ -3750,6 +3835,7 @@
                           <select value={effectDuration} onChange={e => { setEffectDuration(e.target.value); setIsManualEdit(false); }} className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200">
                             <option value="thisTurn">This Turn</option>
                             <option value="thisStrike">This Strike</option>
+                            <option value="untilNextTurn">Until Your Next Turn</option>
                             <option value="permanent">Permanent / Continuous</option>
                           </select>
                         </div>
@@ -3765,6 +3851,7 @@
                           <datalist id="builder-token-list">
                             <option value="Korvas Soldier" />
                             <option value="Elf Companion" />
+                            <option value="Covenant Conscript" />
                           </datalist>
                         </div>
                         <div>

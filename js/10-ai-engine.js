@@ -1612,9 +1612,9 @@ function checkAIAction() {
                   }
               } else {
                   let validTargets = [];
-                  if (bzEmpty || hasOverreach) validTargets.push({ t: 'hero', s: 0, u: opp.hero });
-                  opp.battleZone.forEach((u, i) => { if (u) validTargets.push({ t: 'bz', s: i, u }); });
-                  opp.bench.forEach((u, i) => { if (u) validTargets.push({ t: 'bench', s: i, u }); });
+                  if ((bzEmpty || hasOverreach) && !checkKeyword(opp.hero, opp, "protectionFromRanged")) validTargets.push({ t: 'hero', s: 0, u: opp.hero });
+                  opp.battleZone.forEach((u, i) => { if (u && !checkKeyword(u, opp, "protectionFromRanged")) validTargets.push({ t: 'bz', s: i, u }); });
+                  opp.bench.forEach((u, i) => { if (u && !checkKeyword(u, opp, "protectionFromRanged")) validTargets.push({ t: 'bench', s: i, u }); });
 
                   if (validTargets.length > 0) {
                       if (diff === "EASY" && Math.random() < 0.35) {

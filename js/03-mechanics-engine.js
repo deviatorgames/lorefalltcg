@@ -441,6 +441,8 @@ function evaluateCondition(condition, card, context) {
   }
   if (condition.type === "isVanguard") return p.battleZone[0] === card;
   if (condition.type === "enemyDefeatedThisTurn") return Boolean(p && p.defeatedEnemyAllyThisTurn);
+  if (condition.type === "healthGainedThisTurn") return (gameState.healthGainedThisTurn || 0) > 0;
+  if (condition.type === "friendlyHealed") return Boolean(p && context.triggerPlayer && isSameTeam(p.index, context.triggerPlayer.index));
   if (condition.type === "enemyTookNonCombatDamageThisTurn") return Boolean(gameState.enemyTookNonCombatDamageThisTurn);
   if (condition.type === "rollValue") return context.rollValue === condition.value;
   
@@ -977,8 +979,15 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
     else if (effect.action === "grantKeyword") {
        if (effect.duration === "thisStrike") target["strikeTemp_" + effect.value] = true;
        else if (effect.duration === "untilUsed") target["persistent_" + effect.value] = true;
-       else target["temp_" + effect.value] = true;
+       else if (effect.duration === "untilNextTurn") {
+         target["untilNextTurn_" + effect.value] = true;
+         target["untilNextTurnOwner_" + effect.value] = context.triggerPlayer ? context.triggerPlayer.index : gameState.activePlayerIndex;
+       } else target["temp_" + effect.value] = true;
        addLogEntry(`${target.name} gains ${effect.value}!`);
+    }
+    else if (effect.action === "grantNoExhaustNextStrike") {
+       target.noExhaustNextStrike = true;
+       addLogEntry(`${target.name} will not exhaust on their next strike!`);
     }
     else if (effect.action === "forceChanceWin") {
        target.temp_autoChanceWin = true;
@@ -994,7 +1003,8 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
                const want = effect.targetCardName.trim().toLowerCase().replace(/[’‘]/g, "'");
                const cNameNorm = (c.name || "").trim().toLowerCase().replace(/[’‘]/g, "'");
                const cIdNorm = (c.id || "").trim().toLowerCase().replace(/[’‘]/g, "'");
-               if (cNameNorm !== want && cIdNorm !== want && !cNameNorm.includes(want)) return false;
+               const isPiousAlias = (want === "pious' armor" && cNameNorm === "pious' chestplate");
+               if (!isPiousAlias && cNameNorm !== want && cIdNorm !== want && !cNameNorm.includes(want)) return false;
            }
            if (effect.targetType && c.type !== effect.targetType) return false;
            if (effect.targetLevel) {
@@ -1121,6 +1131,39 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
   }
 }
 
+function syncFriendlyHealthAuras() {
+  if (!gameState || !Array.isArray(gameState.players)) return;
+  gameState.players.forEach(p => {
+    if (!p || p.isEliminated) return;
+    const auraMods = [];
+    (p.synergies || []).forEach(syn => {
+      if (!syn || !syn.mechanics || !syn.mechanics.staticModifiers) return;
+      syn.mechanics.staticModifiers.forEach(mod => {
+        if (mod && mod.effect && mod.effect.action === "buffHealthAura" && mod.effect.target === "allFriendlyAllies") {
+          if (evaluateCondition(mod.condition, syn, { triggerPlayer: p })) auraMods.push(mod.effect);
+        }
+      });
+    });
+    [...(p.battleZone || []), ...(p.bench || [])].forEach(ally => {
+      if (!ally) return;
+      let newBonus = 0;
+      const baseH = ally.health || 0;
+      auraMods.forEach(eff => {
+        if (eff.maxBaseHealth === undefined || baseH <= eff.maxBaseHealth) {
+          newBonus += (eff.amount || 0);
+        }
+      });
+      const oldBonus = ally._beaconHealthBonus || 0;
+      const delta = newBonus - oldBonus;
+      if (delta !== 0) {
+        ally.maxHealth = Math.max(1, (ally.maxHealth || ally.health) + delta);
+        ally.currentHealth = Math.max(1, (ally.currentHealth || ally.health) + delta);
+        ally._beaconHealthBonus = newBonus;
+      }
+    });
+  });
+}
+
 function countControlled(player, unitClassOrRace, excludeCard) {
   if (!player || !unitClassOrRace) return 0;
   let count = 0;
@@ -1245,6 +1288,7 @@ function getStat(card, statName, player) {
           let val = mod.effect.value || mod.effect.stats[statName];
           if (mod.effect.multiplier === "controlledSoldiers") val *= countControlled(player, "Soldier", mod.condition?.excludeSelf ? card : null);
           if (mod.effect.multiplier === "currentCharge") val *= (card.charge || 0);
+          if (mod.effect.multiplier === "healthGainedThisTurn") val *= Math.floor((gameState.healthGainedThisTurn || 0) / (mod.effect.perAmount || 1));
           if (mod.effect.multiplier === "discardCount" && player) {
             val *= (player.discard || []).filter(c => c && (c.type === "Ally" || c.type === "Skill" || c.type === "Synergy")).length;
           }
