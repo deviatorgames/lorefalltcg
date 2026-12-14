@@ -1107,6 +1107,24 @@
         tokenName: "Covenant Conscript",
         tokenAmount: 2,
         recommended: "You get 2 Covenant Conscript tokens."
+      },
+      {
+        name: "Aureon's Blessing (Double Ally Health Gained)",
+        category: "triggered",
+        trigEvent: "onHeal",
+        trigHealSubject: "friendlyAlly",
+        effectType: "custom",
+        customEffectText: "they gain twice that amount instead.",
+        recommended: "Whenever an ally you control gains health, they gain twice that amount instead."
+      },
+      {
+        name: "Deflect (Cancel Target Ranged Strike)",
+        category: "activated",
+        actCostType: "free",
+        actFrequency: "once",
+        effectType: "custom",
+        customEffectText: "cancel target ranged strike.",
+        recommended: "Once per turn, cancel target ranged strike."
       }
     ];
 

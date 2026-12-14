@@ -667,6 +667,8 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
 
   let isMelee = (aInfo.card.attackType === "Melee");
   let isVanguard = (tType === 'bz' && tSlot === defenderPlayer.battleZone.findIndex(s => s !== null));
+  gameState.pendingCombatDeclaration = { aInfo, defenderPlayer, tType, tSlot, tUnit };
+  gameState.incomingStrikeCancelled = false;
 
   if (isMelee && isVanguard) {
       let step1Choice = await getClashChoice([
@@ -678,7 +680,18 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
       if (step1Choice === "flash") {
           clearCombatDeclarationOverlay();
           await openFlashStackMenuAsync(defenderPlayer);
+          if (gameState.incomingStrikeCancelled) {
+              gameState.incomingStrikeCancelled = false;
+              gameState.pendingCombatDeclaration = null;
+              gameState.strikesUsed += 1; updateStrikePips();
+              addLogEntry(`<strong style="color:#38bdf8;">Strike Cancelled:</strong> The incoming strike was cancelled — resolves without combat (Strike used).`);
+              if (typeof showToast === 'function') showToast("Incoming strike cancelled!");
+              renderAll();
+              if (onlineSession.active) broadcastOnlineState();
+              return;
+          }
           if (!isStrikeAttackerAlive(aInfo)) {
+              gameState.pendingCombatDeclaration = null;
               return await executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUnit, false, null, []);
           }
           return await promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlot, tUnit);
@@ -722,11 +735,23 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
   if (step2Choice === "flash") {
       clearCombatDeclarationOverlay();
       await openFlashStackMenuAsync(defenderPlayer);
+      if (gameState.incomingStrikeCancelled) {
+          gameState.incomingStrikeCancelled = false;
+          gameState.pendingCombatDeclaration = null;
+          gameState.strikesUsed += 1; updateStrikePips();
+          addLogEntry(`<strong style="color:#38bdf8;">Strike Cancelled:</strong> The incoming strike was cancelled — resolves without combat (Strike used).`);
+          if (typeof showToast === 'function') showToast("Incoming strike cancelled!");
+          renderAll();
+          if (onlineSession.active) broadcastOnlineState();
+          return;
+      }
       if (!isStrikeAttackerAlive(aInfo)) {
+          gameState.pendingCombatDeclaration = null;
           return await executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUnit, false, null, []);
       }
       return await promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlot, tUnit);
   }
+  gameState.pendingCombatDeclaration = null;
 
   const promptDefenderCounterWeapons = async (defChar, counterAtkType) => {
       let chosenWeapons = [];
@@ -1274,7 +1299,9 @@ function renderClashScreen() {
       ? currentClash._logChunks.join('')
       : "";
   }
-  let atkDie = currentClash.attacker.temp_overrideAttackDie || currentClash.attacker.attack || "D4";
+  let atkDie = (currentClash.attacker.temp_overrideAttackValue !== undefined && currentClash.attacker.temp_overrideAttackValue !== null)
+    ? String(currentClash.attacker.temp_overrideAttackValue)
+    : (currentClash.attacker.temp_overrideAttackDie || currentClash.attacker.attack || "D4");
   if (currentClash.attacker.mechanics && currentClash.attacker.mechanics.staticModifiers) {
       for (let mod of currentClash.attacker.mechanics.staticModifiers) {
           if (mod.effect && mod.effect.action === "overrideAttackDie" && evaluateCondition(mod.condition, currentClash.attacker, { triggerPlayer: currentClash.attackerPlayer })) {
@@ -2179,7 +2206,10 @@ async function rollClashDefender() {
           }
       }
 
-      if (counterActor.attack) {
+      if (counterActor.temp_overrideAttackValue !== undefined && counterActor.temp_overrideAttackValue !== null) {
+          totalDieRoll = counterActor.temp_overrideAttackValue * (isCrit ? 2 : 1);
+          logMsg += `Attack Override: <strong>${counterActor.temp_overrideAttackValue}</strong> flat attack ${isCrit ? "<span class='log-crit'>(CRIT! -> " + totalDieRoll + ")</span>" : ""}<br>`;
+      } else if (counterActor.attack) {
           const cDie = getEffectiveAttackDie(counterActor, currentClash.defenderPlayer) || counterActor.attack || "D4"; 
           const counterEquipCallout = eligibleDefWeapons.length > 0
               ? `<div style="color:#fbbf24; font-weight:700; margin-top:4px;">⚔️ Using Equipment Bonus: ${eligibleDefWeapons.map(w => w.name).join(', ')}</div>`
@@ -2823,9 +2853,8 @@ async function closeClashAndApply(forceClose = false) {
           if (aUnit.currentHealth < maxH) {
               aUnit.currentHealth = Math.min(maxH, aUnit.currentHealth + 1);
               addLogEntry(`<strong style="color:#10b981;">Leach:</strong> ${aUnit.name} gained 1 Health!`);
-              if (aUnit === attackerPlayer.hero) {
-                  await executeHook(attackerPlayer.hero, 'onHeal', { triggerPlayer: attackerPlayer, healAmount: 1 });
-              }
+              gameState.healthGainedThisTurn = (gameState.healthGainedThisTurn || 0) + 1;
+              await dispatchGlobalHook('onHeal', { triggerPlayer: attackerPlayer, healedTarget: aUnit, amount: 1, healAmount: 1 });
           }
       }
   }

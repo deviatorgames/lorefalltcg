@@ -974,6 +974,7 @@ window.addEventListener('resize', () => {
 
 function getEffectiveAttackDie(card, player) {
   if (!card) return "D4";
+  if (card.temp_overrideAttackValue !== undefined && card.temp_overrideAttackValue !== null) return String(card.temp_overrideAttackValue);
   if (card.temp_overrideAttackDie) return card.temp_overrideAttackDie;
   let atkDie = card.attack;
   if (card.mechanics && Array.isArray(card.mechanics.staticModifiers)) {

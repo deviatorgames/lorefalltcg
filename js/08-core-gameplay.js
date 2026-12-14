@@ -12,18 +12,21 @@ async function drawCard(player, isFromAbility = false) {
 
 let _healHookDepth = 0;
 async function healCharacter(player, target, amount) {
+  const ownerP = gameState.players.find(pl => pl && (pl.hero === target || pl.battleZone.includes(target) || pl.bench.includes(target))) || player;
+  const healMult = typeof getFriendlyAllyHealMultiplier === 'function' ? getFriendlyAllyHealMultiplier(ownerP, target) : 1;
+  const effectiveAmt = amount * healMult;
   let actualGained = 0;
   if (target.type === "Hero") {
       const maxH = target.maxHealth || target.health;
       const prevH = target.currentHealth;
-      target.currentHealth = Math.min(maxH, target.currentHealth + amount);
+      target.currentHealth = Math.min(maxH, target.currentHealth + effectiveAmt);
       actualGained = target.currentHealth - prevH;
       addLogEntry(`${target.name} healed for ${actualGained} (Cap: ${maxH}).`);
   } else {
       const prevH = target.currentHealth;
-      target.currentHealth = target.currentHealth + amount;
+      target.currentHealth = target.currentHealth + effectiveAmt;
       actualGained = target.currentHealth - prevH;
-      addLogEntry(`${target.name} healed for ${actualGained} (New HP: ${target.currentHealth}).`);
+      addLogEntry(`${target.name} healed for ${actualGained}${healMult > 1 ? ` (doubled x${healMult}!)` : ''} (New HP: ${target.currentHealth}).`);
   }
   if (actualGained > 0 && _healHookDepth < 3) {
       gameState.healthGainedThisTurn = (gameState.healthGainedThisTurn || 0) + actualGained;

@@ -1666,7 +1666,7 @@ function checkAIAction() {
                           tType = choice.t; tSlot = choice.s; tUnit = choice.u;
                       }
                   } else {
-                      tType = 'hero'; tUnit = opp.hero;
+                      return { targetType: 'hero', targetSlot: 0, targetUnit: opp.hero, netDmg: 0, counterThreat: 0, worstCaseHeroCounter: 0, expDmg: 0, accProb: 0, isHeroLethal: false, isUnitKill: false, wouldKillHero: false, isNearHeroDeath: false, isSuicidalAlly: false, isZeroDmg: true, hasValidTarget: false };
                   }
               }
 
@@ -1697,7 +1697,7 @@ function checkAIAction() {
               const isSuicidalAlly = (att.type !== 'skill' && !isHeroLethal && !isUnitKill && !canTwoStrikeKillTarget && !isWorthwhileHeroChip && !hasBoardAdvantageTrade && counterThreat >= att.card.currentHealth && (att.card.manaCost || 0) >= 2 && !(stageInfo.isLethalMode && netDmg > 0));
               const isZeroDmg = (netDmg <= 0 && !stageInfo.isLethalMode);
 
-              return { targetType: tType, targetSlot: tSlot, targetUnit: tUnit, netDmg, counterThreat, worstCaseHeroCounter, expDmg, accProb, isHeroLethal, isUnitKill, wouldKillHero, isNearHeroDeath, isSuicidalAlly, isZeroDmg };
+              return { targetType: tType, targetSlot: tSlot, targetUnit: tUnit, netDmg, counterThreat, worstCaseHeroCounter, expDmg, accProb, isHeroLethal, isUnitKill, wouldKillHero, isNearHeroDeath, isSuicidalAlly, isZeroDmg, hasValidTarget: true };
           };
 
           // Precompute per-Hero ready Multi-Strike & top Skill scores
@@ -1727,6 +1727,7 @@ function checkAIAction() {
                   const att1Multi = isMultiAttacker(att1, att1P);
                   const att1CanRepeat = canMultiRepeat(att1, att1P);
                   const eval1 = evaluateAttackerTarget(att1);
+                  if (eval1.hasValidTarget === false) continue;
                   if (eval1.wouldKillHero) continue;
                   if (eval1.isZeroDmg && !(nextStrikeNum === 1 && hasHeroStrike1Trigger(att1, att1P))) continue;
 

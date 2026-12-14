@@ -446,6 +446,12 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
   if (/\bhas\s+knockback\s+this\s+strike\b/i.test(t)) {
     return { action: "grantKeyword", value: "knockback", target: "self", duration: "thisStrike" };
   }
+  if (/cancel\s+target\s+ranged\s+strike/i.test(t)) {
+    return { action: "cancelIncomingStrike", strikeType: "Ranged", target: "selfPlayer" };
+  }
+  if (/cancel\s+target\s+strike/i.test(t)) {
+    return { action: "cancelIncomingStrike", strikeType: "Any", target: "selfPlayer" };
+  }
   if (/does\s+not\s+exhaust\s+(?:on\s+)?(?:their|its|his|her)?\s*next\s+strike/i.test(t)) {
     const tgt = /target/i.test(t) ? guessTargetFromText(t) : "targetCharacter";
     return { action: "grantNoExhaustNextStrike", target: tgt };
@@ -559,9 +565,23 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
 }
 
 function inferMechanicsFromCardData(type, data, existingMechanics) {
-  // 1. Preserve existing hardcoded mechanics (guarantees Crusaders & Dominion starter cards never break)
-  if (existingMechanics && Object.keys(existingMechanics).length > 0) {
-    return JSON.parse(JSON.stringify(existingMechanics));
+  // 1. Preserve existing hardcoded mechanics only if they actually contain rules (ignore empty { staticModifiers:[], passiveAbilities:[], activatedAbilities:[] } snapshots)
+  if (existingMechanics && typeof existingMechanics === 'object') {
+    const hasRules = Boolean(
+      (existingMechanics.staticModifiers && existingMechanics.staticModifiers.length > 0) ||
+      (existingMechanics.passiveAbilities && existingMechanics.passiveAbilities.length > 0) ||
+      (existingMechanics.activatedAbilities && existingMechanics.activatedAbilities.length > 0) ||
+      existingMechanics.equipRestriction ||
+      existingMechanics.volleyOfArrowsMaxHits ||
+      existingMechanics.sliceAndDiceFlatDmg ||
+      existingMechanics.backstabClash ||
+      existingMechanics.strikeEndsCombatPhase ||
+      existingMechanics.luckyStrikeBase ||
+      existingMechanics.luckyStrikeProf
+    );
+    if (hasRules) {
+      return JSON.parse(JSON.stringify(existingMechanics));
+    }
   }
 
   const rawAbText = (data["Abilities"] || data.abilities || "").trim();
@@ -657,6 +677,14 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       mech.passiveAbilities.push({
         trigger: "onHeal",
         effect: { action: "vampiricRelay", target: "selfPlayer" }
+      });
+      return;
+    }
+
+    // Aureon's Blessing: "Whenever an ally you control gains health, they gain twice that amount instead."
+    if (/Whenever\s+an\s+ally\s+you\s+control\s+(?:gains?|recovers?)\s+health\s*,\s*(?:they|it)\s+(?:gain|gains|recover|recovers)\s+twice\s+that\s+amount\s+instead/i.test(clause)) {
+      mech.staticModifiers.push({
+        effect: { action: "doubleFriendlyAllyHeal", target: "allFriendlyAllies" }
       });
       return;
     }

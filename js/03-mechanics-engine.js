@@ -743,8 +743,20 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
                    ? (context.damage || 0)
                    : (effect.amount === "healAmount" ? (context.healAmount || context.amount || 0) : effect.amount)));
        if (amount > 0) {
-           target.currentHealth += amount; 
-           addLogEntry(`${target.name} gained +${amount} health this turn.`);
+           const ownerP = gameState.players.find(pl => pl && (pl.hero === target || pl.battleZone.includes(target) || pl.bench.includes(target))) || context.triggerPlayer;
+           const healMult = typeof getFriendlyAllyHealMultiplier === 'function' ? getFriendlyAllyHealMultiplier(ownerP, target) : 1;
+           const finalAmt = amount * healMult;
+           target.currentHealth += finalAmt; 
+           addLogEntry(`${target.name} gained +${finalAmt} health this turn${healMult > 1 ? ` (doubled x${healMult}!)` : ''}.`);
+           gameState.healthGainedThisTurn = (gameState.healthGainedThisTurn || 0) + finalAmt;
+           if (typeof _healHookDepth === 'undefined' || _healHookDepth < 3) {
+             if (typeof _healHookDepth !== 'undefined') _healHookDepth++;
+             try {
+               await dispatchGlobalHook('onHeal', { triggerPlayer: ownerP, healedTarget: target, amount: finalAmt });
+             } finally {
+               if (typeof _healHookDepth !== 'undefined') _healHookDepth = Math.max(0, _healHookDepth - 1);
+             }
+           }
        }
     }
     else if (effect.action === "dealDamage") {
@@ -989,6 +1001,23 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
        target.noExhaustNextStrike = true;
        addLogEntry(`${target.name} will not exhaust on their next strike!`);
     }
+    else if (effect.action === "cancelIncomingStrike") {
+       const decl = gameState.pendingCombatDeclaration;
+       const incomingCard = decl?.aInfo?.card || currentClash?.attacker;
+       if (!incomingCard) {
+         if (typeof showToast === 'function') showToast(`${sourceCard.name} can only be used in response to an incoming strike!`);
+         context.cancelled = true;
+         return;
+       }
+       const incomingType = incomingCard.attackType || "Melee";
+       if (effect.strikeType === "Ranged" && incomingType !== "Ranged") {
+         if (typeof showToast === 'function') showToast(`${sourceCard.name} can only cancel a Ranged strike!`);
+         context.cancelled = true;
+         return;
+       }
+       gameState.incomingStrikeCancelled = true;
+       addLogEntry(`<strong style="color:#38bdf8;">${sourceCard.name}:</strong> Cancelled the incoming ${incomingType} strike!`);
+    }
     else if (effect.action === "forceChanceWin") {
        target.temp_autoChanceWin = true;
        addLogEntry(`${target.name} is guaranteed to succeed their next Chance roll this turn!`);
@@ -1129,6 +1158,23 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
        }
     }
   }
+}
+
+function getFriendlyAllyHealMultiplier(ownerPlayer, target) {
+  if (!ownerPlayer || !target || target.type === "Hero") return 1;
+  let mult = 1;
+  const sources = [...(ownerPlayer.synergies || []), ...(ownerPlayer.battleZone || []), ...(ownerPlayer.bench || [])];
+  sources.forEach(src => {
+    if (!src || !src.mechanics || !src.mechanics.staticModifiers) return;
+    src.mechanics.staticModifiers.forEach(mod => {
+      if (mod && mod.effect && mod.effect.action === "doubleFriendlyAllyHeal") {
+        if (evaluateCondition(mod.condition, src, { triggerPlayer: ownerPlayer })) {
+          mult *= 2;
+        }
+      }
+    });
+  });
+  return mult;
 }
 
 function syncFriendlyHealthAuras() {
