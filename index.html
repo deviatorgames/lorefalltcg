@@ -6310,7 +6310,7 @@
                                 if (forgeCategory === 'Equipment' && (eqType === 'Armor' || eqType === 'Shield' || eqType === 'Accessory' || !eqType)) return false;
                             }
 
-                            if (["Attack", "Ranged Attack", "Power", "Power Modifier"].includes(key)) {
+                            if (["Attack", "Ranged Attack", "Power", "Power Modifier"].includes(key) && !(forgeCategory === 'Hero' && key === 'Power')) {
                                 if (forgeCategory === 'Equipment' && (eqType === 'Armor' || eqType === 'Shield' || eqType === 'Accessory' || !eqType)) return false;
                                 if (!at || at === "") return false;
                                 if (at === "Melee" && key === "Ranged Attack") return false;
@@ -7071,7 +7071,7 @@
                             if (cat === 'Equipment' && (eqType === 'Armor' || eqType === 'Shield' || eqType === 'Accessory' || !eqType)) return false;
                         }
 
-                        if (["Attack", "Ranged Attack", "Power", "Power Modifier"].includes(key)) {
+                        if (["Attack", "Ranged Attack", "Power", "Power Modifier"].includes(key) && !(cat === 'Hero' && key === 'Power')) {
                             if (cat === 'Equipment' && (eqType === 'Armor' || eqType === 'Shield' || eqType === 'Accessory' || !eqType)) return false;
                             if (!at || at === "") return false;
                             if (at === "Melee" && key === "Ranged Attack") return false;
