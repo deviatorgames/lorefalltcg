@@ -240,7 +240,7 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_add",
     title: "⚡ Allocating Charge (1 Mana ➔ +1 Charge)",
-    text: "Click <strong>'+ Add Charge'</strong> in the side panel to spend 1 Mana and charge Bastion Defender to <strong>⚡ 1/1</strong>.",
+    text: "Click <strong>'+ Add Charge'</strong> in the side panel to spend 1 Mana and give Bastion Defender <strong>1 Charge (⚡ 1)</strong>. Under Lorefall rules, <strong>1 Strike = 1 Charge</strong>!",
     taskPrompt: "Click '+ Add Charge' in the card preview panel.",
     getTargetEl: () => document.querySelector('#card-detail-modal button[onclick*="modifyChargeFromDetail"][onclick*=", 1)"]') || Array.from(document.querySelectorAll('#card-detail-modal button')).find(b => (b.textContent || '').includes("Add Charge")) || null,
     canClick: (target) => {
@@ -251,7 +251,7 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_close",
     title: "🛡️ Frontline Ready",
-    text: "Bastion Defender is fully charged (⚡ 1/1)! Close the preview panel to return to the board.",
+    text: "Bastion Defender is ready to strike (⚡ 1)! Close the preview panel to return to the board.",
     taskPrompt: "Click '✕ Close Preview' (or anywhere outside) to return to the board.",
     getTargetEl: () => document.getElementById('fc-side-close-btn') || document.querySelector('#card-detail-modal .fc-close'),
     canClick: () => true
@@ -309,7 +309,7 @@ const TUTORIAL_STEPS = [
   {
     id: "clash_roll",
     title: "🎲 The Clash Arena",
-    text: "Melee Damage equals <strong>Attack Die + Power</strong> (D4 + 0 = D4 damage).<br><br>Defense reduces damage flatly: <code>Damage - Defense = Final Damage</code>.<br><br>Counterstriking is optional: striking on your turn keeps Charge, but counterstriking expends Charge.<br><br>Both combatants strike simultaneously — click '🎲 Roll Attack' to clash!",
+    text: "Melee Damage equals <strong>Attack Die + Power</strong> (D4 + 0 = D4 damage).<br><br>Defense reduces damage flatly: <code>Damage - Defense = Final Damage</code>.<br><br>Both striking and counterstriking spend <strong>1 Charge (⚡)</strong>, and Single-Strike units exhaust until the start of your next turn.<br><br>Both combatants strike simultaneously — click '🎲 Roll Attack' to clash!",
     taskPrompt: "Click '🎲 Roll Attack' (or '🎲 Roll D4') to clash!",
     getTaskPrompt: () => getTutorialClashPrompt("Click '🎲 Roll Attack' to clash!"),
     getTargetEl: () => getTutorialClashTargetBtn(),
@@ -367,7 +367,7 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_sniper_select",
     title: "⚡ Select Sniper for Charging",
-    text: "Windrider Sniper requires <strong>3 Charge (⚡ 3/3)</strong>. On <strong>Desktop</strong>, click the pulsing <strong>⚡ Charge</strong> badge on her card or click her card to open its preview. On <strong>Mobile</strong>, <strong>press &amp; hold</strong> her card to open its preview and tap <strong>'+ Add Charge'</strong>.",
+    text: "Windrider Sniper needs <strong>1 Charge per strike</strong> (let's give her <strong>2 Charge ⚡</strong> for 2 Multi-Strike shots). On <strong>Desktop</strong>, click the pulsing <strong>⚡ Charge</strong> badge on her card or click her card to open its preview. On <strong>Mobile</strong>, <strong>press &amp; hold</strong> her card to open its preview and tap <strong>'+ Add Charge'</strong>.",
     taskPrompt: "Desktop: Click ⚡ or the card. Mobile: Press & hold Windrider Sniper to open preview.",
     getTargetEl: () => {
       const p = gameState?.players?.[0];
@@ -404,7 +404,7 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_sniper_add",
     title: "⚡ Charging Your Sniper",
-    text: "Click <strong>'+ Add Charge'</strong> in the side panel to invest 3 Mana and reach full <strong>⚡ 3/3 Charge</strong>.",
+    text: "Click <strong>'+ Add Charge'</strong> in the side panel to invest 2 Mana and give Windrider Sniper <strong>⚡ 2 Charge</strong> (enough for 2 strikes).",
     taskPrompt: "Click '+ Add Charge' in the side panel.",
     getTargetEl: () => document.querySelector('#card-detail-modal button[onclick*="modifyChargeFromDetail"][onclick*=", 1)"]') || Array.from(document.querySelectorAll('#card-detail-modal button')).find(b => (b.textContent || '').includes("Add Charge")) || null,
     canClick: (target) => {
@@ -415,7 +415,7 @@ const TUTORIAL_STEPS = [
   {
     id: "charge_sniper_close",
     title: "🏹 Ranged Unit Ready",
-    text: "Windrider Sniper is charged (⚡ 3/3)! Close the preview panel to proceed to combat.",
+    text: "Windrider Sniper is charged (⚡ 2)! Close the preview panel to proceed to combat.",
     taskPrompt: "Click '✕ Close Preview' (or anywhere outside) to return to the board.",
     getTargetEl: () => document.getElementById('fc-side-close-btn') || document.querySelector('#card-detail-modal .fc-close'),
     canClick: () => true
@@ -618,7 +618,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_bastion_deploy_bench",
     title: "🛡️ Deploy to the Bench (The Garrison Bonus)",
-    text: "In Lorefall, you choose where each summoned Ally is positioned:<br>• <strong style='color:#f43f5e;'>Battle Zone (Frontline)</strong>: Fights in active combat and guards your Hero.<br>• <strong style='color:#38bdf8;'>Bench (Reserve Line)</strong>: A safe zone sheltered behind your frontline.<br><br>Under official rules, <strong>any Ally on your Bench gains +1 Charge⚡ automatically at the end of each turn (the Garrison Bonus)</strong>!<br><br>Since you cannot attack on Turn 1 anyway, and we will not counterattack on Favar's first turn, deploy Bastion Defender to the <strong>Bench</strong>! He will gain his ⚡ 1/1 charge for free in the End Phase without spending any Mana!",
+    text: "In Lorefall, you choose where each summoned Ally is positioned:<br>• <strong style='color:#f43f5e;'>Battle Zone (Frontline)</strong>: Fights in active combat and guards your Hero.<br>• <strong style='color:#38bdf8;'>Bench (Reserve Line)</strong>: A safe zone sheltered behind your frontline.<br><br>Under official rules, <strong>any Ally on your Bench gains +1 Charge⚡ automatically at the end of each turn (the Garrison Bonus)</strong>!<br><br>Since you cannot attack on Turn 1 anyway, and we will not counterattack on Favar's first turn, deploy Bastion Defender to the <strong>Bench</strong>! He will gain 1⚡ Charge for free in the End Phase without spending any Mana!",
     taskPrompt: "Click 'Bench' in the deployment modal.",
     getTargetEl: () => {
       const btns = Array.from(document.querySelectorAll('#modal-actions button'));
@@ -632,7 +632,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn1_learn_slash_inspect",
     title: "⚔️ Learn Level 1 Skill — Slash",
-    text: "Click on <strong>Slash</strong> in your hand. Slash is a <strong>Level 1 Skill</strong> (costs <strong>1 Mana</strong>, D4 Melee Attack, 1 Charge Requirement).<br><br>Learning a Skill adds it to your Hero's Skill slots, enabling Athran to unleash martial strikes in combat!",
+    text: "Click on <strong>Slash</strong> in your hand. Slash is a <strong>Level 1 Skill</strong> (costs <strong>1 Mana</strong>, D4 Melee Attack, Single-Strike — 1 Charge per strike).<br><br>Learning a Skill adds it to your Hero's Skill slots, enabling Athran to unleash martial strikes in combat!",
     taskPrompt: "Click 'Slash' in your hand.",
     getTargetEl: () => {
       const p = gameState.players[0];
@@ -660,7 +660,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn1_learn_slash_callout",
     title: "⚔️ Bench Garrison & Skill Bonus Synergy",
-    text: "Look at your play area:<br>• <strong>Bastion Defender</strong> is on your Bench: in the End Phase, the <strong>Garrison Bonus</strong> will grant him +1 Charge (⚡ 1/1) for free!<br>• <strong>Slash</strong> is in Skill Slot 1: in the End Phase, the <strong>Skill Bonus</strong> will grant it +1 Charge (⚡ 1/1) for free!<br><br>By utilizing your Bench and Support Zone, you saved 2 Mana that would have been wasted on manual charging! Let's advance to the End Phase!",
+    text: "Look at your play area:<br>• <strong>Bastion Defender</strong> is on your Bench: in the End Phase, the <strong>Garrison Bonus</strong> will grant him +1 Charge (⚡ 1) for free!<br>• <strong>Slash</strong> is in Skill Slot 1: in the End Phase, you choose <strong>1 learned Skill</strong> for the <strong>Skill Bonus</strong> (+1 Charge, giving Slash ⚡ 1 for free)!<br><br>By utilizing your Bench and Support Zone, you saved 2 Mana that would have been wasted on manual charging! Let's advance to the End Phase!",
     taskPrompt: "Click 'Proceed to End Phase ▶'.",
     actionButtonText: "Proceed to End Phase ▶",
     getTargetEl: () => null,
@@ -705,7 +705,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn1_pass_turn",
     title: "🔁 Passing the Turn to Opponent",
-    text: "Look at your battlefield:<br>• You banked <strong>6 Gold Tokens</strong> (3 starting + 3 from trading Leather Tunic)!<br>• Bastion Defender is in Vanguard with <strong>⚡ 1/1 Charge</strong>.<br>• Slash received <strong>⚡ 1/1 Charge</strong> for free from the End Phase Skill Bonus!<br><br>Click <strong>'NEXT PHASE'</strong> to pass the turn to Scholar Favar Dahv and watch his Turn 1!",
+    text: "Look at your battlefield:<br>• You banked <strong>6 Gold Tokens</strong> (3 starting + 3 from trading Leather Tunic)!<br>• Bastion Defender is in Vanguard with <strong>⚡ 1 Charge</strong>.<br>• Slash received <strong>⚡ 1 Charge</strong> for free from the End Phase Skill Bonus!<br><br>Click <strong>'NEXT PHASE'</strong> to pass the turn to Scholar Favar Dahv and watch his Turn 1!",
     taskPrompt: "Click 'NEXT PHASE' to pass the turn to Favar Dahv.",
     getTargetEl: () => document.getElementById('btn-next-phase'),
     canClick: (t) => {
@@ -1006,7 +1006,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn2_advance_end",
     title: "⏳ Advance to End Phase (Garrison Bonus for Sniper!)",
-    text: "Favar Dahv was hit for 6 damage (down to 20 HP)! Bastion Defender stayed ready (un-exhausted) in your Vanguard so he can counterstrike on Favar's turn, and Slash's charge remains safe.<br><br>In the End Phase, <strong>Windrider Sniper on the Bench will gain +1 Charge from the Garrison Bonus (reaching ⚡ 2/3 Charge!)</strong><br><br>Click 'NEXT PHASE' to enter End Phase.",
+    text: "Favar Dahv was hit for 6 damage (down to 20 HP)! Slash spent its 1⚡ Charge on the strike, while Bastion Defender stayed ready (un-exhausted, 1⚡) in your Vanguard so he can counterstrike on Favar's turn.<br><br>In the End Phase, <strong>Windrider Sniper on the Bench will gain +1 Charge from the Garrison Bonus (reaching ⚡ 2 Charge!)</strong><br><br>Click 'NEXT PHASE' to enter End Phase.",
     taskPrompt: "Click 'NEXT PHASE' to enter End Phase.",
     getTargetEl: () => document.getElementById('btn-next-phase'),
     canClick: (t) => {
@@ -1150,7 +1150,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_bash_callout",
     title: "🌟 Proficiency 2 Active & Charging Bash",
-    text: "Look at Skill Slot 2: <strong>Bash is now learned!</strong><br><br>• <strong style='color:#a855f7;'>Sequential Leveling</strong>: Slot 2 Level 2 requires Slot 1 Level 1.<br>• <strong style='color:#fbbf24;'>Proficiency 2 Active</strong>: Unlocks <em>Aptitude (2x Advantage on attack rolls)</em>!<br><br>You have 2 Mana remaining. Let's spend 1 Mana to give Bash its first Charge (⚡ 1/2). During the End Phase, the Skill Bonus will grant the final Charge to make Bash ⚡ 2/2!",
+    text: "Look at Skill Slot 2: <strong>Bash is now learned!</strong><br><br>• <strong style='color:#a855f7;'>Sequential Leveling</strong>: Slot 2 Level 2 requires Slot 1 Level 1.<br>• <strong style='color:#fbbf24;'>Proficiency 2 Active</strong>: Unlocks <em>Aptitude (2x Advantage on attack rolls)</em>!<br><br>You have 2 Mana remaining. Let's spend 1 Mana to give Bash 1 Charge (⚡ 1), and 1 Mana to Windrider Sniper so she has 3 Charge (1 for Turn 3 + 2 for Turn 4)! During the End Phase, the Skill Bonus will let you give Bash +1 more Charge (⚡ 2)!",
     taskPrompt: "Click 'Charge Bash ▶'.",
     actionButtonText: "Charge Bash ▶",
     getTargetEl: () => null,
@@ -1170,7 +1170,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_add_bash_charge",
     title: "⚡ Allocate 1 Mana into Bash",
-    text: "Click <strong>'+ Add Charge'</strong> in the side panel to spend 1 Mana (2 -> 1 Mana) and give Bash ⚡ 1/2 Charge!",
+    text: "Click <strong>'+ Add Charge'</strong> in the side panel to spend 1 Mana (2 -> 1 Mana) and give Bash ⚡ 1 Charge!",
     taskPrompt: "Click '+ Add Charge'.",
     getTargetEl: () => document.querySelector('#card-detail-modal button[onclick*="modifyChargeFromDetail"][onclick*=", 1)"]'),
     canClick: (t) => {
@@ -1180,8 +1180,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   },
   {
     id: "id_turn3_close_bash_charge",
-    title: "⚡ Bash Charged (⚡ 1/2)",
-    text: "Bash now has ⚡ 1/2 Charge! Close the preview to allocate your remaining 1 Mana to Windrider Sniper.",
+    title: "⚡ Bash Charged (⚡ 1)",
+    text: "Bash now has ⚡ 1 Charge! Close the preview to allocate your remaining 1 Mana to Windrider Sniper.",
     taskPrompt: "Click '✕ Close Preview' (or anywhere outside).",
     getTargetEl: () => document.getElementById('fc-side-close-btn') || document.querySelector('#card-detail-modal .fc-close'),
     canClick: () => true
@@ -1189,7 +1189,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_select_sniper_charge",
     title: "🏹 Select Windrider Sniper in Battle Zone",
-    text: "You have 1 Mana remaining. Windrider Sniper currently has <strong>⚡ 2/3 Charge</strong>. On <strong>Desktop</strong>, click her pulsing <strong>⚡ Charge</strong> badge or click her card to open its preview. On <strong>Mobile</strong>, <strong>press &amp; hold</strong> her card to open its preview and allocate that final 1 Mana!",
+    text: "You have 1 Mana remaining. Windrider Sniper currently has <strong>⚡ 2 Charge</strong>. On <strong>Desktop</strong>, click her pulsing <strong>⚡ Charge</strong> badge or click her card to open its preview. On <strong>Mobile</strong>, <strong>press &amp; hold</strong> her card to open its preview and allocate that final 1 Mana!",
     taskPrompt: "Desktop: Click ⚡ or her card. Mobile: Press & hold Windrider Sniper to open preview.",
     getTargetEl: () => {
       const p = gameState.players[0];
@@ -1205,8 +1205,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   },
   {
     id: "id_turn3_add_sniper_charge",
-    title: "⚡ Bring Windrider Sniper to Full Charge (⚡ 3/3)",
-    text: "Click <strong>'+ Add Charge'</strong> in the side panel to spend your last 1 Mana (1 -> 0 Mana). Windrider Sniper reaches <strong>⚡ 3/3 Full Charge</strong>, unlocking her <strong>Multi-Strike</strong>!",
+    title: "⚡ Stockpile Charge on Windrider Sniper (⚡ 3)",
+    text: "Click <strong>'+ Add Charge'</strong> in the side panel to spend your last 1 Mana (1 -> 0 Mana). Windrider Sniper reaches <strong>⚡ 3 Charge</strong> — enough for 1 strike this turn and 2 Multi-Strike shots next turn!",
     taskPrompt: "Click '+ Add Charge'.",
     getTargetEl: () => document.querySelector('#card-detail-modal button[onclick*="modifyChargeFromDetail"][onclick*=", 1)"]'),
     canClick: (t) => {
@@ -1217,7 +1217,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_close_sniper_charge",
     title: "⚔️ Forces Fully Ready for Combat!",
-    text: "Windrider Sniper is now <strong>fully charged at ⚡ 3/3</strong>, and Bash has ⚡ 1/2 (ready for the End Phase Skill Bonus)! Close the preview to enter Combat!",
+    text: "Windrider Sniper now has <strong>⚡ 3 Charge</strong>, and Bash has ⚡ 1! Close the preview to enter Combat!",
     taskPrompt: "Click '✕ Close Preview' (or anywhere outside).",
     getTargetEl: () => document.getElementById('fc-side-close-btn') || document.querySelector('#card-detail-modal .fc-close'),
     canClick: () => true
@@ -1284,7 +1284,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn3_advance_end",
     title: "⚡ End Phase: The Skill Charge Bonus",
-    text: "Favar Dahv was hit for 6 damage (down to 20 HP)!<br><br>Under Lorefall rules, <strong>all Learned Skills gain +1 Charge⚡ automatically during the End Phase</strong> (Skill Bonus)!<br><br>Bash will gain +1 Charge, reaching <strong>⚡ 2/2</strong> (fully charged and ready for battle)!<br><br>Click 'NEXT PHASE' to enter End Phase.",
+    text: "Favar Dahv was hit for 6 damage (down to 20 HP), and Windrider Sniper spent 1⚡ (leaving <strong>⚡ 2 Charge</strong> for Turn 4)!<br><br>During the End Phase, you choose <strong>1 learned Skill</strong> to gain <strong>+1 Charge⚡</strong> (Skill Bonus) — granting Bash +1 Charge (<strong>⚡ 2</strong>)!<br><br>Click 'NEXT PHASE' to enter End Phase.",
     taskPrompt: "Click 'NEXT PHASE' to enter End Phase.",
     getTargetEl: () => document.getElementById('btn-next-phase'),
     canClick: (t) => {
@@ -1382,7 +1382,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_select_broadsword",
     title: "🗡️ Step 2: Inspect & Charge Sharpened Broadsword",
-    text: "Prince Athran is now armed with the Broadsword! Equipment cards have their own Charge Requirements.<br><br><strong>Desktop:</strong> Click the pulsing <strong>⚡ Charge</strong> badge on the <strong>Sharpened Broadsword</strong> popout above Athran, or click the popout to open its preview.<br><strong>Mobile:</strong> Tap the <strong>Sharpened Broadsword</strong> popout above Prince Athran to open its preview and charge it there!",
+    text: "Prince Athran is now armed with the Broadsword! Equipment Weapons also follow the same <strong>1 Charge per strike</strong> and <strong>Single-Strike / Multi-Strike</strong> rules as Allies and Skills: a <strong>Single-Strike</strong> weapon like Sharpened Broadsword exhausts after its bonus is used until the start of your next turn, while a <strong>Multi-Strike</strong> weapon stays ready to use again as long as it has Charge.<br><br><strong>Desktop:</strong> Click the pulsing <strong>⚡ Charge</strong> badge on the <strong>Sharpened Broadsword</strong> popout above Athran, or click the popout to open its preview.<br><strong>Mobile:</strong> Tap the <strong>Sharpened Broadsword</strong> popout above Prince Athran to open its preview and charge it there!",
     taskPrompt: "Click/tap the 'Sharpened Broadsword' popout above Prince Athran.",
     getTargetEl: () => document.querySelector('#p1-hero-slot .hero-equip-peek') || document.getElementById('p1-hero-slot'),
     canClick: (t) => {
@@ -1393,8 +1393,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_add_sword_charge",
     title: "⚡ Step 3: Spend 1 Mana to Charge Sharpened Broadsword",
-    text: "Notice the Broadsword's Charge requirement: <strong>⚡ 0/1</strong>. When fully charged, it adds +D4 Melee damage to Prince Athran's attacks!<br><br>Spend <strong>1 Mana</strong> (4 -> 3 Mana) to charge the Broadsword to <strong>⚡ 1/1</strong>!",
-    taskPrompt: "Click '+ Add Charge' (⚡ 0/1 -> 1/1).",
+    text: "Notice the Broadsword has <strong>⚡ 0 Charge</strong>. When charged (1⚡), it adds +D4 Melee damage to Prince Athran's attacks!<br><br>Spend <strong>1 Mana</strong> (4 -> 3 Mana) to charge the Broadsword to <strong>⚡ 1</strong>!",
+    taskPrompt: "Click '+ Add Charge' (⚡ 0 -> 1).",
     getTargetEl: () => document.querySelector('#card-detail-modal button[onclick*="modifyChargeFromDetail"]'),
     canClick: (t) => {
       const btn = document.querySelector('#card-detail-modal button[onclick*="modifyChargeFromDetail"]');
@@ -1403,8 +1403,8 @@ const INDEPTH_TUTORIAL_STEPS = [
   },
   {
     id: "id_turn4_close_sword_charge",
-    title: "🗡️ Broadsword Fully Charged!",
-    text: "The Sharpened Broadsword is now fully charged at <strong>⚡ 1/1</strong>!<br><br>Close the gear preview to return to the battlefield.",
+    title: "🗡️ Broadsword Charged!",
+    text: "The Sharpened Broadsword is now charged at <strong>⚡ 1</strong>!<br><br>Close the gear preview to return to the battlefield.",
     taskPrompt: "Click '✕' or outside modal to close preview.",
     getTargetEl: () => document.querySelector('#card-detail-modal .fc-close') || document.getElementById('fc-side-close-btn'),
     canClick: (t) => {
@@ -1417,7 +1417,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_advance_combat",
     title: "⚔️ Step 4: Advance to Combat Phase",
-    text: "Broadsword is charged (⚡ 1/1), Bash is charged (⚡ 2/2), and Windrider Sniper is charged (⚡ 3/3)! Advance to Combat Phase to execute the knockout sequence!",
+    text: "Broadsword is charged (⚡ 1), Bash is charged (⚡ 2), and Windrider Sniper has (⚡ 2) for 2 Multi-Strike shots! Advance to Combat Phase to execute the knockout sequence!",
     taskPrompt: "Click 'NEXT PHASE' to enter Combat Phase.",
     getTargetEl: () => document.getElementById('btn-next-phase'),
     canClick: (t) => {
@@ -1519,7 +1519,7 @@ const INDEPTH_TUTORIAL_STEPS = [
   {
     id: "id_turn4_target_favar_bash",
     title: "🗡️ Activate Broadsword Bonus & Target Favar Dahv",
-    text: "Click <strong>'Yes, Use Bonus'</strong> in the Weapon Charged prompt to add Sharpened Broadsword's +D4 Attack Die to Bash, then target enemy Hero <strong>Scholar Favar Dahv</strong> (`#p2-hero-slot`) to deliver Athran's crushing blow!",
+    text: "Click <strong>'Yes, Use Bonus'</strong> in the Weapon Charged prompt to spend <strong>1⚡</strong> and add Sharpened Broadsword's +D4 Attack Die to Bash (since it is a <strong>Single-Strike</strong> weapon, it will also exhaust until your next turn), then target enemy Hero <strong>Scholar Favar Dahv</strong> (`#p2-hero-slot`) to deliver Athran's crushing blow!",
     taskPrompt: "Click 'Yes, Use Bonus' -> Click enemy Hero Favar Dahv.",
     getTaskPrompt: () => {
       const modal = document.getElementById('game-modal');
@@ -2238,13 +2238,13 @@ function onTutorialAction(type, payload) {
       [...gameState.players[0].battleZone, ...gameState.players[0].bench].forEach(u => { if (u) { u.isExhausted = false; u.chargeAddedThisTurn = 0; } });
       if (gameState.gameMode === 'TUTORIAL') {
         if (gameState.players[0].battleZone[0]) {
-          gameState.players[0].battleZone[0].charge = Math.max(gameState.players[0].battleZone[0].charge || 0, gameState.players[0].battleZone[0].chargeReq || 1);
+          gameState.players[0].battleZone[0].charge = Math.max(gameState.players[0].battleZone[0].charge || 0, 1);
         }
         if (gameState.players[0].battleZone[1]) {
-          gameState.players[0].battleZone[1].charge = Math.max(gameState.players[0].battleZone[1].charge || 0, gameState.players[0].battleZone[1].chargeReq || 1);
+          gameState.players[0].battleZone[1].charge = Math.max(gameState.players[0].battleZone[1].charge || 0, 1);
         }
         if (gameState.players[0].bench[0]) {
-          gameState.players[0].bench[0].charge = Math.max(gameState.players[0].bench[0].charge || 0, gameState.players[0].bench[0].chargeReq || 1);
+          gameState.players[0].bench[0].charge = Math.max(gameState.players[0].bench[0].charge || 0, 1);
         }
       }
       if (currentStep.id === 'id_turn2_advance_combat') {
@@ -2265,12 +2265,12 @@ function onTutorialAction(type, payload) {
     } else if (currentStep.id === 'id_turn1_advance_end' && payload.phase === 'END') {
       const p1 = gameState.players[0];
       if (p1 && p1.skills[0]) {
-        p1.skills[0].charge = Math.min(p1.skills[0].chargeReq || 1, (p1.skills[0].charge || 0) + 1);
-        addLogEntry("<strong style='color:#a855f7;'>End Phase Skill Bonus:</strong> Slash gained +1 Charge⚡ (1/1)!");
+        p1.skills[0].charge = (p1.skills[0].charge || 0) + 1;
+        addLogEntry(`<strong style='color:#a855f7;'>End Phase Skill Bonus:</strong> Slash gained +1 Charge⚡ (${p1.skills[0].charge}⚡)!`);
       }
       if (p1 && p1.bench[0]) {
-        p1.bench[0].charge = Math.min(p1.bench[0].chargeReq || 1, (p1.bench[0].charge || 0) + 1);
-        addLogEntry("<strong style='color:#a855f7;'>Garrison Bonus:</strong> Bastion Defender on Bench gained +1 Charge⚡ (1/1)!");
+        p1.bench[0].charge = (p1.bench[0].charge || 0) + 1;
+        addLogEntry(`<strong style='color:#a855f7;'>Garrison Bonus:</strong> Bastion Defender on Bench gained +1 Charge⚡ (${p1.bench[0].charge}⚡)!`);
       }
       renderAll();
       advanceTutorialStep();
@@ -2282,7 +2282,7 @@ function onTutorialAction(type, payload) {
       const p1 = gameState.players[0];
       if (p1 && p1.bench[0]) {
         p1.bench[0].charge = 2;
-        addLogEntry("<strong style='color:#a855f7;'>Garrison Bonus:</strong> Windrider Sniper on Bench gained +1 Charge⚡ (2/3 Charge)!");
+        addLogEntry("<strong style='color:#a855f7;'>Garrison Bonus:</strong> Windrider Sniper on Bench gained +1 Charge⚡ (2⚡ Charge)!");
         renderAll();
       }
       advanceTutorialStep();
@@ -2294,7 +2294,7 @@ function onTutorialAction(type, payload) {
       const p1 = gameState.players[0];
       if (p1 && p1.skills[1]) {
         p1.skills[1].charge = 2;
-        addLogEntry("<strong style='color:#a855f7;'>End Phase Skill Bonus:</strong> Bash gained +1 Charge⚡ (2/2 full charge)!");
+        addLogEntry("<strong style='color:#a855f7;'>End Phase Skill Bonus:</strong> Bash gained +1 Charge⚡ (2⚡)!");
         renderAll();
       }
       advanceTutorialStep();

@@ -1070,13 +1070,13 @@ document.addEventListener('click', (e) => {
 
       // 4. Charge BZ allies or learned skills
       if (p.manaPool > 0 && typeof modifyCharge === 'function') {
-        const bzNeed = p.battleZone.findIndex(u => u && (u.charge || 0) < (u.chargeReq || 1));
+        const bzNeed = p.battleZone.findIndex(u => u && (u.charge || 0) < 1);
         if (bzNeed !== -1) {
           lastActionTs = now;
           modifyCharge(myIdx, 'bz', bzNeed, 1);
           return;
         }
-        const skNeed = p.skills.findIndex(s => s && (s.charge || 0) < (s.chargeReq || 1));
+        const skNeed = p.skills.findIndex(s => s && (s.charge || 0) < 1);
         if (skNeed !== -1) {
           lastActionTs = now;
           modifyCharge(myIdx, 'skill', skNeed, 1);
@@ -1098,14 +1098,14 @@ document.addEventListener('click', (e) => {
         }
       }
       if ((gameState.strikesUsed || 0) < (gameState.maxStrikes || 3) && typeof declareStrikeFromDetail === 'function') {
-        const atkBz = p.battleZone.findIndex(u => u && !u.isExhausted && (u.charge || 0) >= (u.chargeReq || 1));
+        const atkBz = p.battleZone.findIndex(u => u && !u.isExhausted && (u.charge || 0) >= 1);
         if (atkBz !== -1) {
           lastActionTs = now;
           declareStrikeFromDetail(myIdx, 'bz', atkBz);
           return;
         }
         if (p.hero && !p.hero.isExhausted) {
-          const atkSk = p.skills.findIndex(s => s && (s.charge || 0) >= (s.chargeReq || 1));
+          const atkSk = p.skills.findIndex(s => s && (s.charge || 0) >= 1);
           if (atkSk !== -1) {
             lastActionTs = now;
             declareStrikeFromDetail(myIdx, 'skill', atkSk);

@@ -100,9 +100,9 @@ function selectAITarget(aiPlayer, sourceCard, effect, targetType) {
 
   if (targetType === "targetSkill") {
     if (friendlySkills.length === 0) return null;
-    const uncharged = friendlySkills.filter(s => (s.charge || 0) < (s.chargeReq || 1));
+    const uncharged = friendlySkills.filter(s => (s.charge || 0) < 1);
     if (uncharged.length > 0) {
-      uncharged.sort((a, b) => ((a.chargeReq || 1) - (a.charge || 0)) - ((b.chargeReq || 1) - (b.charge || 0)));
+      uncharged.sort((a, b) => (b.skillLevel || 1) - (a.skillLevel || 1));
       return uncharged[0];
     }
     return friendlySkills[0];
@@ -111,16 +111,10 @@ function selectAITarget(aiPlayer, sourceCard, effect, targetType) {
   if (targetType === "targetAllyOrSkill") {
     if (act === "addCharge") {
       const candidates = [...aiPlayer.battleZone.filter(u => u !== null), ...friendlySkills, ...aiPlayer.bench.filter(u => u !== null)];
-      const uncharged = candidates.filter(c => (c.charge || 0) < (c.chargeReq || 1));
+      const uncharged = candidates.filter(c => (c.charge || 0) < 1);
       if (uncharged.length > 0) {
         if (diff === "EASY") return uncharged[Math.floor(Math.random() * uncharged.length)];
-        // Prefer units 1 charge away from attacking in Battle Zone or Skills
-        uncharged.sort((a, b) => {
-          const aNeed = (a.chargeReq || 1) - (a.charge || 0);
-          const bNeed = (b.chargeReq || 1) - (b.charge || 0);
-          if (aNeed !== bNeed) return aNeed - bNeed;
-          return (b.skillLevel || b.manaCost || 1) - (a.skillLevel || a.manaCost || 1);
-        });
+        uncharged.sort((a, b) => (b.skillLevel || b.manaCost || 1) - (a.skillLevel || a.manaCost || 1));
         return uncharged[0];
       }
       return candidates[0] || null;
@@ -131,9 +125,9 @@ function selectAITarget(aiPlayer, sourceCard, effect, targetType) {
     if (friendlyAllies.length === 0) return null;
     if (diff === "EASY") return friendlyAllies[Math.floor(Math.random() * friendlyAllies.length)];
     if (act === "addCharge") {
-      const uncharged = friendlyAllies.filter(u => (u.charge || 0) < (u.chargeReq || 1));
+      const uncharged = friendlyAllies.filter(u => (u.charge || 0) < 1);
       if (uncharged.length > 0) {
-        uncharged.sort((a, b) => ((a.chargeReq || 1) - (a.charge || 0)) - ((b.chargeReq || 1) - (b.charge || 0)));
+        uncharged.sort((a, b) => (b.manaCost || 1) - (a.manaCost || 1));
         return uncharged[0];
       }
     }
@@ -199,16 +193,16 @@ function selectAITarget(aiPlayer, sourceCard, effect, targetType) {
     }
     // Check if effect buffs Ranged or Melee/Power and pick a ready attacker of that type
     const wantsRanged = (primaryEffect?.stat === "rangedAttack" || primaryEffect?.stats?.rangedAttack);
-    const readyBZ = aiPlayer.battleZone.filter(u => u && !u.isExhausted && (u.charge || 0) >= (u.chargeReq || 1));
+    const readyBZ = aiPlayer.battleZone.filter(u => u && !u.isExhausted && (u.charge || 0) >= 1);
     if (wantsRanged) {
       const readyRangedAlly = readyBZ.find(u => u.attackType === "Ranged");
       if (readyRangedAlly) return readyRangedAlly;
-      const hasReadyRangedSkill = !aiPlayer.hero.isExhausted && aiPlayer.skills.some(s => s && s.attackType === "Ranged" && (s.charge || 0) >= (s.chargeReq || 1));
+      const hasReadyRangedSkill = !aiPlayer.hero.isExhausted && aiPlayer.skills.some(s => s && s.attackType === "Ranged" && (s.charge || 0) >= 1);
       if (hasReadyRangedSkill) return aiPlayer.hero;
     } else {
       const readyMeleeAlly = readyBZ.find(u => u.attackType === "Melee");
       if (readyMeleeAlly) return readyMeleeAlly;
-      const hasReadyMeleeSkill = !aiPlayer.hero.isExhausted && aiPlayer.skills.some(s => s && s.attackType === "Melee" && (s.charge || 0) >= (s.chargeReq || 1));
+      const hasReadyMeleeSkill = !aiPlayer.hero.isExhausted && aiPlayer.skills.some(s => s && s.attackType === "Melee" && (s.charge || 0) >= 1);
       if (hasReadyMeleeSkill) return aiPlayer.hero;
     }
     return readyBZ[0] || aiPlayer.battleZone.find(u => u !== null) || aiPlayer.hero;
@@ -604,7 +598,7 @@ async function spawnToken(player, tokenIdOrName, startReady = false, forcedZone 
     let token = JSON.parse(JSON.stringify(tData));
     token.instanceId = 'token_' + Math.random().toString(36).substr(2, 9);
     token.currentHealth = token.health;
-    token.charge = startReady ? (token.chargeReq || 1) : 0;
+    token.charge = startReady ? 1 : 0;
     token.ownerIndex = player.index;
 
     const openBz = player.battleZone.findIndex(s => s === null);
@@ -684,7 +678,7 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
        const p = context.triggerPlayer;
        let chosenEffect = effect.choices[0];
        const unchargedTargets = [...p.battleZone.filter(u => u !== null), ...p.skills.filter(s => s !== null)]
-         .filter(c => (c.charge || 0) < (c.chargeReq || 1));
+         .filter(c => (c.charge || 0) < 1);
        const addChargeChoice = effect.choices.find(ch => ch.action === "addCharge");
        const manaGainChoice = effect.choices.find(ch => ch.action === "resourceGain" && ch.type === "mana");
        if (PHASES[gameState.currentPhaseIndex] === "COMBAT" && addChargeChoice && unchargedTargets.length > 0) {
@@ -981,6 +975,10 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
        } else {
           if (effect.stat === "maxHealth") {
               target.maxHealth = (target.maxHealth || target.health) + resolvedVal;
+          } else if (effect.stat === "defenseDieRollModifier") {
+              const dieKey = isStrike ? 'strikeTempDefenseDice' : (effect.duration === 'permanent' ? 'persistentDefenseDice' : 'tempDefenseDice');
+              if (!Array.isArray(target[dieKey])) target[dieKey] = [];
+              target[dieKey].push(String(resolvedVal).toUpperCase());
           } else {
               let tempKey = (isStrike ? 'strikeTemp_' : 'temp') + effect.stat.charAt(0).toUpperCase() + effect.stat.slice(1);
               target[tempKey] = (target[tempKey] || 0) + resolvedVal;
@@ -1254,12 +1252,13 @@ function getStat(card, statName, player) {
       card.equipment.forEach(eq => {
           if (!eq) return;
           const isWeapon = Boolean(eq.attack || (eq.rangedAttack !== undefined && Number(eq.rangedAttack) > 0) || eq.powerModifier || (eq.equipmentType && eq.equipmentType.includes("Weapon")));
-          const reqEqCharge = isWeapon
-              ? ((eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1)
-              : eq.chargeReq;
+          const hasChargeNeed = isWeapon || eq.chargeReq !== undefined;
           let meetsCharge = true;
-          if (reqEqCharge !== undefined) {
-              if ((eq.charge || 0) < reqEqCharge) meetsCharge = false;
+          if (hasChargeNeed && (eq.charge || 0) < 1) {
+              meetsCharge = false;
+          }
+          if (isWeapon && eq.isExhausted) {
+              meetsCharge = false;
           }
           // If currently resolving a clash where this unit is attacking/counterstriking and the player explicitly declined a weapon bonus, do not add its weapon modifier
           if (isWeapon && currentClash) {
@@ -1344,9 +1343,10 @@ function getStat(card, statName, player) {
     });
   }
 
-  // Overcharge keyword: +1 power for every charge above base chargeReq threshold
-  if (statName === 'power' && card.chargeReq !== undefined && (card.charge || 0) > card.chargeReq && checkKeyword(card, player, "overcharge")) {
-    base += ((card.charge || 0) - card.chargeReq);
+  // Overcharge keyword: +1 power for every charge above 1 (or chargeReq for Equipment)
+  const overchargeBase = (card.type === "Equipment" || card.type === "Weapon") ? (card.chargeReq || 1) : 1;
+  if (statName === 'power' && card.chargeReq !== undefined && (card.charge || 0) > overchargeBase && checkKeyword(card, player, "overcharge")) {
+    base += ((card.charge || 0) - overchargeBase);
   }
 
   // Board-wide friendly aura modifiers (e.g. Inspiring Commander "+1 power to Soldiers", Sylvanglade Bowmaster "Other elves you control get +2 ranged attack")
@@ -1388,5 +1388,36 @@ function getStat(card, statName, player) {
   }
 
   return base;
+}
+
+/** Returns equipped Shield/Equipment & temporary/static Defense Die Roll Modifiers on `card`. */
+function getEquippedDefenseDieItems(card, player) {
+  if (!card) return [];
+  const items = [];
+  if (Array.isArray(card.equipment)) {
+    card.equipment.forEach(eq => {
+      if (!eq) return;
+      const meetsCharge = (eq.chargeReq === undefined || (eq.charge || 0) >= 1);
+      if (!meetsCharge) return;
+      if (eq.defenseDieRollModifier) {
+        items.push({ name: eq.name, defenseDieRollModifier: eq.defenseDieRollModifier, eqRef: eq });
+      }
+      if (eq.mechanics && Array.isArray(eq.mechanics.staticModifiers)) {
+        eq.mechanics.staticModifiers.forEach(mod => {
+          if (mod.effect && mod.effect.action === "statBonus" && mod.effect.stat === "defenseDieRollModifier" && mod.effect.target === "selfEquippedCharacter") {
+            if (evaluateCondition(mod.condition, eq, { triggerPlayer: player })) {
+              items.push({ name: eq.name, defenseDieRollModifier: String(mod.effect.value).toUpperCase() });
+            }
+          }
+        });
+      }
+    });
+  }
+  ['tempDefenseDice', 'strikeTempDefenseDice', 'persistentDefenseDice'].forEach(key => {
+    if (Array.isArray(card[key])) {
+      card[key].forEach(die => items.push({ name: card.name, defenseDieRollModifier: String(die).toUpperCase() }));
+    }
+  });
+  return items;
 }
 

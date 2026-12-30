@@ -6,6 +6,23 @@ async function drawCard(player, isFromAbility = false) {
   if (player.deck.length === 0) { addLogEntry(player.name + " Loot deck is empty!"); return null; }
   const c = player.deck.pop(); player.hand.push(c); addLogEntry(player.name + " drew 1 card (" + c.name + ").");
   player.cardsDrawnThisTurn += 1;
+  if (isFromAbility && !window.LOREFALL_SIM_FAST) {
+    if (!onlineSession.active || onlineSession.role === 'HOST') {
+      playCardDrawVisual(player, c);
+    }
+    if (onlineSession.active && onlineSession.role === 'HOST') {
+      sendOnlineBroadcast({
+        type: 'UI_DRAW_ANIMATION',
+        playerIndex: player.index,
+        card: {
+          name: c.name, type: c.type, subtype: c.subtype,
+          manaCost: c.manaCost, goldCost: c.goldCost,
+          abilities: typeof c.abilities === 'string' ? c.abilities : '',
+          image_url: c.image_url || ''
+        }
+      });
+    }
+  }
   await dispatchGlobalHook('onDrawCard', { triggerPlayer: player, isFromAbility });
   renderAll(); return c;
 }
@@ -122,24 +139,55 @@ async function setPhase(phaseName) {
         await dispatchGlobalHook('onChanceWin', { triggerPlayer: player, rollerUnit: pUnit });
       }
     }
+
+    const isTutorialCombat = typeof tutorialState !== 'undefined' && tutorialState && tutorialState.active;
+    if (!isTutorialCombat && (!onlineSession.active || onlineSession.role === 'HOST') && player && !player.isAI && typeof hasAnyAvailableStrikes === 'function' && !hasAnyAvailableStrikes(gameState.activePlayerIndex)) {
+      showToast("No strikes available — advancing to End Phase.");
+      await setPhase("END");
+      return;
+    }
   } else if (phaseName === "END") {
-    // Rulebook End Phase: Benched Allies (Garrison Bonus) and Learned Skills (Skill Bonus) gain +1 Charge upon entering End Phase.
+    // End Phase: Benched Allies (Garrison Bonus) gain +1 Charge; choose 1 learned Skill to gain +1 Charge.
     const isTutorialActive = typeof tutorialState !== 'undefined' && tutorialState && tutorialState.active;
     if (!isTutorialActive && player) {
       player.bench.forEach(ally => {
-        if (ally && ally.chargeReq !== undefined && (ally.charge || 0) < ally.chargeReq) {
+        if (ally && ally.chargeReq !== undefined) {
           ally.charge = (ally.charge || 0) + 1;
-          addLogEntry(`<strong style='color:#a855f7;'>Garrison Bonus:</strong> ${ally.name} on Bench gained +1 Charge⚡ (${ally.charge}/${ally.chargeReq}).`);
+          addLogEntry(`<strong style='color:#a855f7;'>Garrison Bonus:</strong> ${ally.name} on Bench gained +1 Charge⚡ (${ally.charge}⚡).`);
         }
       });
-      activeMembers.forEach(p => {
-        p.skills.forEach(skill => {
-          if (skill && skill.chargeReq !== undefined && (skill.charge || 0) < skill.chargeReq) {
-            skill.charge = (skill.charge || 0) + 1;
-            addLogEntry(`<strong style='color:#a855f7;'>End Phase Skill Bonus:</strong> ${skill.name} gained +1 Charge⚡ (${skill.charge}/${skill.chargeReq}).`);
+      for (const p of activeMembers) {
+        const learnedSkills = (p.skills || []).map((s, idx) => ({ skill: s, idx })).filter(x => x.skill && x.skill.chargeReq !== undefined);
+        if (learnedSkills.length === 1) {
+          const sk = learnedSkills[0].skill;
+          sk.charge = (sk.charge || 0) + 1;
+          addLogEntry(`<strong style='color:#a855f7;'>End Phase Skill Bonus:</strong> ${sk.name} gained +1 Charge⚡ (${sk.charge}⚡).`);
+        } else if (learnedSkills.length > 1) {
+          let chosenSkill = null;
+          if (p.isAI) {
+            learnedSkills.sort((a, b) => {
+              const aUncharged = (a.skill.charge || 0) === 0 ? 1 : 0;
+              const bUncharged = (b.skill.charge || 0) === 0 ? 1 : 0;
+              if (aUncharged !== bUncharged) return bUncharged - aUncharged;
+              return (b.skill.skillLevel || 1) - (a.skill.skillLevel || 1);
+            });
+            chosenSkill = learnedSkills[0].skill;
+          } else if (!onlineSession.active || isLocalPlayer(p.index)) {
+            const opts = learnedSkills.map(x => ({
+              text: `${x.skill.name} (Lv.${x.skill.skillLevel || 1} • ${x.skill.charge || 0}⚡)`,
+              value: x.skill
+            }));
+            chosenSkill = await showModalAsync("End Phase Skill Bonus", `Choose <strong>1</strong> learned Skill to gain <strong>+1 Charge⚡</strong>:`, opts);
+            if (!chosenSkill) chosenSkill = learnedSkills[0].skill;
+          } else {
+            chosenSkill = learnedSkills[0].skill;
           }
-        });
-      });
+          if (chosenSkill) {
+            chosenSkill.charge = (chosenSkill.charge || 0) + 1;
+            addLogEntry(`<strong style='color:#a855f7;'>End Phase Skill Bonus:</strong> ${chosenSkill.name} gained +1 Charge⚡ (${chosenSkill.charge}⚡).`);
+          }
+        }
+      }
     }
   }
   renderAll();
@@ -283,10 +331,17 @@ async function runManaPhase() {
     if (!p) return;
     if (p.hero) {
       if (p.hero.isFrozen) { p.hero.isFrozen = false; } else { p.hero.isExhausted = false; }
+      if (Array.isArray(p.hero.equipment)) {
+        p.hero.equipment.forEach(eq => { if (eq) eq.isExhausted = false; });
+      }
     }
     [...p.battleZone, ...p.bench].forEach(ally => {
       if (ally) {
+        ally.currentHealth = ally.maxHealth || ally.health;
         if (ally.isFrozen) { ally.isFrozen = false; } else { ally.isExhausted = false; }
+        if (Array.isArray(ally.equipment)) {
+          ally.equipment.forEach(eq => { if (eq) eq.isExhausted = false; });
+        }
       }
     });
     [p.hero, ...p.battleZone, ...p.bench, ...p.skills].forEach(u => {
@@ -374,10 +429,14 @@ async function resolveEndPhase() {
       : [activeP].filter(Boolean);
 
     // In Lorefall rules, unused mana persists and carries over across turns (mana is NOT reset to 0 in the End Phase).
-    // Exhaustion only resets at the beginning of each player's own turn (in resolveManaPhase).
+    // Exhaustion and Ally health damage only reset at the beginning of each player's own turn (in runManaPhase).
     gameState.players.forEach(p => {
         if (!p) return;
-        [...p.battleZone, ...p.bench].forEach(ally => { if (ally) { ally.currentHealth = ally.maxHealth || ally.health; ally.chargeAddedThisTurn = 0; } });
+        [...p.battleZone, ...p.bench].forEach(ally => {
+            if (ally) {
+                ally.chargeAddedThisTurn = 0;
+            }
+        });
         [p.hero, ...p.battleZone, ...p.bench, ...p.skills].forEach(u => {
             if (u) {
                 Object.keys(u).forEach(k => { if (k.startsWith("temp")) delete u[k]; });
@@ -693,32 +752,8 @@ function promptDeployAlly(player, cardIndex) {
           });
           discardedAlly.equipment = [];
         }
-        const leftoverCharge = discardedAlly.charge || 0;
         const allyOwner = gameState.players[discardedAlly.ownerIndex ?? player.index] || player;
         allyOwner.discard.push(discardedAlly);
-
-        if (choice === "bz" && leftoverCharge > 0) {
-          const eligibleBenchAllies = player.bench.filter(u => u && (u.charge || 0) < (u.chargeReq || 1));
-          if (eligibleBenchAllies.length > 0) {
-            let chosenHeir = null;
-            if (player.isAI || eligibleBenchAllies.length === 1) {
-              chosenHeir = eligibleBenchAllies[0];
-            } else {
-              const inheritOpts = eligibleBenchAllies.map(ally => ({
-                text: `${ally.name} (${ally.charge || 0}/${ally.chargeReq || 1} Charge)`,
-                value: ally
-              }));
-              chosenHeir = await showModalAsync("Charge Inheritance", `<strong>${discardedAlly.name}</strong> was discarded with ${leftoverCharge} Charge!<br>Choose a Benched Ally to inherit the Charge:`, inheritOpts);
-              if (!chosenHeir) chosenHeir = eligibleBenchAllies[0];
-            }
-            if (chosenHeir) {
-              const prevCh = chosenHeir.charge || 0;
-              chosenHeir.charge = Math.min(chosenHeir.chargeReq || 1, prevCh + leftoverCharge);
-              const gained = chosenHeir.charge - prevCh;
-              addLogEntry(`<strong style="color:#a855f7;">Charge Inheritance:</strong> <strong>${chosenHeir.name}</strong> on the Bench inherited <strong>+${gained} Charge</strong> from <strong>${discardedAlly.name}</strong> (${chosenHeir.charge}/${chosenHeir.chargeReq})!`);
-            }
-          }
-        }
         await dispatchGlobalHook('onAllyLeavePlay', { triggerPlayer: player, ally: discardedAlly });
         targetArr[targetSlot] = null;
       }
@@ -1060,7 +1095,7 @@ function modifyCharge(playerIndex, zone, slotIndex, delta, spenderIndex = null) 
     const currentStep = steps[tutorialState.stepIndex];
     if (currentStep) {
       if (currentStep.id === 'charge_sniper_add' || currentStep.id === 'charge_bench_add' || currentStep.id === 'charge_sniper_select' || currentStep.id === 'charge_bench_select') {
-        const needed = Math.max(1, (unit.chargeReq || 3) - (unit.charge || 0));
+        const needed = Math.max(1, 2 - (unit.charge || 0));
         const spend = Math.min(needed, spender.manaPool);
         spender.manaPool -= spend;
         unit.charge = (unit.charge || 0) + spend;

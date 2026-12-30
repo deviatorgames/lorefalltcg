@@ -88,8 +88,7 @@ function estimateCardExpectedDamage(card, player) {
     if (charUnit && charUnit.equipment) {
       charUnit.equipment.forEach(eq => {
         const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-        const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-        if (eqAtkType === "Ranged" && eq.rangedAttack && (eq.charge || 0) >= reqWCharge) {
+        if (!eq.isExhausted && eqAtkType === "Ranged" && eq.rangedAttack && (eq.charge || 0) >= 1) {
           bonusRng += Number(eq.rangedAttack) || 0;
         }
       });
@@ -136,8 +135,7 @@ function estimateCardExpectedDamage(card, player) {
     if (charUnit && charUnit.equipment) {
       charUnit.equipment.forEach(eq => {
         const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-        const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-        if (eqAtkType === "Melee" && (eq.charge || 0) >= reqWCharge) {
+        if (!eq.isExhausted && eqAtkType === "Melee" && (eq.charge || 0) >= 1) {
           if (eq.attack) {
             const eqMax = parseInt(String(eq.attack).replace(/\D/g, "")) || 4;
             avgDie += (eqMax + 1) / 2;
@@ -177,8 +175,7 @@ function estimateCardMaxDamage(card, player) {
     if (charUnit && charUnit.equipment) {
       charUnit.equipment.forEach(eq => {
         const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-        const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-        if (eqAtkType === "Ranged" && eq.rangedAttack && (eq.charge || 0) >= reqWCharge) {
+        if (!eq.isExhausted && eqAtkType === "Ranged" && eq.rangedAttack && (eq.charge || 0) >= 1) {
           bonusRng += Number(eq.rangedAttack) || 0;
         }
       });
@@ -210,8 +207,7 @@ function estimateCardMaxDamage(card, player) {
     if (charUnit && charUnit.equipment) {
       charUnit.equipment.forEach(eq => {
         const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-        const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-        if (eqAtkType === "Melee" && eq.attack && (eq.charge || 0) >= reqWCharge) {
+        if (!eq.isExhausted && eqAtkType === "Melee" && eq.attack && (eq.charge || 0) >= 1) {
           const eqDieMax = parseInt(String(eq.attack).replace(/\D/g, "")) || 0;
           maxDie += eqDieMax;
         }
@@ -360,7 +356,7 @@ function getAIGameStage(aiP, opp, diff) {
         const d = getEffectiveNetDamage(s, aiP, opp.hero, opp);
         const isMulti = s.strikeType === "Multi" || checkKeyword(s, aiP, "multiStrike");
         const maxRepeats = (s.name === "Tsunami" || s.id === "Skill_Tsunami" || s.id === "skill_tsunami")
-          ? Math.min(strikesRem, Math.max(1, (s.charge || 0) - (s.chargeReq || 4) + 1))
+          ? Math.min(strikesRem, Math.max(1, Math.floor((s.charge || 0) / 2)))
           : (isMulti ? strikesRem : 1);
         const entry = { d, overreach: checkKeyword(s, aiP, "overreach") || s.attackType === "Ranged", raw: estimateCardExpectedDamage(s, aiP) };
         if (isMulti) {
@@ -416,26 +412,22 @@ function calculateAccuracyProbability(card, player) {
 
 function getUnitOptimalChargeTarget(card, player, diff = null) {
   if (!card || card.chargeReq === undefined) return 0;
-  const baseReq = card.chargeReq || 1;
+  const isEquip = (card.type === "Equipment" || card.type === "Weapon");
+  if (isEquip) return 1;
+
   const profile = getAIDifficultyProfile(diff);
   const isMulti = card.strikeType === "Multi" || checkKeyword(card, player, "multiStrike");
-  const isTsunami = (card.name === "Tsunami" || card.id === "Skill_Tsunami" || card.id === "skill_tsunami");
-  const depletesChargeOnStrike = isTsunami ||
-    (card.text || card.abilities || "").toLowerCase().includes("deplete 1 charge") ||
-    Boolean(card.mechanics?.passiveAbilities?.some(p => p.effect?.action === "removeCharge" && p.trigger === "onStrikeDeclared"));
-
-  if (isMulti && depletesChargeOnStrike) {
-    const extraStrikes = Math.max(0, (gameState.maxStrikes || 3) - 1);
-    return baseReq + extraStrikes;
+  if (isMulti) {
+    return Math.max(2, (gameState.maxStrikes || 3));
   }
-  if (isMulti && profile.overchargeMultiTank && player && player.battleZone && player.battleZone[0] === card && (card.health || 0) >= 5 && baseReq <= 2) {
+  if (profile.overchargeMultiTank && player && player.battleZone && player.battleZone[0] === card && (card.health || 0) >= 5) {
     const opp = getPrimaryOpponentForPlayer(player.index);
-    const enemyThreatCount = opp ? opp.battleZone.filter(u => u && (u.charge || 0) >= (u.chargeReq || 1)).length : 0;
+    const enemyThreatCount = opp ? opp.battleZone.filter(u => u && (u.charge || 0) >= 1).length : 0;
     if (enemyThreatCount >= 2) {
-      return baseReq * 2;
+      return 2;
     }
   }
-  return baseReq;
+  return 1;
 }
 
 async function aiTryActivateAbilities(activeP, phaseName, diff, options = {}) {
@@ -714,7 +706,7 @@ async function manageAIFormation(pIdx, diff, stage = 'initial') {
       if (openBz === -1) break;
 
       const canStrikeFromBench = checkKeyword(bUnit, p, "canStrikeFromBench");
-      const canStrikeNow = (bUnit.charge || 0) >= (bUnit.chargeReq || 1) && !bUnit.isExhausted;
+      const canStrikeNow = (bUnit.charge || 0) >= 1 && !bUnit.isExhausted;
       const bzCount = p.battleZone.filter(Boolean).length;
       const isFragileToken = (bUnit.isToken || bUnit.currentHealth <= 1);
 
@@ -751,12 +743,12 @@ async function manageAIFormation(pIdx, diff, stage = 'initial') {
         if (!bUnit) continue;
         if (profile.useBenchGarrison && checkKeyword(bUnit, p, "canStrikeFromBench")) continue;
 
-        const canStrike = (bUnit.charge || 0) >= (bUnit.chargeReq || 1) && !bUnit.isExhausted;
+        const canStrike = (bUnit.charge || 0) >= 1 && !bUnit.isExhausted;
         const isSturdyBench = bUnit.currentHealth >= 5 || (getStat(bUnit, 'defense', p) || 0) >= 2;
 
         const weakBzIdx = p.battleZone.findIndex(u => {
           if (!u) return false;
-          if (canStrike && ((u.charge || 0) < (u.chargeReq || 1) || u.isExhausted)) return true;
+          if (canStrike && ((u.charge || 0) < 1 || u.isExhausted)) return true;
           if (diff === "HARD" && isSturdyBench && u.currentHealth <= 2 && (bUnit.charge || 0) >= (u.charge || 0)) return true;
           return false;
         });
@@ -775,14 +767,14 @@ async function manageAIFormation(pIdx, diff, stage = 'initial') {
         const bzUnits = p.battleZone.filter(Boolean);
         const retreatIdx = p.battleZone.findIndex((u, idx) => {
           if (!u) return false;
-          const cannotStrike = (u.charge || 0) < (u.chargeReq || 1) || u.isExhausted;
+          const cannotStrike = (u.charge || 0) < 1 || u.isExhausted;
           // Severely wounded ally (1 HP) who cannot strike retreats ONLY if another BZ ally remains to protect the Hero
           if (u.currentHealth === 1 && cannotStrike && bzUnits.length > 1) return true;
           if (profile.useBenchRetreat && stage === 'post_charge') {
             // Retreat non-Vanguard uncharged allies or Bench Strikers so they safely generate +1 Garrison Charge on Bench, keeping >=2 BZ defenders against heavy threats
             const minBzKeep = (oppThreatDmg >= 4) ? 3 : 2;
             if (checkKeyword(u, p, "canStrikeFromBench") && idx > 0 && bzUnits.length >= minBzKeep) return true;
-            if (idx > 0 && bzUnits.length >= minBzKeep && (u.charge || 0) < (u.chargeReq || 1) && u.id !== 'inspiring_commander') return true;
+            if (idx > 0 && bzUnits.length >= minBzKeep && (u.charge || 0) < 1 && u.id !== 'inspiring_commander') return true;
             // Protect valuable >=2 Charge carriers that cannot fight cleanly from dying on front line (if another BZ defender stays)
             if (idx > 0 && bzUnits.length >= 2 && (u.charge || 0) >= 2 && u.currentHealth <= 2 && cannotStrike) return true;
           }
@@ -1328,7 +1320,7 @@ function checkAIAction() {
           } else if (profile.useBenchGarrison) {
             const targetCharge = getUnitOptimalChargeTarget(u, activeP, diff);
             const need = targetCharge - (u.charge || 0);
-            const hasBzOpenOrSwap = activeP.battleZone.includes(null) || activeP.battleZone.some(bz => bz && ((bz.charge || 0) < (bz.chargeReq || 1) || bz.isExhausted));
+            const hasBzOpenOrSwap = activeP.battleZone.includes(null) || activeP.battleZone.some(bz => bz && ((bz.charge || 0) < 1 || bz.isExhausted));
             if (need > 0 && need <= activeP.manaPool && hasBzOpenOrSwap) {
               pushActiveUnit(u, false, -2);
             }
@@ -1363,7 +1355,7 @@ function checkAIAction() {
         });
 
         for (const cand of activeCandidates) {
-          const cap = cand.targetCharge || cand.unit.chargeReq || 1;
+          const cap = cand.targetCharge || 1;
           while (activeP.manaPool > 0 && (cand.unit.charge || 0) < cap) {
             cand.unit.charge = (cand.unit.charge || 0) + 1;
             activeP.manaPool -= 1;
@@ -1372,13 +1364,13 @@ function checkAIAction() {
       }
 
       // Priority 2: Charge matching Weapons on ready attackers (Hero weapons with ready Skill first)
-      const heroHasReadySkill = !activeP.hero.isExhausted && activeP.skills.some(s => s && (s.charge || 0) >= (s.chargeReq || 1));
+      const heroHasReadySkill = !activeP.hero.isExhausted && activeP.skills.some(s => s && (s.charge || 0) >= 1);
       const allEquip = [
         ...(activeP.hero.equipment || []).map(eq => ({ eq, prio: heroHasReadySkill ? 2 : 0 })),
-        ...activeP.battleZone.flatMap(u => (u && u.equipment) ? u.equipment.map(eq => ({ eq, prio: (u && !u.isExhausted && (u.charge || 0) >= (u.chargeReq || 1)) ? 1 : 0 })) : [])
+        ...activeP.battleZone.flatMap(u => (u && u.equipment) ? u.equipment.map(eq => ({ eq, prio: (u && !u.isExhausted && (u.charge || 0) >= 1) ? 1 : 0 })) : [])
       ].sort((a, b) => b.prio - a.prio).map(x => x.eq);
       for (const eq of allEquip) {
-        while (activeP.manaPool > 0 && eq && eq.chargeReq !== undefined && (eq.charge || 0) < eq.chargeReq) {
+        while (activeP.manaPool > 0 && eq && eq.chargeReq !== undefined && (eq.charge || 0) < 1) {
           eq.charge = (eq.charge || 0) + 1;
           activeP.manaPool -= 1;
         }
@@ -1401,8 +1393,9 @@ function checkAIAction() {
         const addSecondary = (u, isPassiveEligible) => {
           if (!u || u.chargeReq === undefined) return;
           const targetCharge = getUnitOptimalChargeTarget(u, activeP, diff);
-          const baseReq = u.chargeReq || 1;
-          // ResolveEndPhase gives +1 passive Charge (up to chargeReq) to Benched Allies and Learned Skills
+          const isEquip = (u.type === "Equipment" || u.type === "Weapon");
+          const baseReq = isEquip ? (u.chargeReq || 1) : 1;
+          // ResolveEndPhase gives +1 passive Charge to Benched Allies
           let effectiveCap = targetCharge;
           if (profile.skipPassiveChargeWaste && isPassiveEligible && targetCharge <= baseReq) {
             effectiveCap = Math.max(0, targetCharge - 1);
@@ -1418,7 +1411,7 @@ function checkAIAction() {
           secondary.push({ unit: u, score: score - rem * 2 });
         };
 
-        activeP.skills.forEach(s => addSecondary(s, isFirstTurnSkipCombat || activeP.hero.isExhausted || (s && (s.charge || 0) < (s.chargeReq || 1))));
+        activeP.skills.forEach(s => addSecondary(s, false));
         activeP.battleZone.forEach(u => addSecondary(u, false));
         activeP.bench.forEach(u => addSecondary(u, true));
         allEquip.forEach(eq => addSecondary(eq, false));
@@ -1490,7 +1483,7 @@ function checkAIAction() {
             ...activeP.battleZone.filter(u => u && !u.isExhausted),
             ...activeP.bench.filter(u => u && !u.isExhausted && checkKeyword(u, activeP, "canStrikeFromBench")),
             ...(!activeP.hero.isExhausted ? activeP.skills.filter(s => s !== null) : [])
-          ].some(u => ((u.chargeReq || 1) - (u.charge || 0)) === 1);
+          ].some(u => (u.charge || 0) === 0);
           if (oneChargeAway && Math.random() < profile.useGenericFlashOffense) {
             await playFlashCard(activeP, i);
           }
@@ -1503,21 +1496,21 @@ function checkAIAction() {
       // Gather all ready attackers (Allies, Bench Allies with canStrikeFromBench, & Skills)
       let attackers = [];
       if (!activeP.hero.isExhausted) {
-          activeP.skills.forEach((s, idx) => { if (s && s.charge >= s.chargeReq) attackers.push({ type: 'skill', slot: idx, card: s, playerIndex: activeP.index }); });
+          activeP.skills.forEach((s, idx) => { if (s && (s.charge || 0) >= 1) attackers.push({ type: 'skill', slot: idx, card: s, playerIndex: activeP.index }); });
       }
       if (isTeamsMode()) {
           const tmIdx = getTeammateIndex(activeP.index);
           const tm = gameState.players[tmIdx];
           if (tm && tm.isAI && !tm.isEliminated && !tm.hero.isExhausted) {
-              tm.skills.forEach((s, idx) => { if (s && s.charge >= s.chargeReq) attackers.push({ type: 'skill', slot: idx, card: s, playerIndex: tm.index }); });
+              tm.skills.forEach((s, idx) => { if (s && (s.charge || 0) >= 1) attackers.push({ type: 'skill', slot: idx, card: s, playerIndex: tm.index }); });
           }
       }
       activeP.battleZone.forEach((u, idx) => {
-          if (u && !u.isExhausted && u.charge >= u.chargeReq) attackers.push({ type: 'ally', slot: idx, card: u, playerIndex: u.ownerIndex !== undefined ? u.ownerIndex : activeP.index });
+          if (u && !u.isExhausted && (u.charge || 0) >= 1) attackers.push({ type: 'ally', slot: idx, card: u, playerIndex: u.ownerIndex !== undefined ? u.ownerIndex : activeP.index });
       });
       activeP.bench.forEach((u, idx) => {
           const canBenchStrike = u && checkKeyword(u, activeP, "canStrikeFromBench");
-          if (u && canBenchStrike && !u.isExhausted && u.charge >= (u.chargeReq || 1)) attackers.push({ type: 'bench_ally', slot: idx, card: u, playerIndex: u.ownerIndex !== undefined ? u.ownerIndex : activeP.index });
+          if (u && canBenchStrike && !u.isExhausted && (u.charge || 0) >= 1) attackers.push({ type: 'bench_ally', slot: idx, card: u, playerIndex: u.ownerIndex !== undefined ? u.ownerIndex : activeP.index });
       });
 
       if (attackers.length > 0) {
@@ -1569,9 +1562,7 @@ function checkAIAction() {
           };
           const canMultiRepeat = (att, pObj) => {
               if (!isMultiAttacker(att, pObj)) return false;
-              const depletes = (att.card.name === "Tsunami" || att.card.id === "Skill_Tsunami" || att.card.id === "skill_tsunami") ||
-                (att.card.text || att.card.abilities || "").toLowerCase().includes("deplete 1 charge");
-              return !depletes || (att.card.charge || 0) >= (att.card.chargeReq || 1) + 1;
+              return (att.card.charge || 0) >= 2;
           };
 
           // Evaluate optimal target & risk metrics for any candidate attacker
@@ -1600,7 +1591,7 @@ function checkAIAction() {
                           else { tType = 'hero'; tUnit = opp.hero; }
                       } else if (stageInfo.isLethalMode || opp.hero.currentHealth <= Math.max(10, netHero * 2)) {
                           tType = 'hero'; tUnit = opp.hero;
-                      } else if (atkP.hero.currentHealth >= 15 && vanguard && netVan >= vanguard.currentHealth && (vanguard.charge || 0) >= (vanguard.chargeReq || 1)) {
+                      } else if (atkP.hero.currentHealth >= 15 && vanguard && netVan >= vanguard.currentHealth && (vanguard.charge || 0) >= 1) {
                           tSlot = vIdx; tUnit = vanguard; tType = 'bz';
                       } else {
                           tType = 'hero'; tUnit = opp.hero;
@@ -1650,14 +1641,14 @@ function checkAIAction() {
                                   let s = 30;
                                   if (lethal) {
                                       s += 55 + (u.manaCost || 2) * 5;
-                                      if ((u.charge || 0) >= (u.chargeReq || 1)) s += 25;
+                                      if ((u.charge || 0) >= 1) s += 25;
                                       if (u.mechanics?.activatedAbilities?.length || u.mechanics?.staticModifiers?.length) s += 20;
                                       const wastedDmg = Math.max(0, netDmg - uHP);
                                       if (wastedDmg >= 3) s -= wastedDmg * 12;
                                   } else {
                                       s += netDmg * 5;
                                   }
-                                  if (u.attackType === "Melee" || u.isExhausted || (u.charge || 0) < (u.chargeReq || 1)) s += 20;
+                                  if (u.attackType === "Melee" || u.isExhausted || (u.charge || 0) < 1) s += 20;
                                   return s * accProb;
                               };
                               return scoreTarget(b) - scoreTarget(a);
@@ -1918,8 +1909,7 @@ function checkAIAction() {
           aInfo.activeWeapons = (aUnit.equipment || []).filter(eq => {
               const isWeapon = Boolean(eq.attack || (eq.rangedAttack !== undefined && Number(eq.rangedAttack) > 0) || eq.powerModifier || (eq.equipmentType && eq.equipmentType.includes("Weapon")));
               const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-              const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-              return isWeapon && (!eqAtkType || eqAtkType === aInfo.card.attackType) && (eq.charge || 0) >= reqWCharge;
+              return isWeapon && !eq.isExhausted && (!eqAtkType || eqAtkType === aInfo.card.attackType) && (eq.charge || 0) >= 1;
           });
           gameState.selectedAttacker = aInfo;
 

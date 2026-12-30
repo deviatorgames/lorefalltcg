@@ -56,7 +56,7 @@ const RAW_CARDS_JSON = [
   },
   {
     "id": "Ally_Keen Visionary", "type": "Ally",
-    "data": { "Race": "Human", "Class": "Mage", "Power": 1, "Attack": "D6", "Health": 7, "Faction": "Crusaders", "Card Name": "Keen Visionary", "Dexterity": 1, "Mana Cost": 3, "Attack Type": "Melee", "Card Rarity": "Common", "Strike Type": "Single", "Charge Requirement": 1, "Abilities": "Whenever you draw a card from an ability, target ally or skill gains 2 charge.", "mechanics": { "passiveAbilities": [ { "trigger": "onDrawCard", "condition": { "type": "isFromAbility" }, "effect": { "action": "addCharge", "amount": 2, "target": "targetAllyOrSkill" } } ] } }
+    "data": { "Race": "Human", "Class": "Mage", "Power": 1, "Attack": "D6", "Health": 7, "Faction": "Crusaders", "Card Name": "Keen Visionary", "Dexterity": 1, "Mana Cost": 3, "Attack Type": "Melee", "Card Rarity": "Common", "Strike Type": "Single", "Charge Requirement": 1, "Abilities": "Whenever you draw a card from an ability, target ally or skill gains 1 charge.", "mechanics": { "passiveAbilities": [ { "trigger": "onDrawCard", "condition": { "type": "isFromAbility" }, "effect": { "action": "addCharge", "amount": 1, "target": "targetAllyOrSkill" } } ] } }
   },
   {
     "id": "Ally_Splashing Imp", "type": "Ally",
@@ -96,11 +96,11 @@ const RAW_CARDS_JSON = [
   },
   {
     "id": "Skill_Tsunami", "type": "Skill",
-    "data": { "Faction": "Crusaders", "Card Name": "Tsunami", "Mana Cost": 6, "Attack Type": "Ranged", "Card Rarity": "Rare", "Skill Level": "Level 3", "Strike Type": "Multi", "Trade Value": 6, "Ranged Attack": 10, "Charge Requirement": 4, "Compatible Classes": "Mage", "Abilities": "When striking with Tsunami, deplete 1 charge from it.\n\n[Mana:1] Tsunami has knockback this strike.", "mechanics": { "passiveAbilities": [ { "trigger": "onStrikeDeclared", "condition": { "type": "isAttacker" }, "effect": { "action": "removeCharge", "amount": 1, "target": "self" } } ], "activatedAbilities": [ { "cost": { "mana": 1 }, "effect": { "action": "grantKeyword", "value": "knockback", "duration": "thisStrike", "target": "self" } } ] } }
+    "data": { "Faction": "Crusaders", "Card Name": "Tsunami", "Mana Cost": 6, "Attack Type": "Ranged", "Card Rarity": "Rare", "Skill Level": "Level 3", "Strike Type": "Multi", "Trade Value": 6, "Ranged Attack": 10, "Charge Requirement": 4, "Compatible Classes": "Mage", "Abilities": "Striking with Tsunami depletes 2 charge instead of 1.\n\n[Mana:1] Tsunami has knockback this strike.", "mechanics": { "passiveAbilities": [ { "trigger": "onStrikeDeclared", "condition": { "type": "isAttacker" }, "effect": { "action": "removeCharge", "amount": 1, "target": "self" } } ], "activatedAbilities": [ { "cost": { "mana": 1 }, "effect": { "action": "grantKeyword", "value": "knockback", "duration": "thisStrike", "target": "self" } } ] } }
   },
   {
     "id": "Skill_Torrential Surge", "type": "Skill",
-    "data": { "Attack": "D12", "Faction": "Crusaders", "Card Name": "Torrential Surge", "Mana Cost": 4, "Attack Type": "Melee", "Card Rarity": "Rare", "Skill Level": "Level 3", "Strike Type": "Single", "Trade Value": 5, "Charge Requirement": 5, "Compatible Classes": "Mage, Paladin", "Abilities": "User has advantage.\n\nKnockback (When defending enemy takes combat damage, they lose 2 charge. If defender is a hero, choose a card amoung their learned skills. That skill loses 2 charge.)", "mechanics": { "staticModifiers": [ { "effect": { "action": "grantKeyword", "value": "advantage", "target": "self" } }, { "effect": { "action": "grantKeyword", "value": "knockback", "target": "self" } } ] } }
+    "data": { "Attack": "D12", "Faction": "Crusaders", "Card Name": "Torrential Surge", "Mana Cost": 4, "Attack Type": "Melee", "Card Rarity": "Rare", "Skill Level": "Level 3", "Strike Type": "Single", "Trade Value": 5, "Charge Requirement": 5, "Compatible Classes": "Mage, Paladin", "Abilities": "User has advantage.\n\nKnockback (When defending enemy takes combat damage, they lose all charge. If defender is a hero, choose a card among their learned skills. That skill loses all charge.)", "mechanics": { "staticModifiers": [ { "effect": { "action": "grantKeyword", "value": "advantage", "target": "self" } }, { "effect": { "action": "grantKeyword", "value": "knockback", "target": "self" } } ] } }
   },
   {
     "id": "Skill_Bash", "type": "Skill",
@@ -108,11 +108,11 @@ const RAW_CARDS_JSON = [
   },
   {
     "id": "Skill_Leaping Strike", "type": "Skill",
-    "data": { "Attack": "D6", "Faction": "Factionless", "Card Name": "Leaping Strike", "Mana Cost": 2, "Attack Type": "Melee", "Card Rarity": "Uncommon", "Skill Level": "Level 2", "Strike Type": "Single", "Trade Value": 4, "Charge Requirement": 2, "Compatible Classes": "Assassin, Ranger, Warrior", "Abilities": "Knockback (If damaged, defending enemy loses 2 charge. If defender is a hero, choose a card among their learned skills. That skill loses 2 charge.)", "mechanics": { "staticModifiers": [ { "effect": { "action": "grantKeyword", "value": "knockback", "target": "self" } } ] } }
+    "data": { "Attack": "D6", "Faction": "Factionless", "Card Name": "Leaping Strike", "Mana Cost": 2, "Attack Type": "Melee", "Card Rarity": "Uncommon", "Skill Level": "Level 2", "Strike Type": "Single", "Trade Value": 4, "Charge Requirement": 2, "Compatible Classes": "Assassin, Ranger, Warrior", "Abilities": "Knockback (When defending enemy takes combat damage, they lose all charge. If defender is a hero, choose a card among their learned skills. That skill loses all charge.)", "mechanics": { "staticModifiers": [ { "effect": { "action": "grantKeyword", "value": "knockback", "target": "self" } } ] } }
   },
   {
     "id": "Skill_Pivot Swing", "type": "Skill",
-    "data": { "Attack": "D10", "Faction": "Factionless", "Card Name": "Pivot Swing", "Mana Cost": 5, "Attack Type": "Melee", "Card Rarity": "Rare", "Skill Level": "Level 3", "Strike Type": "Single", "Trade Value": 4, "Charge Requirement": 3, "Compatible Classes": "Assassin, Warrior", "Abilities": "If Pivot Swing has 5 charge, you get chance for critical.", "mechanics": { "staticModifiers": [ { "condition": { "type": "hasCharge", "value": 5 }, "effect": { "action": "grantKeyword", "value": "chanceForCritical", "target": "self" } } ] } }
+    "data": { "Attack": "D10", "Faction": "Factionless", "Card Name": "Pivot Swing", "Mana Cost": 5, "Attack Type": "Melee", "Card Rarity": "Rare", "Skill Level": "Level 3", "Strike Type": "Single", "Trade Value": 4, "Charge Requirement": 3, "Compatible Classes": "Assassin, Warrior", "Abilities": "If Pivot Swing has 3 charge, you get chance for critical.", "mechanics": { "staticModifiers": [ { "condition": { "type": "hasCharge", "value": 3 }, "effect": { "action": "grantKeyword", "value": "chanceForCritical", "target": "self" } } ] } }
   },
   {
     "id": "Skill_Pummel", "type": "Skill",
@@ -536,6 +536,21 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
     }
   }
 
+  // Shield / Defense Die Roll Modifier: "<Target> gets a D4 defense roll modifier (this turn|this strike)?"
+  const defRollModMatch = t.match(/(?:a\s+)?(D\d+)\s+defense\s+(?:die\s+)?roll\s+modifier/i);
+  if (defRollModMatch && /\b(gets?|have|has|gains?|give)\b/i.test(t)) {
+    let tgt = "self";
+    if (/equipped\s+character|user/i.test(t)) tgt = "selfEquippedCharacter";
+    else if (/target\s+character/i.test(t)) tgt = "targetCharacter";
+    else if (/target\s+enemy\s+ally/i.test(t)) tgt = "targetEnemyAlly";
+    else if (/target\s+ally\s+you\s+control/i.test(t)) tgt = "targetFriendlyAlly";
+    else if (/target\s+ally/i.test(t)) tgt = "targetAlly";
+    else if (/defending\s+allies/i.test(t)) tgt = "allFriendlyDefendingAllies";
+    else if (/you\s+(?:get|have|gain)|yourself/i.test(t)) tgt = "selfHero";
+    const dur = /this\s+strike/i.test(t) ? "thisStrike" : (/this\s+turn/i.test(t) ? "thisTurn" : "permanent");
+    return { action: "statBonus", stat: "defenseDieRollModifier", value: defRollModMatch[1].toUpperCase(), target: tgt, duration: dur };
+  }
+
   // Multi-stat or single-stat temporary bonus: "<Target/Self/Hero> gets +X <stat> (and +Y <stat2>) (this turn)?"
   const statMatches = [...t.matchAll(/([+-]\d+)\s+(ranged\s+attack|dexterity|power|defense|max\s+health|health)/gi)];
   if (statMatches.length > 0 && /\b(gets?|have|has|gains?)\b/i.test(t)) {
@@ -770,6 +785,35 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       mech.strikeEndsCombatPhase = true;
     }
 
+    // Extra strike charge depletion (Tsunami): "Striking with <Card> depletes 2 charge instead of 1."
+    const strikingDepleteMatch = clause.match(/^Striking\s+with\s+.+?\s+depletes?\s+(\d+)\s+charge(?:\s+instead\s+of\s+1)?\.?$/i);
+    if (strikingDepleteMatch) {
+      const totalDeplete = parseInt(strikingDepleteMatch[1], 10);
+      const extraDeplete = Math.max(0, totalDeplete - 1);
+      if (extraDeplete > 0) {
+        mech.passiveAbilities.push({
+          trigger: "onStrikeDeclared",
+          condition: { type: "isAttacker" },
+          effect: { action: "removeCharge", amount: extraDeplete, target: "self" }
+        });
+      }
+      return;
+    }
+
+    // Conditional charge threshold static bonus (Pivot Swing): "If <Card> has 3 charge, you get chance for critical."
+    const ifChargeMatch = clause.match(/^If\s+(?:this\s+card|[A-Za-z0-9' -]+?)\s+has\s+(\d+)\s+charge\s*,\s*(.+)/i);
+    if (ifChargeMatch) {
+      const reqCh = parseInt(ifChargeMatch[1], 10);
+      const eff = parseEnglishEffectClause(ifChargeMatch[2], type, cardName);
+      if (eff) {
+        mech.staticModifiers.push({
+          condition: { type: "hasCharge", value: reqCh },
+          effect: eff
+        });
+      }
+      return;
+    }
+
     // Volley of Arrows & Cascade Accuracy: "When rolling accuracy for Volley of Arrows, keep rolling until you fail or until you succeed 5 times..."
     if (/keep\s+rolling\s+until\s+you\s+fail\s+or\s+until\s+you\s+succeed\s+(\d+)\s+times/i.test(clause)) {
       const m = clause.match(/succeed\s+(\d+)\s+times/i);
@@ -992,8 +1036,8 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       return;
     }
 
-    // On Damage Reduced using Defense (Pious): "Whenever <Card/Pious/you> reduces incoming damage from a strike using defense, <effect>"
-    const onDmgReducedMatch = clause.match(/^Whenever\s+(.+?)\s+reduces?\s+incoming\s+damage(?:\s+from\s+a\s+strike)?(?:\s+using\s+defense)?\s*,\s*(.+)/i);
+    // On Damage Reduced using Defense (Pious): "Whenever <Card/Pious/you> reduces combat/incoming damage using defense, <effect>"
+    const onDmgReducedMatch = clause.match(/^Whenever\s+(.+?)\s+reduces?\s+(?:(?:incoming|combat)\s+)?damage(?:\s+from\s+a\s+strike)?(?:\s+using\s+defense)?\s*,\s*(.+)/i);
     if (onDmgReducedMatch) {
       const subjRaw = onDmgReducedMatch[1].trim();
       const eff = parseEnglishEffectClause(onDmgReducedMatch[2], type, cardName);
@@ -1391,9 +1435,12 @@ function registerCardInEngine(id, type, rawData, imageUrl = null) {
   if (!id || !rawData) return null;
   const cardName = cleanFieldVal(rawData["Card Name"]) || cleanFieldVal(rawData["Hero Name"]) || id.replace(/^[^_]+_/, '').replace(/_\d+$/, '');
   const existing = CARDS_DATA[id] || CARDS_BY_NAME[cardName];
+  const rawAbText = cleanFieldVal(rawData["Abilities"]) !== undefined ? String(rawData["Abilities"]).trim() : undefined;
+  const existingAbText = existing && existing.abilities !== undefined ? String(existing.abilities).trim() : undefined;
+  const abilitiesChanged = Boolean(rawAbText !== undefined && existingAbText !== undefined && rawAbText !== existingAbText);
   const preservedMechanics = (rawData.mechanics && Object.keys(rawData.mechanics).length > 0)
     ? rawData.mechanics
-    : (existing && existing.mechanics && Object.keys(existing.mechanics).length > 0 ? existing.mechanics : null);
+    : (!abilitiesChanged && existing && existing.mechanics && Object.keys(existing.mechanics).length > 0 ? existing.mechanics : null);
 
   const idPrefixType = /^Flash_/i.test(String(id)) ? "Flash"
     : (/^Skill_/i.test(String(id)) ? "Skill"
@@ -1406,6 +1453,7 @@ function registerCardInEngine(id, type, rawData, imageUrl = null) {
   const tokenKind = cleanFieldVal(rawData["Token Type"]) || (cleanFieldVal(rawData["Health"]) !== undefined ? "Ally" : "Misc");
   const finalEngineType = isTokenType ? (tokenKind === "Ally" ? "Ally" : "Token") : resolvedType;
 
+  const rawDefDieMod = cleanFieldVal(rawData["Defense Die Roll Modifier"]) !== undefined ? cleanFieldVal(rawData["Defense Die Roll Modifier"]) : cleanFieldVal(rawData.defenseDieRollModifier);
   const eqType = cleanFieldVal(rawData["Equipment Type"]) !== undefined ? cleanFieldVal(rawData["Equipment Type"]) : (existing ? existing.equipmentType : undefined);
   const rawChargeReq = cleanFieldVal(rawData["Charge Requirement"]);
   const rawImg = formatArenaImageUrl(imageUrl) || formatArenaImageUrl(rawData.image_url) || formatArenaImageUrl(rawData["Image URL"]) || (existing ? existing.image_url : null);
@@ -1501,6 +1549,7 @@ function registerCardInEngine(id, type, rawData, imageUrl = null) {
     skillLevel: parseInt(String(cleanFieldVal(rawData["Skill Level"]) || (existing ? existing.skillLevel : "0")).replace(/\D/g, '')) || 0,
     tradeValue: cleanFieldVal(rawData["Trade Value"]) !== undefined ? Number(rawData["Trade Value"]) : (existing ? existing.tradeValue : undefined),
     defenseModifier: cleanFieldVal(rawData["Defense Modifier"]) !== undefined ? Number(rawData["Defense Modifier"]) : (existing ? existing.defenseModifier : undefined),
+    defenseDieRollModifier: rawDefDieMod ? String(rawDefDieMod).toUpperCase() : (existing ? existing.defenseDieRollModifier : undefined),
     equipmentType: eqType || (isEquipmentWeapon ? "Weapon" : undefined),
     subtype: resolvedSubtype,
     abilities: resolvedAbilities,

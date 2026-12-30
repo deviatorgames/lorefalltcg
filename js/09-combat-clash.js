@@ -19,8 +19,7 @@ async function selectCombatAttacker(playerIndex, type, slot) {
   let activeChar = (type === 'skill') ? p.hero : attacker; 
 
   if (!attacker || activeChar.isExhausted) return;
-  const req = attacker.chargeReq || 1;
-  if ((attacker.charge || 0) < req) { showToast(attacker.name + " needs " + req + " Charge!"); return; }
+  if ((attacker.charge || 0) < 1) { showToast(attacker.name + " needs at least 1 Charge!"); return; }
 
   let activeWeapons = [];
   if (activeChar.equipment && activeChar.equipment.length > 0) {
@@ -28,8 +27,7 @@ async function selectCombatAttacker(playerIndex, type, slot) {
       const isWeapon = Boolean(eq.attack || (eq.rangedAttack !== undefined && Number(eq.rangedAttack) > 0) || eq.powerModifier || (eq.equipmentType && eq.equipmentType.includes("Weapon")));
       const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
       const matchesAttackType = !eqAtkType || eqAtkType === attacker.attackType;
-      const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-      const isCharged = (eq.charge || 0) >= reqWCharge;
+      const isCharged = !eq.isExhausted && (eq.charge || 0) >= 1;
       if (isWeapon && matchesAttackType && isCharged) {
         let bonusDesc = "";
         if (eqAtkType === "Ranged" && eq.rangedAttack) bonusDesc = `+${eq.rangedAttack} Ranged Attack`;
@@ -38,9 +36,11 @@ async function selectCombatAttacker(playerIndex, type, slot) {
         else if (eq.powerModifier || eq.power) bonusDesc = `+${eq.powerModifier || eq.power} Power`;
         else bonusDesc = eq.abilities || "Weapon Bonus";
 
+        const isMultiWpn = eq.strikeType === "Multi" || checkKeyword(eq, p, "multiStrike");
+        const strikeTag = isMultiWpn ? "Multi-Strike • Does not exhaust" : "Single-Strike • Exhausts after strike";
         const useBonus = await showModalAsync(
           "Weapon Charged",
-          `<strong>${eq.name}</strong> is charged (${eq.charge}/${reqWCharge}⚡). Use Bonus?<br><div style="margin-top:8px; font-size:0.85rem; color:var(--mana);">Bonus: <strong>${bonusDesc}</strong></div>`,
+          `<strong>${eq.name}</strong> has ${eq.charge}⚡ Charge. Use Bonus?<br><div style="margin-top:8px; font-size:0.85rem; color:var(--mana);">Bonus: <strong>${bonusDesc}</strong></div><div style="margin-top:4px; font-size:0.8rem; color:#94a3b8;">${strikeTag} • Spends 1⚡</div>`,
           [
             { text: "Yes, Use Bonus", value: true, color: "#10b981" },
             { text: "No", value: false }
@@ -358,11 +358,11 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
                   shouldIntervene = true;
               }
           } else {
-              const vanguardCanCounter = !tUnit.isExhausted && (tUnit.charge || 0) >= (tUnit.chargeReq || 1) && isCounterRangeValid(tUnit.attackType);
+              const vanguardCanCounter = !tUnit.isExhausted && (tUnit.charge || 0) >= 1 && isCounterRangeValid(tUnit.attackType);
               const heroHasCounter = !defenderPlayer.hero.isExhausted && (
-                  defenderPlayer.skills.some(s => s && (s.charge || 0) >= (s.chargeReq || 1) && isCounterRangeValid(s.attackType))
+                  defenderPlayer.skills.some(s => s && (s.charge || 0) >= 1 && isCounterRangeValid(s.attackType))
               );
-              const heroLethalCounter = heroHasCounter && defenderPlayer.skills.some(s => s && (s.charge || 0) >= (s.chargeReq || 1) && isCounterRangeValid(s.attackType) && getEffectiveNetDamage(s, defenderPlayer, attackerUnit, attackerPlayer) >= attackerUnit.currentHealth);
+              const heroLethalCounter = heroHasCounter && defenderPlayer.skills.some(s => s && (s.charge || 0) >= 1 && isCounterRangeValid(s.attackType) && getEffectiveNetDamage(s, defenderPlayer, attackerUnit, attackerPlayer) >= attackerUnit.currentHealth);
 
               // TACTICAL INTERVENE SCENARIO 1: High-Defense Hero Tank (Zero / Negligible Damage)
               const isHeroTanking = (heroIncoming <= 1 && heroHealthy && vanguardInDanger);
@@ -371,7 +371,7 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
               // TACTICAL INTERVENE SCENARIO 3: Hero Counterstrike Ambush
               const isHeroCounterTrap = (vanguardInDanger && heroHasCounter && !vanguardCanCounter && (heroCanSafelyAbsorb || heroLethalCounter));
               // TACTICAL INTERVENE SCENARIO 4: General Vanguard Protection
-              const isVanguardValuable = Boolean(tUnit.mechanics?.activatedAbilities?.length || (tUnit.charge || 0) >= (tUnit.chargeReq || 1) || (tUnit.manaCost || 0) >= 3);
+              const isVanguardValuable = Boolean(tUnit.mechanics?.activatedAbilities?.length || (tUnit.charge || 0) >= 1 || (tUnit.manaCost || 0) >= 3);
               const isGeneralProtection = (heroHealthy && vanguardInDanger && isVanguardValuable && !vanguardCanCounter && heroIncoming <= 3);
 
               if (defStageInfo.isSurvivalMode) {
@@ -512,7 +512,7 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
           let validCounters = [];
           if (!defenderPlayer.hero.isExhausted || isFreeCounter) {
               defenderPlayer.skills.forEach(s => {
-                  if (s && (s.charge || 0) >= (s.chargeReq || 1) && isCounterRangeValid(s.attackType)) validCounters.push(s);
+                  if (s && (s.charge || 0) >= 1 && isCounterRangeValid(s.attackType)) validCounters.push(s);
               });
           }
 
@@ -521,8 +521,8 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
                   const rawDmg = estimateCardExpectedDamage(asset, defenderPlayer);
                   const netDmg = getEffectiveNetDamage(asset, defenderPlayer, attackerUnit, attackerPlayer);
                   const isLethal = netDmg >= attackerUnit.currentHealth;
-                  const chargeCost = asset.chargeReq || 1;
-                  const isHighTierSkill = (asset.type === "Skill" && (asset.skillLevel || 1) >= 2 && chargeCost >= 2);
+                  const chargeCost = 1;
+                  const isHighTierSkill = (asset.type === "Skill" && (asset.skillLevel || 1) >= 2 && (asset.chargeReq || 1) >= 2);
                   return { asset, rawDmg, netDmg, isLethal, chargeCost, isHighTierSkill };
               }).sort((a, b) => ((b.isLethal ? 1000 : 0) + b.netDmg * 10 - b.chargeCost * 8) - ((a.isLethal ? 1000 : 0) + a.netDmg * 10 - a.chargeCost * 8));
 
@@ -573,11 +573,9 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
           }
       } else {
           // Ally was attacked:
-          if (rangeValid && (isFreeCounter || ((finalTargetUnit.charge || 0) >= (finalTargetUnit.chargeReq || 1) && !finalTargetUnit.isExhausted))) {
+          if (rangeValid && (isFreeCounter || ((finalTargetUnit.charge || 0) >= 1 && !finalTargetUnit.isExhausted))) {
               const netCounterDmg = getEffectiveNetDamage(finalTargetUnit, defenderPlayer, attackerUnit, attackerPlayer);
               const isLethalOnAttacker = (netCounterDmg >= attackerUnit.currentHealth);
-              const hasChargeHeir = (finalTargetType === 'bz') && defenderPlayer.bench.some(u => u && (u.charge || 0) < (u.chargeReq || 1));
-              const protectInheritance = defProfile.protectChargeInheritance && !isLethalOnAttacker && netCounterDmg < 4 && (finalTargetUnit.charge || 0) >= 2 && hasChargeHeir;
 
               if (isFreeCounter) {
                   isCounter = true;
@@ -594,15 +592,14 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
                   else isCounter = (Math.random() < 0.15);
               } else {
                   // HARD:
-                  // 1) Dying unit: Hold the Line if Charge Inheritance transfers >=2 Charge to an under-threshold Bench Ally!
-                  //    Otherwise counter for last-gasp value.
+                  // 1) Dying unit: counter for last-gasp value.
                   // 2) Lethal counter: Always counter (removes attacker threat).
                   // 3) Survival threat: If defending Hero is in survival danger and counter deals >=4, weaken major attacker; otherwise Hold the Line!
-                  if (willDie && netCounterDmg > 0 && !protectInheritance) {
+                  if (willDie && netCounterDmg > 0) {
                       isCounter = true;
                   } else if (isLethalOnAttacker) {
                       isCounter = true;
-                  } else if (defStageInfo.isSurvivalMode && netCounterDmg >= 4 && !protectInheritance && (attackerUnit.charge || 0) >= 2) {
+                  } else if (defStageInfo.isSurvivalMode && netCounterDmg >= 4 && (attackerUnit.charge || 0) >= 2) {
                       isCounter = true;
                   } else {
                       isCounter = false;
@@ -716,12 +713,12 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
   if (finalTargetType === 'hero') {
       if (!defenderPlayer.hero.isExhausted || isFreeCounter) {
           defenderPlayer.skills.forEach(s => {
-              if (s && (s.charge || 0) >= (s.chargeReq || 1) && isCounterRangeValid(s.attackType)) validCounters.push({name: s.name, card: s});
+              if (s && (s.charge || 0) >= 1 && isCounterRangeValid(s.attackType)) validCounters.push({name: s.name, card: s});
           });
           if (validCounters.length > 0) canCounter = true;
       }
   } else {
-      if (rangeValid && finalTargetUnit.charge >= (finalTargetUnit.chargeReq || 1) && !finalTargetUnit.isExhausted) {
+      if (rangeValid && (finalTargetUnit.charge || 0) >= 1 && !finalTargetUnit.isExhausted) {
           canCounter = true;
       }
   }
@@ -760,8 +757,7 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
               const isWeapon = Boolean(eq.attack || (eq.rangedAttack !== undefined && Number(eq.rangedAttack) > 0) || eq.powerModifier || (eq.equipmentType && eq.equipmentType.includes("Weapon")));
               const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
               const matchesAttackType = !eqAtkType || eqAtkType === counterAtkType;
-              const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-              const isCharged = isFreeCounter || (eq.charge || 0) >= reqWCharge;
+              const isCharged = !eq.isExhausted && (isFreeCounter || (eq.charge || 0) >= 1);
               if (isWeapon && matchesAttackType && isCharged) {
                   let bonusDesc = "";
                   if (eqAtkType === "Ranged" && eq.rangedAttack) bonusDesc = `+${eq.rangedAttack} Ranged Attack`;
@@ -770,10 +766,12 @@ async function promptDefenderDeclarationAsync(aInfo, defenderPlayer, tType, tSlo
                   else if (eq.powerModifier || eq.power) bonusDesc = `+${eq.powerModifier || eq.power} Power`;
                   else bonusDesc = eq.abilities || "Weapon Bonus";
 
-                  const chargeNote = isFreeCounter ? `FREE Counterstrike (0⚡ spent)` : `Spends ${reqWCharge}⚡`;
+                  const isMultiWpn = eq.strikeType === "Multi" || checkKeyword(eq, defenderPlayer, "multiStrike");
+                  const strikeTag = isMultiWpn ? "Multi-Strike • Does not exhaust" : "Single-Strike • Exhausts";
+                  const chargeNote = isFreeCounter ? `FREE Counterstrike (0⚡ spent)` : `Spends 1⚡`;
                   const useBonus = await showModalAsync(
                       isFreeCounter ? "Weapon Ready (Free Counterstrike)" : "Weapon Charged (Counterstrike)",
-                      `<strong>${eq.name}</strong> (${eq.charge || 0}/${reqWCharge}⚡). Use Bonus on Counterstrike?<br><div style="margin-top:8px; font-size:0.85rem; color:var(--mana);">Bonus: <strong>${bonusDesc}</strong> (${chargeNote})</div>`,
+                      `<strong>${eq.name}</strong> (${eq.charge || 0}⚡). Use Bonus on Counterstrike?<br><div style="margin-top:8px; font-size:0.85rem; color:var(--mana);">Bonus: <strong>${bonusDesc}</strong></div><div style="margin-top:4px; font-size:0.8rem; color:#94a3b8;">${strikeTag} • ${chargeNote}</div>`,
                       [
                           { text: "Yes, Use Bonus", value: true, color: "#10b981" },
                           { text: "No", value: false }
@@ -953,7 +951,7 @@ async function openFlashStackMenuAsync(player) {
                           canAfford = false;
                       }
                   }
-                  if (cost.exhaust && c.type !== "Hero" && c.chargeReq !== undefined && (c.charge || 0) < c.chargeReq) canAfford = false;
+                  if (cost.exhaust && c.type !== "Hero" && c.chargeReq !== undefined && (c.charge || 0) < 1) canAfford = false;
                   if (cost.requiresStrikesUsed && (gameState.strikesUsed || 0) < cost.requiresStrikesUsed) canAfford = false;
                   if (cost.sacrificeStrike && (gameState.strikesUsed || 0) >= gameState.maxStrikes) canAfford = false;
                   if (cost.maxSpend && player.manaPool < (cost.mana || 1)) canAfford = false;
@@ -1123,8 +1121,7 @@ async function executeStrikeResolution(aInfo, defenderPlayer, tType, tSlot, tUni
       resolvedDefWeapons = (counterChar.equipment || []).filter(eq => {
         const isWeapon = Boolean(eq.attack || (eq.rangedAttack !== undefined && Number(eq.rangedAttack) > 0) || eq.powerModifier || (eq.equipmentType && eq.equipmentType.includes("Weapon")));
         const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-        const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-        return isWeapon && (!eqAtkType || eqAtkType === counterAtkType) && (usedFreeCounterstrike || (eq.charge || 0) >= reqWCharge);
+        return isWeapon && !eq.isExhausted && (!eqAtkType || eqAtkType === counterAtkType) && (usedFreeCounterstrike || (eq.charge || 0) >= 1);
       });
     } else {
       resolvedDefWeapons = [];
@@ -1459,10 +1456,8 @@ function checkKeyword(card, player, keyword) {
        card.equipment.forEach(eq => {
            if (!eq) return;
            const isWeapon = Boolean(eq.attack || (eq.rangedAttack !== undefined && Number(eq.rangedAttack) > 0) || eq.powerModifier || (eq.equipmentType && eq.equipmentType.includes("Weapon")));
-           const reqWCharge = isWeapon
-               ? ((eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1)
-               : eq.chargeReq;
-           const meetsCharge = reqWCharge === undefined || (eq.charge || 0) >= reqWCharge;
+           const hasChargeNeed = isWeapon || eq.chargeReq !== undefined;
+           const meetsCharge = (!hasChargeNeed || (eq.charge || 0) >= 1) && !(isWeapon && eq.isExhausted);
            let weaponApproved = true;
            if (isWeapon && inClashAsAttacker) weaponApproved = currentClash.aInfo.activeWeapons.includes(eq);
            else if (isWeapon && inClashAsDefender) weaponApproved = currentClash.defActiveWeapons.includes(eq);
@@ -1562,8 +1557,7 @@ async function rollClashAttacker() {
           let weaponBonusRng = 0;
           let weaponNames = [];
           for (let eq of (currentClash.aInfo.activeWeapons || [])) {
-              const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-              if (eq.rangedAttack && (eq.charge || 0) >= reqWCharge) {
+              if (eq.rangedAttack && (eq.charge || 0) >= 1) {
                   weaponBonusRng += Number(eq.rangedAttack);
                   weaponNames.push(`${eq.name} +${eq.rangedAttack}`);
               }
@@ -1633,8 +1627,7 @@ async function rollClashAttacker() {
               let weaponNames = [];
               const activeWeapons = currentClash.aInfo.activeWeapons || [];
               for (let eq of activeWeapons) {
-                  const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-                  if (eq.rangedAttack && (eq.charge || 0) >= reqWCharge) {
+                  if (eq.rangedAttack && (eq.charge || 0) >= 1) {
                       weaponBonusRng += Number(eq.rangedAttack);
                       weaponNames.push(`${eq.name} +${eq.rangedAttack}`);
                   }
@@ -2024,10 +2017,10 @@ async function rollClashDefender() {
   let accMod = getStat(charWithStats, 'accuracy', currentClash.defenderPlayer) + (charWithStats !== counterActor ? getStat(counterActor, 'accuracy', currentClash.defenderPlayer) : 0);
   let isCrit = hasAutoCrit;
 
-  // Deduct counterstrike charge unless THIS clash consumed a freeCounterstrike (Malacai)
+  // Deduct counterstrike charge (1 strike = 1 charge) unless THIS clash consumed a freeCounterstrike (Malacai)
   const isFreeCounter = Boolean(currentClash.usedFreeCounterstrike);
   if (!isFreeCounter) {
-      counterActor.charge = Math.max(0, (counterActor.charge || 0) - (counterActor.chargeReq || 1));
+      counterActor.charge = Math.max(0, (counterActor.charge || 0) - 1);
   }
 
   const isRanged = (counterActor.attackType === "Ranged");
@@ -2045,11 +2038,13 @@ async function rollClashDefender() {
           const defActiveWeapons = currentClash.defActiveWeapons || [];
           for (let eq of defActiveWeapons) {
               const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-              const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-              if (eq !== counterActor && eqAtkType === "Ranged" && eq.rangedAttack && (isFreeCounter || (eq.charge || 0) >= reqWCharge)) {
+              if (eq !== counterActor && !eq.isExhausted && eqAtkType === "Ranged" && eq.rangedAttack && (isFreeCounter || (eq.charge || 0) >= 1)) {
                   weaponBonusRng += Number(eq.rangedAttack);
                   weaponNames.push(`${eq.name} +${eq.rangedAttack}`);
-                  if (!isFreeCounter) eq.charge = Math.max(0, (eq.charge || 0) - reqWCharge);
+                  if (!isFreeCounter) {
+                      eq.charge = Math.max(0, (eq.charge || 0) - 1);
+                      if (eq.strikeType !== "Multi" && !checkKeyword(eq, currentClash.defenderPlayer, "multiStrike")) eq.isExhausted = true;
+                  }
               }
           }
           for (let arrow = 1; arrow <= maxCounterArrows; arrow++) {
@@ -2113,11 +2108,13 @@ async function rollClashDefender() {
               const defActiveWeapons = currentClash.defActiveWeapons || [];
               for (let eq of defActiveWeapons) {
                   const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-                  const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-                  if (eq !== counterActor && eqAtkType === "Ranged" && eq.rangedAttack && (isFreeCounter || (eq.charge || 0) >= reqWCharge)) {
+                  if (eq !== counterActor && !eq.isExhausted && eqAtkType === "Ranged" && eq.rangedAttack && (isFreeCounter || (eq.charge || 0) >= 1)) {
                       weaponBonusRng += Number(eq.rangedAttack);
                       weaponNames.push(`${eq.name} +${eq.rangedAttack}`);
-                      if (!isFreeCounter) eq.charge = Math.max(0, (eq.charge || 0) - reqWCharge);
+                      if (!isFreeCounter) {
+                          eq.charge = Math.max(0, (eq.charge || 0) - 1);
+                          if (eq.strikeType !== "Multi" && !checkKeyword(eq, currentClash.defenderPlayer, "multiStrike")) eq.isExhausted = true;
+                      }
                   }
               }
               let totalRng = baseRng + bonusRng + weaponBonusRng;
@@ -2170,8 +2167,7 @@ async function rollClashDefender() {
 
       for (let eq of defActiveWeapons) {
           const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-          const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-          if (eq !== counterActor && eqAtkType === "Melee" && (isFreeCounter || (eq.charge || 0) >= reqWCharge)) {
+          if (eq !== counterActor && eqAtkType === "Melee" && (isFreeCounter || (eq.charge || 0) >= 1)) {
               eligibleDefWeapons.push(eq);
               if (eq.attack) {
                   let wDie = eq.temp_overrideAttackDie || eq.attack;
@@ -2265,8 +2261,7 @@ async function rollClashDefender() {
       }
       for (let eq of defActiveWeapons) {
           const eqAtkType = eq.attackType || (eq.rangedAttack !== undefined ? "Ranged" : "Melee");
-          const reqWCharge = (eq.chargeReq !== undefined && Number(eq.chargeReq) > 0) ? Number(eq.chargeReq) : 1;
-          if (eq !== counterActor && eqAtkType === "Melee" && (isFreeCounter || (eq.charge || 0) >= reqWCharge)) {
+          if (eq !== counterActor && eqAtkType === "Melee" && (isFreeCounter || (eq.charge || 0) >= 1)) {
               if (eq.attack) {
                   if (!bundledCounterWeaponSet.has(eq)) {
                       let wDie = eq.temp_overrideAttackDie || eq.attack;
@@ -2293,7 +2288,10 @@ async function rollClashDefender() {
                   counterWeaponPow += pMod;
                   logMsg += `<span style="color:var(--gold);">Counter Weapon Power (${eq.name}): +${pMod}</span><br>`;
               }
-              if (!isFreeCounter) eq.charge = Math.max(0, (eq.charge || 0) - reqWCharge);
+              if (!isFreeCounter) {
+                  eq.charge = Math.max(0, (eq.charge || 0) - 1);
+                  if (eq.strikeType !== "Multi" && !checkKeyword(eq, currentClash.defenderPlayer, "multiStrike")) eq.isExhausted = true;
+              }
           }
       }
 
@@ -2542,6 +2540,16 @@ async function resolveClashDamage() {
   currentClash.heroBreakthroughDamageReduced = 0;
 
   if (!evaded && currentClash.atkHit) {
+      if (!currentClash.isPierced && typeof getEquippedDefenseDieItems === 'function') {
+          const shieldItems = getEquippedDefenseDieItems(dUnit, dPlayer);
+          for (const eq of shieldItems) {
+              const sRoll = rollDie(eq.defenseDieRollModifier);
+              await performAnimatedRoll("Shield Defense", `<strong>${dUnit.name}</strong> rolls <strong>${eq.name}</strong> (${eq.defenseDieRollModifier}) for Defense!`, sRoll, 0, 0, false, null, dPlayer.index);
+              currentClash.effectiveDef += sRoll;
+              if (eq.eqRef && eq.eqRef.chargeReq !== undefined) eq.eqRef.charge = Math.max(0, (eq.eqRef.charge || 0) - 1);
+              logHTML += `<div style="color:#38bdf8; font-size:0.85rem;">🛡️ ${eq.name} (${eq.defenseDieRollModifier}) rolled +${sRoll} Defense!</div>`;
+          }
+      }
       if (!currentClash.isPierced && currentClash.effectiveDef > 0 && currentClash.atkDamage > 0) {
           currentClash.targetDamageReduced = Math.min(currentClash.atkDamage, currentClash.effectiveDef);
       }
@@ -2561,6 +2569,15 @@ async function resolveClashDamage() {
               currentClash.breakthroughHeroPlayer = btHeroPlayer;
               let heroHasPierceProof = checkKeyword(btHeroPlayer.hero, btHeroPlayer, "pierceProof");
               let heroDef = (currentClash.isPierced && !heroHasPierceProof) ? 0 : getStat(btHeroPlayer.hero, "defense", btHeroPlayer);
+              if ((!currentClash.isPierced || heroHasPierceProof) && typeof getEquippedDefenseDieItems === 'function') {
+                  const heroShields = getEquippedDefenseDieItems(btHeroPlayer.hero, btHeroPlayer);
+                  for (const eq of heroShields) {
+                      const sRoll = rollDie(eq.defenseDieRollModifier);
+                      await performAnimatedRoll("Shield Defense", `<strong>${btHeroPlayer.hero.name}</strong> rolls <strong>${eq.name}</strong> (${eq.defenseDieRollModifier}) for Breakthrough Defense!`, sRoll, 0, 0, false, null, btHeroPlayer.index);
+                      heroDef += sRoll;
+                      logHTML += `<div style="color:#38bdf8; font-size:0.85rem;">🛡️ ${eq.name} (${eq.defenseDieRollModifier}) rolled +${sRoll} Hero Defense!</div>`;
+                  }
+              }
               breakthrough = Math.max(0, rawBreakthrough - heroDef);
               currentClash.heroDef = heroDef;
               currentClash.rawBreakthrough = rawBreakthrough;
@@ -2597,6 +2614,15 @@ async function resolveClashDamage() {
           const counterActor = (currentClash.tType === 'hero' && currentClash.heroCounterAsset) ? currentClash.heroCounterAsset : currentClash.tUnit;
           const isCounterPierced = checkKeyword(counterActor, currentClash.defenderPlayer, "piercing");
           counterHeroDef = (isCounterPierced && !aHeroHasPierceProof) ? 0 : getStat(aHero, "defense", currentClash.attackerPlayer);
+          if ((!isCounterPierced || aHeroHasPierceProof) && typeof getEquippedDefenseDieItems === 'function') {
+              const aHeroShields = getEquippedDefenseDieItems(aHero, currentClash.attackerPlayer);
+              for (const eq of aHeroShields) {
+                  const sRoll = rollDie(eq.defenseDieRollModifier);
+                  await performAnimatedRoll("Shield Defense", `<strong>${aHero.name}</strong> rolls <strong>${eq.name}</strong> (${eq.defenseDieRollModifier}) for Counter Breakthrough Defense!`, sRoll, 0, 0, false, null, currentClash.attackerPlayer.index);
+                  counterHeroDef += sRoll;
+                  logHTML += `<div style="color:#38bdf8; font-size:0.85rem;">🛡️ ${eq.name} (${eq.defenseDieRollModifier}) rolled +${sRoll} Hero Defense!</div>`;
+              }
+          }
           counterBreakthrough = Math.max(0, rawCounterBreakthrough - counterHeroDef);
           currentClash.counterBreakthrough = counterBreakthrough;
           currentClash.counterRawBreakthrough = rawCounterBreakthrough;
@@ -2799,20 +2825,20 @@ async function closeClashAndApply(forceClose = false) {
               if (validSkills.length > 0) {
                   if (attackerPlayer.isAI) {
                       let pick = validSkills[Math.floor(Math.random() * validSkills.length)].s;
-                      pick.charge = Math.max(0, pick.charge - 2);
-                      addLogEntry(`${pick.name} lost 2 charge from Knockback!`);
+                      pick.charge = 0;
+                      addLogEntry(`${pick.name} lost all Charge from Knockback!`);
                   } else {
                       let opts = validSkills.map(item => ({ text: `${item.s.name} (Charge: ${item.s.charge})`, value: item.s }));
-                      let chosen = await showModalAsync("Knockback", "Choose an enemy skill to lose 2 Charge:", opts);
+                      let chosen = await showModalAsync("Knockback", "Choose an enemy skill to lose all Charge:", opts);
                       if (chosen) {
-                          chosen.charge = Math.max(0, chosen.charge - 2);
-                          addLogEntry(`${chosen.name} lost 2 charge from Knockback!`);
+                          chosen.charge = 0;
+                          addLogEntry(`${chosen.name} lost all Charge from Knockback!`);
                       }
                   }
               }
           } else {
-              tUnit.charge = Math.max(0, (tUnit.charge || 0) - 2);
-              addLogEntry(`${tUnit.name} lost 2 charge from Knockback!`);
+              tUnit.charge = 0;
+              addLogEntry(`${tUnit.name} lost all Charge from Knockback!`);
           }
       }
 
@@ -2878,6 +2904,15 @@ async function closeClashAndApply(forceClose = false) {
     await dispatchGlobalHook('onDamageDealt', { triggerPlayer: currentClash.defenderPlayer, damageSource: counterDmgSource, damagedTarget: aUnit, damage: currentClash.defDamage, attackRollValue: currentClash.defSkillDieRoll || 0 });
   }
 
+  if (attacker && attacker.type !== "Hero" && attacker.chargeReq !== undefined) {
+    attacker.charge = Math.max(0, (attacker.charge || 0) - 1);
+  }
+  if (currentClash.aInfo && Array.isArray(currentClash.aInfo.activeWeapons)) {
+    currentClash.aInfo.activeWeapons.forEach(eq => {
+      if (eq && eq.chargeReq !== undefined) eq.charge = Math.max(0, (eq.charge || 0) - 1);
+      if (eq && eq.strikeType !== "Multi" && !checkKeyword(eq, attackerPlayer, "multiStrike")) eq.isExhausted = true;
+    });
+  }
   const hasMultiStrike = attacker.strikeType === "Multi" || checkKeyword(attacker, attackerPlayer, "multiStrike") || checkKeyword(aUnit, attackerPlayer, "multiStrike");
   const hasNoExhaustNext = Boolean(aUnit?.noExhaustNextStrike || attacker?.noExhaustNextStrike);
   if (hasNoExhaustNext) {
@@ -3097,47 +3132,6 @@ async function checkDefeated(player, unit) {
   }
   shiftSlotsLeft(player);
   ensureTeamSharedZones(player.index);
-
-  // Official Lorefall Rule: Charge Inheritance
-  if (wasInBattleZone && leftoverCharge > 0) {
-    const eligibleBenchAllies = player.bench.filter(u => u && (u.charge || 0) < (u.chargeReq || 1));
-    if (eligibleBenchAllies.length > 0) {
-      let chosenHeir = null;
-      if (player.isAI) {
-        eligibleBenchAllies.sort((a, b) => {
-          const aNeed = Math.max(1, (a.chargeReq || 1) - (a.charge || 0));
-          const bNeed = Math.max(1, (b.chargeReq || 1) - (b.charge || 0));
-          const aCompletes = leftoverCharge >= aNeed ? 1 : 0;
-          const bCompletes = leftoverCharge >= bNeed ? 1 : 0;
-          if (aCompletes !== bCompletes) return bCompletes - aCompletes;
-          const aVal = estimateCardExpectedDamage(a, player) + (a.manaCost || 1) * 2;
-          const bVal = estimateCardExpectedDamage(b, player) + (b.manaCost || 1) * 2;
-          if (aVal !== bVal) return bVal - aVal;
-          return aNeed - bNeed;
-        });
-        chosenHeir = eligibleBenchAllies[0];
-      } else {
-        if (eligibleBenchAllies.length === 1) {
-          chosenHeir = eligibleBenchAllies[0];
-        } else {
-          const options = eligibleBenchAllies.map(ally => ({
-            text: `${ally.name} (${ally.charge || 0}/${ally.chargeReq || 1} Charge)`,
-            value: ally
-          }));
-          chosenHeir = await showModalAsync("Charge Inheritance", `<strong>${unit.name}</strong> was defeated with ${leftoverCharge} Charge!<br>Choose a Benched Ally to inherit the Charge:`, options);
-          if (!chosenHeir) chosenHeir = eligibleBenchAllies[0];
-        }
-      }
-      if (chosenHeir) {
-        const prevCh = chosenHeir.charge || 0;
-        chosenHeir.charge = Math.min(chosenHeir.chargeReq || 1, prevCh + leftoverCharge);
-        const gained = chosenHeir.charge - prevCh;
-        addLogEntry(`<strong style="color:#a855f7;">Charge Inheritance:</strong> <strong>${chosenHeir.name}</strong> on the Bench inherited <strong>+${gained} Charge</strong> from <strong>${unit.name}</strong> (${chosenHeir.charge}/${chosenHeir.chargeReq})!`);
-      }
-    } else {
-      addLogEntry(`<span style="color:#94a3b8;">Charge Inheritance: No eligible Benched Allies under their Charge threshold to inherit ${leftoverCharge} Charge.</span>`);
-    }
-  }
   if (unit.equipment && unit.equipment.length > 0) {
     const pDiff = (player && player.aiDifficultyOverride) ? player.aiDifficultyOverride : (gameState.aiDifficulty || "MEDIUM");
     const aiProfile = player.isAI ? getAIDifficultyProfile(pDiff) : null;

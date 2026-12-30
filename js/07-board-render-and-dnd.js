@@ -470,24 +470,76 @@ function playCardDrawVisual(player, card) {
   if (isSelf && card) {
     lastDrawnPreviewCard = card;
     lastDrawnPreviewPlayerIdx = pIdx;
-    const overlay = document.getElementById('draw-flash-overlay');
-    const cardBox = document.getElementById('draw-flash-card');
-    const badge = document.getElementById('draw-flash-badge');
-    if (overlay && cardBox) {
-      if (badge) badge.textContent = `CARD DRAWN • ${card.name} (Tap to Inspect)`;
-      if (hasCardArt(card)) {
-        const artUrl = getCardArtUrl(card);
-        const safeName = (card.name || '').replace(/'/g, "\\'");
-        cardBox.innerHTML = `<img class="${getCardImgFadeClass(artUrl)}" src="${artUrl}" alt="${card.name}" decoding="async" fetchpriority="high" onload="markCardImgLoaded(this)" onerror="handleCardArtError('${safeName}', this)">`;
-      } else {
-        cardBox.innerHTML = generateClassicFullCardView(card, player, 'hand', 0, false, "MANA", true);
-      }
-      overlay.classList.add('visible');
-      if (drawFlashTimer) clearTimeout(drawFlashTimer);
-      drawFlashTimer = setTimeout(() => {
-        overlay.classList.remove('visible');
-      }, 2100);
+    if (window.LOREFALL_SIM_FAST) return;
+
+    // Remove any previous draw flyer still in flight
+    document.querySelectorAll('.draw-flyer-card').forEach(el => el.remove());
+
+    const lootEl = document.getElementById(`${prx}-loot-count`)?.closest('.pile-box') || document.getElementById(`${prx}-loot-count`);
+    const lRect = lootEl ? lootEl.getBoundingClientRect() : null;
+    const startX = (lRect && lRect.width > 0) ? (lRect.left + lRect.width / 2) : 48;
+    const startY = (lRect && lRect.height > 0) ? (lRect.top + lRect.height / 2) : (window.innerHeight - 64);
+
+    const handEl = document.getElementById(`${prx}-hand`);
+    const mobilePill = document.getElementById('mobile-hand-pill');
+    const hRect = (handEl && handEl.getBoundingClientRect().width > 0)
+      ? handEl.getBoundingClientRect()
+      : ((mobilePill && mobilePill.getBoundingClientRect().width > 0) ? mobilePill.getBoundingClientRect() : null);
+    const handX = hRect ? (hRect.left + hRect.width * 0.72) : (window.innerWidth / 2);
+    const handY = hRect ? (hRect.top + hRect.height / 2) : (window.innerHeight - 36);
+
+    let frontHTML = '';
+    if (hasCardArt(card)) {
+      const artUrl = getCardArtUrl(card);
+      const safeName = (card.name || '').replace(/'/g, "\\'");
+      frontHTML = `<img class="${getCardImgFadeClass(artUrl)}" src="${artUrl}" alt="${card.name}" decoding="async" fetchpriority="high" onload="markCardImgLoaded(this)" onerror="handleCardArtError('${safeName}', this)">`;
+    } else {
+      frontHTML = generateClassicFullCardView(card, player, 'hand', 0, false, "MANA", true);
     }
+
+    const flyer = document.createElement('div');
+    flyer.className = 'draw-flyer-card';
+    flyer.style.left = `${startX}px`;
+    flyer.style.top = `${startY}px`;
+    flyer.style.transform = 'translate(-50%, -50%) scale(0.32)';
+    flyer.innerHTML = `
+      <div class="draw-flyer-badge">DREW • ${card.name}</div>
+      <div class="draw-flyer-inner">
+        <div class="draw-flyer-face draw-flyer-back"></div>
+        <div class="draw-flyer-face draw-flyer-front">${frontHTML}</div>
+      </div>
+    `;
+
+    let flyOutTimer = null;
+    let removeTimer = null;
+    flyer.onclick = (e) => {
+      e.stopPropagation();
+      if (flyOutTimer) clearTimeout(flyOutTimer);
+      if (removeTimer) clearTimeout(removeTimer);
+      flyer.remove();
+      openReadOnlyCardPreview(card, pIdx);
+    };
+    document.body.appendChild(flyer);
+
+    // 1. Fly from bottom-left loot pile to screen center & flip face-up
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        flyer.style.left = '50%';
+        flyer.style.top = '50%';
+        flyer.style.transform = 'translate(-50%, -50%) scale(1)';
+        flyer.classList.add('flipped');
+      });
+    });
+
+    // 2. Hold ~1s center preview, then quickly fly to hand
+    flyOutTimer = setTimeout(() => {
+      flyer.classList.add('to-hand');
+      flyer.style.left = `${handX}px`;
+      flyer.style.top = `${handY}px`;
+      flyer.style.transform = 'translate(-50%, -50%) scale(0.28)';
+      flyer.style.opacity = '0';
+      removeTimer = setTimeout(() => flyer.remove(), 270);
+    }, 1300);
     return;
   }
 
@@ -601,17 +653,17 @@ function renderPlayer(pIdx, explicitPrx = null) {
     const zVal = Math.max(1, 10 - eqIdx);
     const eqTitle = (eq.name || 'Equipment').replace(/"/g, '&quot;');
     const hasChReq = eq.chargeReq !== undefined;
-    const isChReady = hasChReq && (eq.charge || 0) >= (eq.chargeReq || 1);
+    const isChReady = hasChReq && !eq.isExhausted && (eq.charge || 0) >= 1;
     const chClickable = hasChReq && canChargeHeroEquip;
-    const chargeStr = hasChReq ? `⚡${eq.charge || 0}/${eq.chargeReq}` : (eq.goldCost !== undefined ? `${eq.goldCost}G` : '');
+    const chargeStr = hasChReq ? `${eq.isExhausted ? '💤 ' : ''}⚡${eq.charge || 0}` : (eq.goldCost !== undefined ? `${eq.goldCost}G` : '');
     const costBadgeClass = `hero-equip-peek-cost${chClickable ? ' charge-clickable' : ''}${isChReady ? ' charge-ready' : ''}`;
     const costBadgeAttrs = chClickable
       ? ` onclick="event.stopPropagation(); modifyCharge(${pIdx}, 'equip', ${eqIdx}, 1);" title="Click to +1 Charge (1 Mana)"`
       : '';
     return `
-      <div class="hero-equip-peek"
+      <div class="hero-equip-peek${eq.isExhausted ? ' exhausted' : ''}"
            data-eq-idx="${eqIdx}"
-           style="bottom: calc(100% + ${bottomOffset}px); z-index: ${zVal};"
+           style="bottom: calc(100% + ${bottomOffset}px); z-index: ${zVal};${eq.isExhausted ? ' opacity:0.6; filter:grayscale(0.65);' : ''}"
            title="${eqTitle}"
            onclick="event.stopPropagation(); openEquipmentDetail(${pIdx}, 'hero', 0, ${eqIdx}, event)"
            onmouseenter="showArenaPreview(event, ${pIdx}, 'equip', ${eqIdx})"
@@ -907,6 +959,7 @@ function renderHand(overridePlayerIdx = null) {
       else if (card.powerModifier) statsHTML += `<span>💥+${card.powerModifier}</span>`;
       if (card.dexterity && card.type !== "Equipment") statsHTML += `<span>⚡${card.dexterity}</span>`;
       if (card.defenseModifier) statsHTML += `<span>🛡️+${card.defenseModifier}</span>`;
+      if (card.defenseDieRollModifier) statsHTML += `<span>🛡️${card.defenseDieRollModifier}</span>`;
       el.innerHTML = `
         <div>
           <div class="card-header"><div class="card-name">${card.name}</div>${costBadge}</div>
@@ -1090,7 +1143,7 @@ function createCardHTML(card, pIdx, zone, slot) {
     isStrikeZoneQuick &&
     hasAttackCapQuick &&
     !strikeExhaustedQuick &&
-    (card.chargeReq === undefined || (card.charge || 0) >= (card.chargeReq || 1)) &&
+    (card.chargeReq === undefined || (card.charge || 0) >= 1) &&
     (gameState.strikesUsed || 0) < (gameState.maxStrikes || 3)
   );
   const quickStrikeBtnHTML = canQuickStrike
@@ -1177,7 +1230,7 @@ function createCardHTML(card, pIdx, zone, slot) {
       (zone === 'bz' || zone === 'bench' || zone === 'skill') &&
       card.chargeReq !== undefined && card.type !== "Hero"
     );
-    const isChargedReady = Boolean(card.chargeReq !== undefined && card.type !== "Hero" && (card.charge || 0) >= (card.chargeReq || 1));
+    const isChargedReady = Boolean(card.chargeReq !== undefined && card.type !== "Hero" && (card.charge || 0) >= 1);
     const chargedCardClass = isChargedReady ? 'card-charged-ready' : '';
     const chExtraClass = `${canClickCharge ? 'charge-clickable' : ''} ${isChargedReady ? 'charge-ready' : ''}`.trim();
     const chClickAttr = canClickCharge
@@ -1185,16 +1238,16 @@ function createCardHTML(card, pIdx, zone, slot) {
       : '';
 
     let chBadge = (card.chargeReq !== undefined && card.type !== "Hero")
-      ? `<div class="${chClass} ${chExtraClass}"${chClickAttr}><span>${card.charge || 0}/${card.chargeReq}</span></div>`
+      ? `<div class="${chClass} ${chExtraClass}"${chClickAttr}><span>${card.charge || 0}</span></div>`
       : "";
 
     const allyEquips = (isAlly && card.equipment && Array.isArray(card.equipment)) ? card.equipment.filter(Boolean) : [];
     const canChargeAllyEquip = Boolean(!isMobileBoard && p && !p.isAI && isPlayerActiveTurn(localIdx) && isSameTeam(localIdx, pIdx) && currentPhase === "COMMAND" && (zone === 'bz' || zone === 'bench'));
     const allyEquipBarsHTML = allyEquips.map((eq, eqIdx) => {
       const hasChReq = eq.chargeReq !== undefined;
-      const isChReady = hasChReq && (eq.charge || 0) >= (eq.chargeReq || 1);
+      const isChReady = hasChReq && !eq.isExhausted && (eq.charge || 0) >= 1;
       const chClickable = hasChReq && canChargeAllyEquip;
-      const chargeStr = hasChReq ? `⚡${eq.charge || 0}/${eq.chargeReq}` : (eq.goldCost !== undefined ? `${eq.goldCost}G` : '');
+      const chargeStr = hasChReq ? `${eq.isExhausted ? '💤 ' : ''}⚡${eq.charge || 0}` : (eq.goldCost !== undefined ? `${eq.goldCost}G` : '');
       const costClass = `ally-equip-bar-cost${chClickable ? ' charge-clickable' : ''}${isChReady ? ' charge-ready' : ''}`;
       const equipZoneKey = `${zone}Equip_${slot}`;
       const costAttrs = chClickable
@@ -1204,9 +1257,9 @@ function createCardHTML(card, pIdx, zone, slot) {
       const bottomOffset = -6 + (eqIdx * 16);
       const zVal = Math.max(1, 10 - eqIdx);
       return `
-        <div class="ally-equip-bar"
+        <div class="ally-equip-bar${eq.isExhausted ? ' exhausted' : ''}"
              data-eq-idx="${eqIdx}"
-             style="bottom: calc(100% + ${bottomOffset}px); z-index: ${zVal};"
+             style="bottom: calc(100% + ${bottomOffset}px); z-index: ${zVal};${eq.isExhausted ? ' opacity:0.6; filter:grayscale(0.65);' : ''}"
              title="${eqTitle}"
              onclick="event.stopPropagation(); openEquipmentDetail(${pIdx}, '${zone}', ${slot}, ${eqIdx}, event)"
              onmouseenter="event.stopPropagation(); showArenaPreview(event, ${pIdx}, '${equipZoneKey}', ${eqIdx})"
@@ -1261,6 +1314,7 @@ function createCardHTML(card, pIdx, zone, slot) {
     if (card.rangedAttack !== undefined) statBonus.push(`🏹+${card.rangedAttack}`);
     if (card.powerModifier) statBonus.push(`💥+${card.powerModifier}`);
     if (card.defenseModifier) statBonus.push(`🛡️+${card.defenseModifier}`);
+    if (card.defenseDieRollModifier) statBonus.push(`🛡️${card.defenseDieRollModifier}`);
     stats = `<div class="card-stats-row" style="justify-content:center;"><span>${statBonus.join(' ') || 'Equipment'}</span></div>`;
   } else if (card.type === "Synergy") {
     stats = `<div class="card-stats-row" style="justify-content:center;"><span style="color:var(--gold); font-size:0.6rem;">⚡ SYNERGY</span></div>`;
@@ -1427,8 +1481,8 @@ const KEYWORD_DEFINITIONS = {
   "Knockback": {
     name: "Knockback",
     icon: "💥",
-    shortDesc: "Depletes 2 charge from defending enemy or their learned skill.",
-    fullText: "Knockback (When defending enemy takes combat damage, they lose 2 charge. If defender is a hero, choose a card among their learned skills. That skill loses 2 charge.)"
+    shortDesc: "Depletes all charge from defending enemy or their learned skill.",
+    fullText: "Knockback (When defending enemy takes combat damage, they lose all charge. If defender is a hero, choose a card among their learned skills. That skill loses all charge.)"
   },
   "Overreach": {
     name: "Overreach",
@@ -1723,7 +1777,7 @@ function generateClassicFullCardView(card, p, zone, slot, isMyTurn, phase, omitA
     } else {
       classicTopRightHTML = `<div style="width:45px; flex-shrink:0;"></div>`;
     }
-  } else if (card.type !== "Equipment") {
+  } else if (card.type === "Hero" || card.type === "Ally") {
     const dex = card.dexterity !== undefined ? getStat(card, 'dexterity', p) : "";
     if (dex !== "") {
       classicTopRightHTML = `<div class="fc-live-stat fc-icon-dex" style="position:relative; animation:none; flex-shrink:0;" title="Live Dexterity"><span>${dex}</span></div>`;
@@ -1742,35 +1796,41 @@ function generateClassicFullCardView(card, p, zone, slot, isMyTurn, phase, omitA
   let attackBoxHTML = ""; let canStrike = false;
   let isExhausted = (zone === 'skill' || zone === 'hero') ? p.hero.isExhausted : card.isExhausted;
   const hasPowerModBand = (card.type === "Equipment" && !card.attack && card.rangedAttack === undefined && card.powerModifier !== undefined);
-  const hasAttackOrCharge = Boolean((card.type !== "Hero" && (card.attack || card.rangedAttack !== undefined)) || hasPowerModBand || (card.chargeReq !== undefined && card.type !== "Hero"));
+  const hasDefModBand = (card.type === "Equipment" && !card.attack && card.rangedAttack === undefined && !hasPowerModBand && (card.defenseModifier !== undefined || card.defenseDieRollModifier !== undefined));
+  const hasAttackOrCharge = Boolean((card.type !== "Hero" && (card.attack || card.rangedAttack !== undefined)) || hasPowerModBand || hasDefModBand || (card.chargeReq !== undefined && card.type !== "Hero"));
 
   if (hasAttackOrCharge) {
-    const hasAtkStat = Boolean(card.attack || card.rangedAttack !== undefined || hasPowerModBand);
+    const hasAtkStat = Boolean(card.attack || card.rangedAttack !== undefined || hasPowerModBand || hasDefModBand);
     const atkVal = hasPowerModBand
       ? `+${card.powerModifier}`
-      : (card.attackType === "Ranged"
-          ? (card.type === "Equipment" ? `+${card.rangedAttack}` : getStat(card, 'rangedAttack', p))
-          : (getEffectiveAttackDie(card, p) || card.attack));
-    const atkLabel = hasPowerModBand ? "POWER MOD" : (hasAtkStat ? (card.type === "Equipment" && card.attackType === "Ranged" ? "RANGED PERK" : "ATTACK") : "CHARGE");
+      : (hasDefModBand
+          ? (card.defenseDieRollModifier ? `🛡️${card.defenseDieRollModifier}` : `🛡️+${card.defenseModifier}`)
+          : (card.attackType === "Ranged"
+              ? (card.type === "Equipment" ? `+${card.rangedAttack}` : getStat(card, 'rangedAttack', p))
+              : (getEffectiveAttackDie(card, p) || card.attack)));
+    const atkLabel = hasPowerModBand ? "POWER MOD" : (hasDefModBand ? "DEFENSE" : (hasAtkStat ? (card.type === "Equipment" && card.attackType === "Ranged" ? "RANGED PERK" : "ATTACK") : "CHARGE"));
     const atkMeta = hasPowerModBand
       ? `${(card.attackType || 'MELEE').toUpperCase()} • ${(card.subtype || 'WEAPON').toUpperCase()}`
-      : (hasAtkStat
-          ? `${(card.attackType || 'MELEE').toUpperCase()} • ${card.strikeType ? card.strikeType.toUpperCase() : 'SINGLE'}`
-          : `${(card.type || '').toUpperCase()} THRESHOLD`);
+      : (hasDefModBand
+          ? `${card.defenseDieRollModifier ? 'ROLL MODIFIER' : 'STATIC DEFENSE'} • ${(card.subtype || card.equipmentType || 'ARMOR').toUpperCase()}`
+          : (hasAtkStat
+              ? `${(card.attackType || 'MELEE').toUpperCase()} • ${card.strikeType ? card.strikeType.toUpperCase() : 'SINGLE'}`
+              : `${(card.type || '').toUpperCase()} THRESHOLD`));
     const canBenchStrike = (zone === 'bench' && checkKeyword(card, p, "canStrikeFromBench"));
     if (hasAtkStat && isMyTurn && phase === "COMBAT" && (zone === 'bz' || zone === 'skill' || canBenchStrike) && !isExhausted && !omitActions) {
-      const req = card.chargeReq || 1;
-      if ((card.charge || 0) >= req && gameState.strikesUsed < gameState.maxStrikes) canStrike = true;
+      if ((card.charge || 0) >= 1 && gameState.strikesUsed < gameState.maxStrikes) canStrike = true;
     }
+    const isMultiStrikeClassic = Boolean(card.strikeType === "Multi" || (typeof checkKeyword === 'function' && checkKeyword(card, p, "multiStrike")));
+    const chargeStrikeIconClass = isMultiStrikeClassic ? 'fc-icon-charge fc-icon-charge-multi' : 'fc-icon-charge';
     const chargeDisplay = card.chargeReq !== undefined
-      ? (isInPlay ? `${card.charge || 0}/${card.chargeReq}` : `${card.chargeReq}`)
+      ? (isInPlay ? `${card.charge || 0}` : `1`)
       : '';
     const atkIconClass = (card.attackType === "Ranged") ? "fc-icon-ranged" : "fc-icon-melee";
     const atkIconHTML = hasAtkStat
       ? `<div class="fc-live-stat fc-icon-atk ${atkIconClass} ${canStrike ? 'ready-to-strike' : ''}" title="${(card.attackType || 'Melee')} Attack"><span class="${String(atkVal).length > 2 ? 'fc-long-val' : ''}">${atkVal}</span></div>`
       : `<div style="width:46px; height:46px; flex-shrink:0;"></div>`;
     const chargeIconHTML = card.chargeReq !== undefined
-      ? `<div class="fc-live-stat fc-icon-charge" title="Current Charge / Required (${chargeDisplay})"><span>${chargeDisplay}</span></div>`
+      ? `<div class="fc-live-stat ${chargeStrikeIconClass}" title="Current Charge (${chargeDisplay}⚡)"><span>${chargeDisplay}</span></div>`
       : `<div style="width:46px; height:46px; flex-shrink:0;"></div>`;
 
     attackBoxHTML = `
@@ -1908,7 +1968,7 @@ function generateFullCardView(card, p, zone, slot, isMyTurn, phase, omitActions 
       if (goldVal !== "") {
         topRightStatHTML = `<div class="fc-live-stat fc-overlay-dex fc-icon-gold" title="Live Gold (Trade Value)"><span>${goldVal}</span></div>`;
       }
-    } else if (card.type !== "Equipment") {
+    } else if (card.type === "Hero" || card.type === "Ally") {
       const dex = card.dexterity !== undefined ? getStat(card, 'dexterity', p) : "";
       if (dex !== "") {
         topRightStatHTML = `<div class="fc-live-stat fc-overlay-dex fc-icon-dex" title="Live Dexterity"><span>${dex}</span></div>`;
@@ -1928,8 +1988,7 @@ function generateFullCardView(card, p, zone, slot, isMyTurn, phase, omitActions 
                 : (getEffectiveAttackDie(card, p) || card.attack));
         const canBenchStrike = (zone === 'bench' && checkKeyword(card, p, "canStrikeFromBench"));
         if (isMyTurn && phase === "COMBAT" && (zone === 'bz' || zone === 'skill' || canBenchStrike) && !isExhausted && !omitActions) {
-            const req = card.chargeReq || 1;
-            if ((card.charge || 0) >= req && gameState.strikesUsed < gameState.maxStrikes) canStrike = true;
+            if ((card.charge || 0) >= 1 && gameState.strikesUsed < gameState.maxStrikes) canStrike = true;
         }
         const atkClass = hasPowerModBand ? "fc-icon-pow" : ((card.attackType === "Ranged") ? "fc-icon-ranged" : "fc-icon-melee");
         attackBadgeHTML = `
@@ -1944,9 +2003,12 @@ function generateFullCardView(card, p, zone, slot, isMyTurn, phase, omitActions 
     let chargeBadgeHTML = "";
     if (card.chargeReq !== undefined && card.type !== "Hero") {
         const curCharge = card.charge || 0;
+        const dispCharge = isInPlay ? curCharge : 1;
+        const isMultiStrikeOverlay = Boolean(card.strikeType === "Multi" || (typeof checkKeyword === 'function' && checkKeyword(card, p, "multiStrike")));
+        const overlayChargeIconClass = isMultiStrikeOverlay ? 'fc-icon-charge fc-icon-charge-multi' : 'fc-icon-charge';
         chargeBadgeHTML = `
-          <div class="fc-live-stat fc-overlay-charge fc-icon-charge" title="Current Charge / Required (${curCharge}/${card.chargeReq})">
-            <span>${curCharge}/${card.chargeReq}</span>
+          <div class="fc-live-stat fc-overlay-charge ${overlayChargeIconClass}" title="${isInPlay ? `Current Charge (${curCharge}⚡)` : '1 Charge per Strike'}">
+            <span>${dispCharge}</span>
           </div>
         `;
     }
@@ -1976,10 +2038,10 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
   let chargeBarHTML = "";
   if (card.chargeReq !== undefined && zone !== 'hand' && card.type !== 'Hero') {
     const curCharge = card.charge || 0;
-    const isFull = curCharge >= card.chargeReq;
+    const isFull = curCharge >= 1;
     chargeBarHTML = `
       <div class="fc-side-charge-badge" style="${isFull ? 'border-color:#10b981; color:#34d399; background:rgba(16,185,129,0.15);' : ''}">
-        ⚡ Charge: <strong>${curCharge} / ${card.chargeReq}</strong> ${isFull ? '✓ (Fully Charged)' : ''}
+        ⚡ Charge: <strong>${curCharge}</strong> ${isFull ? '✓ (Strike Ready)' : '(Needs 1⚡ to Strike)'}
       </div>
     `;
   }
@@ -2028,7 +2090,7 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
         else if (cost.phase && phase.toLowerCase() !== cost.phase.toLowerCase()) reason = `Available in ${cost.phase} phase only`;
         else if (cost.mana && (p.manaPool || 0) < cost.mana) reason = `Needs ${cost.mana} Mana (Have ${p.manaPool || 0})`;
         else if (cost.gold && (p.gold || 0) < cost.gold) reason = `Needs ${cost.gold} Gold (Have ${p.gold || 0})`;
-        else if ((cost.exhaust || cost.exhaustHero) && card.type !== "Hero" && card.chargeReq !== undefined && (card.charge || 0) < card.chargeReq) reason = `Needs full charge (${card.charge || 0}/${card.chargeReq}⚡)`;
+        else if ((cost.exhaust || cost.exhaustHero) && card.type !== "Hero" && card.chargeReq !== undefined && (card.charge || 0) < 1) reason = `Needs 1 Charge (${card.charge || 0}⚡)`;
         else if (cost.exhaust && card.isExhausted) reason = "Already exhausted this turn";
         else if (cost.exhaustHero && p.hero && p.hero.isExhausted) reason = "Hero is exhausted";
         else if (cost.oncePerTurn && card.usedThisTurn) reason = "Already used this turn";
@@ -2099,8 +2161,7 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
         let isExhausted = (zone === 'skill' || zone === 'hero') ? p.hero.isExhausted : card.isExhausted;
         const canBenchStrike = (zone === 'bench' && checkKeyword(card, p, "canStrikeFromBench"));
         if ((zone === 'bz' || zone === 'skill' || canBenchStrike) && !isExhausted) {
-          const req = card.chargeReq || 1;
-          if ((card.charge || 0) >= req && gameState.strikesUsed < gameState.maxStrikes) {
+          if ((card.charge || 0) >= 1 && gameState.strikesUsed < gameState.maxStrikes) {
             actionsHTML += `<button class="btn btn-primary" style="width:100%; background:linear-gradient(135deg, #f43f5e, #be123c); font-weight:bold; padding:10px; margin-top:6px;" onclick="declareStrikeFromDetail(${p.index}, '${zone}', ${slot})">⚔️ Declare Strike</button>`;
           }
         }

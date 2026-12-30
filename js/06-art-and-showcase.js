@@ -1159,13 +1159,13 @@ function hasAnyAvailableStrikes(activeIdx) {
   for (const p of activeMembers) {
     if (!p || p.isEliminated) continue;
     if (p.hero && !p.hero.isExhausted && Array.isArray(p.skills)) {
-      if (p.skills.some(s => s && (s.charge || 0) >= (s.chargeReq || 1))) return true;
+      if (p.skills.some(s => s && (s.charge || 0) >= 1)) return true;
     }
     if (Array.isArray(p.battleZone)) {
-      if (p.battleZone.some(u => u && !u.isExhausted && (u.charge || 0) >= (u.chargeReq || 1))) return true;
+      if (p.battleZone.some(u => u && !u.isExhausted && (u.charge || 0) >= 1)) return true;
     }
     if (Array.isArray(p.bench)) {
-      if (p.bench.some(u => u && checkKeyword(u, p, "canStrikeFromBench") && !u.isExhausted && (u.charge || 0) >= (u.chargeReq || 1))) return true;
+      if (p.bench.some(u => u && checkKeyword(u, p, "canStrikeFromBench") && !u.isExhausted && (u.charge || 0) >= 1)) return true;
     }
   }
   return false;
@@ -1250,7 +1250,7 @@ function checkCinematicTurnAndStrikeBanners() {
       const isMine = isLocalPlayer(activeIdx) && !activeP.isAI;
       enqueueCinematicBanner(isMine ? 'YOUR TURN' : `${activeP.name.toUpperCase()}'S TURN`, `TURN ${turnNum}`, 'theme-turn');
     }
-    if (phaseName === "COMBAT") {
+    if (phaseName === "COMBAT" && hasAnyAvailableStrikes(activeIdx)) {
       enqueueCinematicBanner('STRIKE 1', 'COMBAT PHASE', 'theme-strike');
     }
     return;
@@ -1260,7 +1260,9 @@ function checkCinematicTurnAndStrikeBanners() {
   if (phaseName === "COMBAT" && lastCinematicBannerState.phaseName !== "COMBAT") {
     lastCinematicBannerState.phaseName = phaseName;
     lastCinematicBannerState.strikesUsed = strikesUsed;
-    enqueueCinematicBanner('STRIKE 1', 'COMBAT PHASE', 'theme-strike');
+    if (hasAnyAvailableStrikes(activeIdx)) {
+      enqueueCinematicBanner('STRIKE 1', 'COMBAT PHASE', 'theme-strike');
+    }
     return;
   }
   lastCinematicBannerState.phaseName = phaseName;

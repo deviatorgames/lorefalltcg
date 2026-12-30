@@ -226,8 +226,8 @@
       "Knockback": {
         name: "Knockback",
         icon: "💥",
-        shortDesc: "Depletes 2 charge from defending enemy or their learned skill.",
-        fullText: "Knockback (When defending enemy takes combat damage, they lose 2 charge. If defender is a hero, choose a card among their learned skills. That skill loses 2 charge.)"
+        shortDesc: "Depletes all charge from defending enemy or their learned skill.",
+        fullText: "Knockback (When defending enemy takes combat damage, they lose all charge. If defender is a hero, choose a card among their learned skills. That skill loses all charge.)"
       },
       "Overreach": {
         name: "Overreach",
@@ -745,12 +745,24 @@
         trigSubject: "self",
         isOptional: false,
         effectCondition: "none",
-        effectType: "stat_buff",
+        effectType: "heal",
         effectTarget: "targetAlly",
-        effectStat: "health",
         effectScaleMode: "damage_reduced",
+        recommended: "Whenever Pious reduces combat damage using defense, target ally gains X health where X is the amount of damage reduced."
+      },
+      {
+        name: "Shield / Defense Roll Modifier (+D4 Defense Roll)",
+        category: "triggered",
+        trigEvent: "onPlay",
+        trigSubject: "self",
+        isOptional: false,
+        effectCondition: "none",
+        effectType: "stat_buff",
+        effectTarget: "targetFriendlyAlly",
+        effectStat: "defenseRoll",
+        attackDieValue: "D4",
         effectDuration: "thisTurn",
-        recommended: "Whenever Pious reduces incoming damage from a strike using defense, target ally gets +X health this turn where X is the amount of damage reduced."
+        recommended: "When this card comes into play, target ally you control gets a D4 defense roll modifier this turn."
       },
       {
         name: "Pious' Chestplate (Protection from Enemy Abilities)",
@@ -1215,14 +1227,19 @@
       }
       if (s.effectType === 'stat_buff') {
         const dur = s.effectDuration === 'thisStrike' ? 'this strike' : (s.effectDuration === 'permanent' ? '' : 'this turn');
-        const statName = s.effectStat === 'rangedAttack' ? 'ranged attack' : (s.effectStat === 'maxHealth' ? 'max health' : (s.effectStat === 'accuracy' ? 'to accuracy rolls' : s.effectStat));
         let tgtPrefix = `${cName} gets`;
         if (s.effectTarget === 'selfHero') tgtPrefix = 'You get';
+        else if (s.effectTarget === 'selfEquippedCharacter') tgtPrefix = 'Equipped character gets';
         else if (s.effectTarget === 'targetCharacter') tgtPrefix = 'Target character gets';
         else if (s.effectTarget === 'targetAlly') tgtPrefix = 'Target ally gets';
         else if (s.effectTarget === 'targetFriendlyAlly') tgtPrefix = 'Target ally you control gets';
         else if (s.effectTarget === 'targetEnemyAlly') tgtPrefix = 'Target enemy ally gets';
         else if (s.effectTarget === 'allFriendlyDefending') tgtPrefix = 'Defending allies you control get';
+        if (s.effectStat === 'defenseRoll') {
+          const die = (s.attackDieValue || 'D4').toUpperCase();
+          return `${tgtPrefix} a ${die} defense roll modifier${dur ? ' ' + dur : ''}.`;
+        }
+        const statName = s.effectStat === 'rangedAttack' ? 'ranged attack' : (s.effectStat === 'maxHealth' ? 'max health' : (s.effectStat === 'accuracy' ? 'to accuracy rolls' : s.effectStat));
         return `${tgtPrefix} +${amt} ${statName}${dur ? ' ' + dur : ''}${scaleSuffix}.`;
       }
       if (s.effectType === 'keyword_grant') {
@@ -1428,14 +1445,19 @@
       }
       if (s.effectType === 'stat_buff') {
         const dur = s.effectDuration === 'thisStrike' ? 'this strike' : (s.effectDuration === 'permanent' ? '' : 'this turn');
-        const statName = s.effectStat === 'rangedAttack' ? 'ranged attack' : (s.effectStat === 'maxHealth' ? 'max health' : (s.effectStat === 'accuracy' ? 'to accuracy rolls' : s.effectStat));
         let tgt = 'target character';
         if (s.effectTarget === 'selfHero') tgt = 'yourself';
+        else if (s.effectTarget === 'selfEquippedCharacter') tgt = 'equipped character';
         else if (s.effectTarget === 'targetAlly') tgt = 'target ally';
         else if (s.effectTarget === 'targetFriendlyAlly') tgt = 'target ally you control';
         else if (s.effectTarget === 'targetEnemyAlly') tgt = 'target enemy ally';
         else if (s.effectTarget === 'allFriendlyDefending') tgt = 'defending allies you control';
         else if (s.effectTarget === 'self') tgt = cName;
+        if (s.effectStat === 'defenseRoll') {
+          const die = (s.attackDieValue || 'D4').toUpperCase();
+          return `give ${tgt} a ${die} defense roll modifier${dur ? ' ' + dur : ''}.`;
+        }
+        const statName = s.effectStat === 'rangedAttack' ? 'ranged attack' : (s.effectStat === 'maxHealth' ? 'max health' : (s.effectStat === 'accuracy' ? 'to accuracy rolls' : s.effectStat));
         return `give ${tgt} +${amt} ${statName}${dur ? ' ' + dur : ''}${scaleSuffix}.`;
       }
       if (s.effectType === 'keyword_grant') {
@@ -1844,7 +1866,7 @@
           if (/^(?:Target|Defending|You)\b/.test(clause)) {
             clause = clause.charAt(0).toLowerCase() + clause.slice(1);
           }
-          return `Whenever ${subj} reduces incoming damage from a strike using defense, ${clause}`;
+          return `Whenever ${subj} reduces combat damage using defense, ${clause}`;
         }
       }
 
@@ -1980,7 +2002,7 @@
       else if (/Whenever you win a chance roll/i.test(t)) badges.push({ label: 'Trigger: On Chance Win', color: 'bg-amber-900/80 text-amber-200 border-amber-600' });
       else if (/At the start of your turn/i.test(t)) badges.push({ label: 'Trigger: Turn Start', color: 'bg-blue-900/80 text-blue-200 border-blue-600' });
       else if (/When rolling accuracy/i.test(t)) badges.push({ label: 'Trigger: On Accuracy Roll', color: 'bg-amber-900/80 text-amber-200 border-amber-600' });
-      else if (/Whenever .* reduces incoming damage from a strike using defense/i.test(t)) badges.push({ label: 'Trigger: On Defense Damage Reduced 🛡️', color: 'bg-sky-900/80 text-sky-200 border-sky-600' });
+      else if (/Whenever .* reduces (?:(?:incoming|combat) )?damage(?: from a strike)? using defense/i.test(t)) badges.push({ label: 'Trigger: On Defense Damage Reduced 🛡️', color: 'bg-sky-900/80 text-sky-200 border-sky-600' });
       else if (/Proficiency\s+(\d+)\s*:/i.test(t)) {
         const p = t.match(/Proficiency\s+(\d+)\s*:/i);
         badges.push({ label: `Tier: Proficiency ${p[1]}`, color: 'bg-purple-900/80 text-purple-200 border-purple-600' });
@@ -2200,7 +2222,7 @@
         if (/your hero/i.test(text)) res.trigSubject = 'hero';
         else if (/an ally you control/i.test(text)) res.trigSubject = 'friendlyAlly';
         else res.trigSubject = 'self';
-      } else if (/Whenever .* reduces incoming damage from a strike using defense/i.test(text)) {
+      } else if (/Whenever .* reduces (?:(?:incoming|combat) )?damage(?: from a strike)? using defense/i.test(text)) {
         res.category = 'triggered';
         res.trigEvent = 'onDamageReduced';
         if (/your hero/i.test(text)) res.trigSubject = 'hero';
@@ -2388,10 +2410,19 @@
           if (dM) res.effectAmount = parseInt(dM[1]);
         } else if (/charge/i.test(text)) res.repeatSuccessOutcome = 'gain_charge';
         else res.repeatSuccessOutcome = 'none';
-      } else if (/gains?\s+(\d+)\s+health/i.test(text) || /\bheal\b/i.test(text)) {
+      } else if (/gains?\s+(?:(\d+)|(X))\s+health/i.test(text) || /\bheal\b/i.test(text)) {
         res.effectType = 'heal';
         const hM = text.match(/(\d+)\s+health/i);
-        if (hM) res.effectAmount = parseInt(hM[1]);
+        if (hM) {
+          res.effectScaleMode = 'fixed';
+          res.effectAmount = parseInt(hM[1]);
+        } else if (/\bX\s+health/i.test(text)) {
+          if (/damage reduced/i.test(text)) res.effectScaleMode = 'damage_reduced';
+          else if (/damage dealt/i.test(text)) res.effectScaleMode = 'damage_dealt';
+          else if (/attack roll/i.test(text)) res.effectScaleMode = 'attack_roll';
+          else if (/health gained/i.test(text)) res.effectScaleMode = 'health_gained';
+          else res.effectScaleMode = 'damage_reduced';
+        }
 
         if (/you gain/i.test(text)) res.effectTarget = 'selfHero';
         else if (/target ally you control/i.test(text)) res.effectTarget = 'targetFriendlyAlly';
@@ -2455,6 +2486,22 @@
         else if (/target ally you control/i.test(text)) res.effectTarget = 'targetFriendlyAlly';
         else if (/target ally/i.test(text)) res.effectTarget = 'targetAlly';
         else res.effectTarget = 'targetCharacter';
+      } else if (/(?:a\s+)?(D\d+)\s+defense\s+(?:die\s+)?roll\s+modifier/i.test(text)) {
+        res.effectType = 'stat_buff';
+        res.effectStat = 'defenseRoll';
+        const dM = text.match(/(?:a\s+)?(D\d+)\s+defense\s+(?:die\s+)?roll\s+modifier/i);
+        if (dM) res.attackDieValue = dM[1].toUpperCase();
+        if (/this strike/i.test(text)) res.effectDuration = 'thisStrike';
+        else if (/this turn/i.test(text)) res.effectDuration = 'thisTurn';
+        else res.effectDuration = 'permanent';
+        if (/you get|give yourself/i.test(text)) res.effectTarget = 'selfHero';
+        else if (/equipped character|user/i.test(text)) res.effectTarget = 'selfEquippedCharacter';
+        else if (/defending allies you control/i.test(text)) res.effectTarget = 'allFriendlyDefending';
+        else if (/target enemy ally/i.test(text)) res.effectTarget = 'targetEnemyAlly';
+        else if (/target ally you control/i.test(text)) res.effectTarget = 'targetFriendlyAlly';
+        else if (/target ally/i.test(text)) res.effectTarget = 'targetAlly';
+        else if (/target character/i.test(text)) res.effectTarget = 'targetCharacter';
+        else res.effectTarget = 'self';
       } else if (/\+(?:(\d+)|(X))\s+(power|defense|dexterity|ranged attack|max health|health|to accuracy rolls)/i.test(text)) {
         res.effectType = 'stat_buff';
         const bM = text.match(/\+(?:(\d+)|(X))\s+(power|defense|dexterity|ranged attack|max health|health|to accuracy rolls)/i);
@@ -3146,7 +3193,7 @@
                           <option value="onStrike">On Strike declaration (Strike 1 / 2 / 3)</option>
                           <option value="onDamageDealt">Whenever dealing combat damage</option>
                           <option value="onDamageTaken">Whenever taking combat damage</option>
-                          <option value="onDamageReduced">Whenever reducing incoming strike damage using defense (Pious)</option>
+                          <option value="onDamageReduced">Whenever reducing combat damage using defense (Pious)</option>
                           <option value="onHeal">Whenever health is gained</option>
                           <option value="onDraw">Whenever a card is drawn</option>
                           <option value="onChanceWin">On chance roll result</option>
@@ -3786,7 +3833,7 @@
                     )}
 
                     {/* Numeric Amount & Dynamic X Scaling */}
-                    {['heal', 'draw', 'charge', 'mana', 'damage', 'lose_health', 'stat_buff'].includes(effectType) && (
+                    {['heal', 'draw', 'charge', 'mana', 'damage', 'lose_health', 'stat_buff'].includes(effectType) && !(effectType === 'stat_buff' && effectStat === 'defenseRoll') && (
                       <>
                         {effectType !== 'draw' && (
                           <div>
@@ -3819,13 +3866,27 @@
                           <select value={effectStat} onChange={e => { setEffectStat(e.target.value); setIsManualEdit(false); }} className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200">
                             <option value="power">Power</option>
                             <option value="dexterity">Dexterity</option>
-                            <option value="defense">Defense</option>
+                            <option value="defense">Defense (Static)</option>
+                            <option value="defenseRoll">🛡️ Defense Roll Modifier (Shield Die, e.g. D4)</option>
                             <option value="rangedAttack">Ranged Attack</option>
                             <option value="maxHealth">Max Health</option>
                             <option value="health">Health (+X Health this turn)</option>
                             <option value="accuracy">Accuracy Rolls</option>
                           </select>
                         </div>
+                        {effectStat === 'defenseRoll' && (
+                          <div>
+                            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Defense Roll Die</label>
+                            <select value={attackDieValue} onChange={e => { setAttackDieValue(e.target.value); setIsManualEdit(false); }} className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200">
+                              <option value="D4">D4</option>
+                              <option value="D6">D6</option>
+                              <option value="D8">D8</option>
+                              <option value="D10">D10</option>
+                              <option value="D12">D12</option>
+                              <option value="D20">D20</option>
+                            </select>
+                          </div>
+                        )}
                         <div>
                           <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Duration</label>
                           <select value={effectDuration} onChange={e => { setEffectDuration(e.target.value); setIsManualEdit(false); }} className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200">
@@ -5521,8 +5582,8 @@
           const avgArmorBonus = bodyCount > 0 ? (totalArmorEV / bodyCount) : 0;
           // ----------------------------------
           
-          const cardsWithCost = allDeckCards.filter(c => parseFloat(c["Mana Cost"]) > 0 || parseFloat(c["Charge Requirement"]) > 0);
-          const totalCost = cardsWithCost.reduce((sum, c) => sum + (parseFloat(c["Mana Cost"]) || 0) + (parseFloat(c["Charge Requirement"]) || 0), 0);
+          const cardsWithCost = allDeckCards.filter(c => parseFloat(c["Mana Cost"]) > 0);
+          const totalCost = cardsWithCost.reduce((sum, c) => sum + (parseFloat(c["Mana Cost"]) || 0), 0);
           const avgManaCost = cardsWithCost.length > 0 ? (totalCost / cardsWithCost.length) : 0;
 
           const cardsWithGold = allDeckCards.filter(c => parseFloat(c["Gold Cost"]) > 0);
@@ -5707,7 +5768,7 @@
 
           const curve = { "0-1": 0, "2": 0, "3": 0, "4": 0, "5+": 0 };
           allDeckCards.forEach(c => {
-              const cost = (parseFloat(c["Mana Cost"]) || 0) + (parseFloat(c["Charge Requirement"]) || 0);
+              const cost = (parseFloat(c["Mana Cost"]) || 0);
               if (cost <= 1) curve["0-1"]++; else if (cost === 2) curve["2"]++;
               else if (cost === 3) curve["3"]++; else if (cost === 4) curve["4"]++; else curve["5+"]++;
           });
@@ -5781,7 +5842,7 @@
 
       const currentTabColumns = useMemo(() => {
         const cols = new Set();
-        tabCards.forEach(c => { Object.keys(c).forEach(k => { if (!k.startsWith('_')) cols.add(k); }); });
+        tabCards.forEach(c => { Object.keys(c).forEach(k => { if (!k.startsWith('_') && k !== 'Charge Requirement') cols.add(k); }); });
         let colArray = Array.from(cols);
         
         const MASTER_ORDER = [
@@ -5789,7 +5850,7 @@
           "Mana Cost", "Mana", "Gold Cost", "Trade Value", 
           "Faction", "Class", "Compatible Classes", "Race", 
           "Health", "Power", "Power Modifier", "Dexterity", 
-          "Attack Type", "Attack", "Ranged Attack", "Strike Type", "Charge Requirement", 
+          "Attack Type", "Attack", "Ranged Attack", "Strike Type", 
           "Defense Modifier", "Defense Die Roll Modifier", 
           "Abilities", "Creator", "Status Notes", "Is Official", "Image URL"
         ];
@@ -5808,12 +5869,12 @@
 
 		const FORGE_LAYOUTS = {
           "Hero": ["Card Name", "Faction", "Class", "Race", "Mana", "Health", "Power", "Dexterity", "Abilities", "Image URL"],
-          "Ally": ["Card Name", "Card Rarity", "Mana Cost", "Faction", "Class", "Race", "Health", "Power", "Power Modifier", "Dexterity", "Attack Type", "Attack", "Ranged Attack", "Strike Type", "Charge Requirement", "Abilities", "Image URL"],
-          "Skill": ["Card Name", "Card Rarity", "Skill Level", "Mana Cost", "Trade Value", "Faction", "Compatible Classes", "Attack Type", "Attack", "Power Modifier", "Ranged Attack", "Strike Type", "Charge Requirement", "Abilities", "Image URL"],
+          "Ally": ["Card Name", "Card Rarity", "Mana Cost", "Faction", "Class", "Race", "Health", "Power", "Power Modifier", "Dexterity", "Attack Type", "Attack", "Ranged Attack", "Strike Type", "Abilities", "Image URL"],
+          "Skill": ["Card Name", "Card Rarity", "Skill Level", "Mana Cost", "Trade Value", "Faction", "Compatible Classes", "Attack Type", "Attack", "Power Modifier", "Ranged Attack", "Strike Type", "Abilities", "Image URL"],
           "Flash": ["Card Name", "Card Rarity", "Flash Subtype", "Mana Cost", "Gold Cost", "Trade Value", "Faction", "Abilities", "Image URL"],
-          "Equipment": ["Card Name", "Card Rarity", "Equipment Type", "Equipment Subtype", "Gold Cost", "Attack Type", "Attack", "Power Modifier", "Ranged Attack", "Charge Requirement", "Defense Modifier", "Defense Die Roll Modifier", "Abilities", "Image URL"],
+          "Equipment": ["Card Name", "Card Rarity", "Equipment Type", "Equipment Subtype", "Gold Cost", "Attack Type", "Attack", "Power Modifier", "Ranged Attack", "Strike Type", "Defense Modifier", "Defense Die Roll Modifier", "Abilities", "Image URL"],
           "Synergy": ["Card Name", "Card Rarity", "Mana Cost", "Trade Value", "Faction", "Abilities", "Image URL"],
-          "Token": ["Card Name", "Token Type", "Faction", "Class", "Race", "Health", "Power", "Power Modifier", "Dexterity", "Attack Type", "Attack", "Ranged Attack", "Strike Type", "Charge Requirement", "Abilities", "Image URL"]
+          "Token": ["Card Name", "Token Type", "Faction", "Class", "Race", "Health", "Power", "Power Modifier", "Dexterity", "Attack Type", "Attack", "Ranged Attack", "Strike Type", "Abilities", "Image URL"]
       };
       return (
         <div className="flex flex-col h-full bg-slate-950 text-slate-100 overflow-hidden w-full max-w-full">
@@ -6320,22 +6381,13 @@
                             if (key === "Power" && forgeData["Attack"] === "None") return false;
                             if (key === "Power Modifier" && forgeData["Attack"] !== "None") return false;
                             
-                            if (key === "Charge Requirement") {
-                                if (forgeCategory === 'Equipment') {
-                                    if (eqType === 'Armor' || eqType === 'Accessory' || !eqType) return false;
-                                    if (eqType === 'Shield') return true;
-                                    if ((eqType === 'One-Handed Weapon' || eqType === 'Two-Handed Weapon') && (!at || at === "")) return false;
-                                } else {
-                                    if (!at || at === "") return false;
-                                }
-                            }
-
                             if (forgeCategory === 'Flash') {
                                 if (flashSub === 'Item' && (key === 'Mana Cost' || key === 'Faction')) return false;
                                 if (flashSub === 'Event' && key === 'Gold Cost') return false;
                             }
 
                             if (forgeCategory === 'Equipment') {
+                                if (key === 'Strike Type' && (!eqType || eqType === 'Armor' || eqType === 'Shield' || eqType === 'Accessory' || !at)) return false;
                                 if (eqType === 'Armor' && key === 'Defense Die Roll Modifier') return false;
                                 if (eqType === 'Shield' && key === 'Defense Modifier') return false;
                                 if ((eqType === 'One-Handed Weapon' || eqType === 'Two-Handed Weapon' || eqType === 'Accessory' || !eqType) && (key === 'Defense Modifier' || key === 'Defense Die Roll Modifier')) return false;
@@ -6485,7 +6537,6 @@
                                     {forgeData["Power Modifier"] !== undefined && forgeData["Power Modifier"] !== "" && forgeData.Attack === "None" && <div className="truncate"><span className="text-slate-500">PWR MOD:</span> {forgeData["Power Modifier"] > 0 ? '+' : ''}{forgeData["Power Modifier"]}</div>}
                                     {forgeData.Health !== undefined && forgeData.Health !== "" && <div className="truncate"><span className="text-slate-500">HP:</span> {forgeData.Health}</div>}
                                     {forgeData.Dexterity !== undefined && forgeData.Dexterity !== "" && <div className="truncate"><span className="text-slate-500">DEX:</span> {forgeData.Dexterity}</div>}
-                                    {forgeData["Charge Requirement"] !== undefined && forgeData["Charge Requirement"] !== "" && <div className="truncate"><span className="text-slate-500">CHARGE:</span> {forgeData["Charge Requirement"]}⚡</div>}
                                 </div>
                             </div>
                             
@@ -6712,7 +6763,7 @@
                               <p><strong>Dexterity/Gold Trade:</strong> Upper right. Used for Chance rolls or Gold value if traded.</p>
                               <p><strong>Race/Class & Card Type:</strong> Identifies synergies and equipment compatibility.</p>
                               <p><strong>Attack & Attack Type:</strong> Dictates the die to roll (Melee) or fixed damage (Ranged).</p>
-                              <p><strong>Charge Requirement:</strong> Middle right. Mana needed to activate a Strike or Counterstrike.</p>
+                              <p><strong>Strike Type:</strong> Single-Strike exhausts after attacking; Multi-Strike can strike multiple times per turn.</p>
                               <p><strong>Health & Power:</strong> Bottom left (survivability) and bottom right (added to Melee).</p>
                             </div>
                           </div>
@@ -7081,22 +7132,13 @@
                         if (key === "Power" && modalCard["Attack"] === "None") return false;
                         if (key === "Power Modifier" && modalCard["Attack"] !== "None") return false;
                         
-                        if (key === "Charge Requirement") {
-                            if (cat === 'Equipment') {
-                                if (eqType === 'Armor' || eqType === 'Accessory' || !eqType) return false;
-                                if (eqType === 'Shield') return true;
-                                if ((eqType === 'One-Handed Weapon' || eqType === 'Two-Handed Weapon') && (!at || at === "")) return false;
-                            } else {
-                                if (!at || at === "") return false;
-                            }
-                        }
-
                         if (cat === 'Flash') {
                             if (flashSub === 'Item' && (key === 'Mana Cost' || key === 'Faction')) return false;
                             if (flashSub === 'Event' && key === 'Gold Cost') return false;
                         }
 
                         if (cat === 'Equipment') {
+                            if (key === 'Strike Type' && (!eqType || eqType === 'Armor' || eqType === 'Shield' || eqType === 'Accessory' || !at)) return false;
                             if (eqType === 'Armor' && key === 'Defense Die Roll Modifier') return false;
                             if (eqType === 'Shield' && key === 'Defense Modifier') return false;
                             if ((eqType === 'One-Handed Weapon' || eqType === 'Two-Handed Weapon' || eqType === 'Accessory' || !eqType) && (key === 'Defense Modifier' || key === 'Defense Die Roll Modifier')) return false;

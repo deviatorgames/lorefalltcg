@@ -2703,21 +2703,9 @@ async function handleChallengerAction(payload) {
             });
             discarded.equipment = [];
           }
-          const leftoverCharge = discarded.charge || 0;
           const discardedOwner = gameState.players[discarded.ownerIndex ?? p1.index] || p1;
           discardedOwner.discard.push(discarded);
           addLogEntry(`${p1.name} discarded <strong>${discarded.name}</strong> from ${payload.choice === "bz" ? "Battle Zone" : "Bench"} to make room for <strong>${card.name}</strong>.`);
-          
-          if (payload.choice === "bz" && leftoverCharge > 0) {
-            const eligible = p1.bench.filter(u => u && (u.charge || 0) < (u.chargeReq || 1));
-            if (eligible.length > 0) {
-              const heir = eligible[0];
-              const prevCh = heir.charge || 0;
-              heir.charge = Math.min(heir.chargeReq || 1, prevCh + leftoverCharge);
-              const gained = heir.charge - prevCh;
-              addLogEntry(`<strong style="color:#a855f7;">Charge Inheritance:</strong> <strong>${heir.name}</strong> inherited +${gained} Charge from ${discarded.name}!`);
-            }
-          }
           targetArr[targetSlot] = null;
         }
 
