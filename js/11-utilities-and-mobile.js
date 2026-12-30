@@ -588,6 +588,10 @@ function initMobileHandTouchSift() {
         executeFlashSelectionChoice(matching);
         return;
       }
+      if (gameState && gameState.handDiscardSelectionState && typeof executeHandDiscardChoice === 'function') {
+        executeHandDiscardChoice(tappedIdx);
+        return;
+      }
       openCardDetail(handPlayerIdx, 'hand', tappedIdx);
     }
   };
@@ -1013,7 +1017,7 @@ document.addEventListener('click', (e) => {
       return;
     }
 
-    if (gameState.flashSelectionState) {
+    if (gameState.flashSelectionState || gameState.handDiscardSelectionState) {
       const cancelBtn = document.querySelector('#targeting-banner button');
       if (cancelBtn) { lastActionTs = now; cancelBtn.click(); }
       return;

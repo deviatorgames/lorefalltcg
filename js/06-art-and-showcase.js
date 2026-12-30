@@ -1183,7 +1183,7 @@ function scheduleCombatAutoEndCheck() {
   const activeP = gameState.players?.[gameState.activePlayerIndex];
   if (!activeP || activeP.isAI || activeP.isEliminated) return;
   if (currentClash || gameState.pendingIrithFollowUp || gameState.irithMandatoryStrike) return;
-  if (gameState.targetingState || gameState.flashSelectionState || actionShowcaseResolve) return;
+  if (gameState.targetingState || gameState.flashSelectionState || gameState.handDiscardSelectionState || actionShowcaseResolve) return;
   if (document.getElementById('game-modal')?.classList.contains('active')) return;
   if (document.getElementById('clash-modal')?.style.display === 'flex') return;
   if (document.getElementById('action-showcase-overlay')?.style.display === 'flex') return;
@@ -1198,7 +1198,7 @@ function scheduleCombatAutoEndCheck() {
       const curP = gameState.players?.[gameState.activePlayerIndex];
       if (!curP || curP.isAI || curP.isEliminated) return;
       if (currentClash || gameState.pendingIrithFollowUp || gameState.irithMandatoryStrike) return;
-      if (gameState.targetingState || gameState.flashSelectionState || actionShowcaseResolve) return;
+      if (gameState.targetingState || gameState.flashSelectionState || gameState.handDiscardSelectionState || actionShowcaseResolve) return;
       if (document.getElementById('game-modal')?.classList.contains('active')) return;
       if (document.getElementById('clash-modal')?.style.display === 'flex') return;
       if (document.getElementById('action-showcase-overlay')?.style.display === 'flex') return;

@@ -642,7 +642,7 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
     }
     // Split single-newline subclauses if they start with Proficiency X: or Strike X: or [Mana:X] or activated ability prefixes
     const subLines = chunk.split(/\n/).map(l => l.trim()).filter(Boolean);
-    if (subLines.length > 1 && subLines.some(l => /^(Proficiency\s+\d+|Strike\s+\d+|\[Mana|\[Gold|Pay\s+\d+|Spend\s+\d+|Exhaust\b|Tap\b|Once\s+per\s+turn|Up\s+to\s+twice\s+per\s+turn|During\s+(?:your\s+|any\s+)?(?:command|combat))/i.test(l))) {
+    if (subLines.length > 1 && subLines.some(l => /^(Proficiency\s+\d+|Strike\s+\d+|\[Mana|\[Gold|Pay\s+\d+|Spend\s+\d+|Exhaust\b|Tap\b|Discard\b|Sacrifice\b|Once\s+per\s+turn|Up\s+to\s+twice\s+per\s+turn|During\s+(?:your\s+|any\s+)?(?:command|combat))/i.test(l))) {
       subLines.forEach(l => clauses.push(l));
     } else {
       clauses.push(chunk);
@@ -877,8 +877,8 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       return;
     }
 
-    // --- B. ACTIVATED ABILITIES ([Mana:X], Pay X mana:, [Gold:X], Exhaust ..., Stone Pulse Meditation, etc.) ---
-    const isActivated = /^(\[(?:Mana|Gold)\b|\[\d+\s*(?:Mana|Gold)\]|\d+\s*(?:Mana|Gold)\s*[:\-]|Pay\s+\d+|Spend\s+\d+|Exhaust\b|Tap\b|Once\s+per\s+turn|Up\s+to\s+twice\s+per\s+turn|If\s+you\s+have\s+struck\s+twice\s+this\s+turn|During\s+(?:your\s+|any\s+)?(?:command|combat)(?:\s+phase)?)/i.test(clause);
+    // --- B. ACTIVATED ABILITIES ([Mana:X], Pay X mana:, [Gold:X], Exhaust ..., Discard ..., Stone Pulse Meditation, etc.) ---
+    const isActivated = /^(\[(?:Mana|Gold)\b|\[\d+\s*(?:Mana|Gold)\]|\d+\s*(?:Mana|Gold)\s*[:\-]|Pay\s+\d+|Spend\s+\d+|Exhaust\b|Tap\b|Discard\b|Sacrifice\b|Lose\s+\d+\s+health\s*:|Once\s+per\s+turn|Up\s+to\s+twice\s+per\s+turn|If\s+you\s+have\s+struck\s+twice\s+this\s+turn|During\s+(?:your\s+|any\s+)?(?:command|combat)(?:\s+phase)?)/i.test(clause);
     if (isActivated) {
       // Stone Pulse Meditation: "If you have struck twice this turn, you may have target ally or skill gain 2 charge. If you do, sacrifice your third strike."
       if (/struck\s+twice\s+this\s+turn.*target\s+ally\s+or\s+skill\s+gain\s+(\d+)\s+charge.*sacrifice\s+your\s+third\s+strike/i.test(clause)) {
@@ -971,6 +971,27 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
         if (twiceMatch) {
           cost.maxUsesPerTurn = 2;
           restText = restText.slice(twiceMatch[0].length);
+          changed = true;
+          continue;
+        }
+
+        // Discard cost: "Discard 2 skills:", "Discard 2 skills of the same level:", "Discard a card:"
+        const discardMatch = restText.match(/^Discard\s+(\d+|a|an)\s+(skills?|allies|ally|equipment|synergies|synergy|flash|cards?)(?:\s+of\s+the\s+same\s+level)?\s*[:\-,]?/i);
+        if (discardMatch) {
+          const rawCount = discardMatch[1].toLowerCase();
+          const count = (rawCount === 'a' || rawCount === 'an') ? 1 : parseInt(rawCount, 10);
+          const rawType = discardMatch[2].toLowerCase();
+          let mappedType = null;
+          if (/^skill/.test(rawType)) mappedType = "Skill";
+          else if (/^all/.test(rawType)) mappedType = "Ally";
+          else if (/^equip/.test(rawType)) mappedType = "Equipment";
+          else if (/^synerg/.test(rawType)) mappedType = "Synergy";
+          else if (/^flash/.test(rawType)) mappedType = "Flash";
+          cost.discard = { count, ...(mappedType ? { type: mappedType } : {}) };
+          if (/of\s+the\s+same\s+level/i.test(discardMatch[0])) {
+            cost.discard.matchingAttribute = "skillLevel";
+          }
+          restText = restText.slice(discardMatch[0].length);
           changed = true;
           continue;
         }

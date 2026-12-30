@@ -989,6 +989,10 @@ function renderHand(overridePlayerIdx = null) {
         executeFlashSelectionChoice(matching);
         return;
       }
+      if (gameState.handDiscardSelectionState) {
+        executeHandDiscardChoice(idx);
+        return;
+      }
       openCardDetail(myIdx, 'hand', idx);
     };
     handBox.appendChild(el);
@@ -1423,8 +1427,15 @@ function canActivateAbility(card, ab, p, zone, phase, omitActions = false) {
   if (cost.requiresStrikesUsed && (gameState.strikesUsed || 0) < cost.requiresStrikesUsed) return false;
   if (cost.sacrificeStrike && (gameState.strikesUsed || 0) >= gameState.maxStrikes) return false;
   if (cost.discard) {
-    const validCount = (p.hand || []).filter(c => c.type === cost.discard.type).length;
-    if (validCount < (cost.discard.count || 1)) return false;
+    const reqType = cost.discard.type;
+    const reqCount = cost.discard.count || 1;
+    const matching = (p.hand || []).filter(c => !reqType || reqType === 'Card' || c.type === reqType);
+    if (matching.length < reqCount) return false;
+    if (cost.discard.matchingAttribute === 'skillLevel' && reqCount > 1) {
+      const byLevel = {};
+      matching.forEach(c => { const l = c.skillLevel || 1; byLevel[l] = (byLevel[l] || 0) + 1; });
+      if (!Object.values(byLevel).some(cnt => cnt >= reqCount)) return false;
+    }
   }
   return true;
 }
@@ -2850,8 +2861,25 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
   }
 
   if (discardReq) {
-      let validCount = p.hand.filter(c => c.type === discardReq.type).length;
-      if (validCount < discardReq.count) { showToast(`You need ${discardReq.count} ${discardReq.type} card(s) to discard!`); return; }
+      const reqType = discardReq.type;
+      const reqCount = discardReq.count || 1;
+      const matchingCards = p.hand.filter(c => !reqType || reqType === 'Card' || c.type === reqType);
+      let hasEnough = matchingCards.length >= reqCount;
+      if (hasEnough && discardReq.matchingAttribute === 'skillLevel' && reqCount > 1) {
+          const byLevel = {};
+          matchingCards.forEach(c => {
+              const lvl = c.skillLevel || 1;
+              byLevel[lvl] = (byLevel[lvl] || 0) + 1;
+          });
+          hasEnough = Object.values(byLevel).some(cnt => cnt >= reqCount);
+      }
+      if (!hasEnough) {
+          const label = (reqType && reqType !== 'Card') ? reqType : 'card';
+          showToast(discardReq.matchingAttribute === 'skillLevel'
+              ? `You need ${reqCount} ${label}s of the same level to discard!`
+              : `You need ${reqCount} ${label}(s) to discard!`);
+          return;
+      }
   }
 
   if (ability.cost.oncePerTurn && card.usedThisTurn) {
@@ -2957,18 +2985,36 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
       };
       const discardedCards = [];
       if (discardReq) {
+          const chosenIndices = await promptHandDiscardSelection(p, discardReq, card);
+          if (!chosenIndices) {
+              if (costMana > 0) p.manaPool += costMana;
+              if (costGold > 0) p.gold += costGold;
+              card.isExhausted = prevCardExhausted;
+              p.hero.isExhausted = prevHeroExhausted;
+              card.usedThisTurn = prevUsedThisTurn;
+              card.usesThisTurn = prevUsesThisTurn;
+              if (ability.cost.sacrificeStrike) {
+                  gameState.strikesUsed = Math.max(0, gameState.strikesUsed - 1);
+                  updateStrikePips();
+              }
+              renderAll();
+              showToast("Ability cancelled.");
+              return;
+          }
           let discardedLevel = 0;
-          for(let i=0; i<discardReq.count; i++) {
-              let idx = p.hand.findIndex(c => c.type === discardReq.type);
-              if (idx !== -1) { 
-                  if (p.hand[idx].skillLevel) discardedLevel = p.hand[idx].skillLevel;
-                  const dc = p.hand[idx];
+          // Remove from highest hand index to lowest so splicing doesn't shift earlier indices
+          const sortedDesc = [...chosenIndices].sort((a, b) => b - a);
+          sortedDesc.forEach(idx => {
+              const dc = p.hand[idx];
+              if (dc) {
+                  if (dc.skillLevel) discardedLevel = dc.skillLevel;
                   discardedCards.push(dc);
                   p.discard.push(dc);
-                  p.hand.splice(idx, 1); 
+                  p.hand.splice(idx, 1);
               }
-          }
-          contextData.discardedLevel = discardedLevel; 
+          });
+          contextData.discardedLevel = discardedLevel;
+          renderHand();
       }
 
       await executeEffect(ability.effect, card, contextData);
@@ -3072,6 +3118,106 @@ function clearFlashSelectionHighlights() {
     document.querySelectorAll('.flash-ability-highlight').forEach(el => el.classList.remove('flash-ability-highlight'));
 }
 
+function getEligibleHandDiscardIndices(state) {
+    if (!state || !state.player) return [];
+    const hand = state.player.hand || [];
+    const req = state.discardReq || {};
+    const reqType = req.type;
+    const needSameLevel = req.matchingAttribute === 'skillLevel' && state.requiredCount > 1;
+    const firstIdx = state.selectedIndices.length > 0 ? state.selectedIndices[0] : -1;
+    const requiredLevel = (needSameLevel && firstIdx !== -1 && hand[firstIdx]) ? (hand[firstIdx].skillLevel || 1) : null;
+
+    const valid = [];
+    hand.forEach((c, idx) => {
+        if (!c || state.selectedIndices.includes(idx)) return;
+        if (reqType && reqType !== 'Card' && c.type !== reqType) return;
+        if (needSameLevel && requiredLevel !== null && (c.skillLevel || 1) !== requiredLevel) return;
+        if (needSameLevel && requiredLevel === null) {
+            const lvl = c.skillLevel || 1;
+            const sameLvlCount = hand.filter(x => x && (!reqType || reqType === 'Card' || x.type === reqType) && (x.skillLevel || 1) === lvl).length;
+            if (sameLvlCount < state.requiredCount) return;
+        }
+        valid.push(idx);
+    });
+    return valid;
+}
+
+function refreshHandDiscardHighlights() {
+    clearFlashSelectionHighlights();
+    const state = gameState.handDiscardSelectionState;
+    if (!state) return;
+    const validIndices = getEligibleHandDiscardIndices(state);
+    validIndices.forEach(idx => {
+        const handEl = document.getElementById(`p1-hand-card-${idx}`);
+        if (handEl) handEl.classList.add('flash-ability-highlight');
+    });
+
+    const remaining = Math.max(0, state.requiredCount - state.selectedIndices.length);
+    const typeLabel = (state.discardReq && state.discardReq.type && state.discardReq.type !== 'Card') ? state.discardReq.type : 'Card';
+    const plural = remaining === 1 ? typeLabel : `${typeLabel}s`;
+    const textEl = document.getElementById('targeting-text');
+    if (textEl) textEl.innerText = `🃏 Select ${remaining} ${plural} to Discard (${state.selectedIndices.length}/${state.requiredCount})`;
+    const abEl = document.getElementById('targeting-ability');
+    if (abEl) abEl.innerText = `Click ${remaining} purple-outlined ${plural} in your hand to discard for ${state.sourceCard ? state.sourceCard.name : 'this ability'}, or click Cancel.`;
+}
+
+function promptHandDiscardSelection(p, discardReq, sourceCard) {
+    const renderedHandIdx = (onlineSession.active) ? getLocalPlayerIndex() : getBottomPrimaryIndex();
+    const temporarilyRenderedHand = (p.index !== renderedHandIdx);
+    if (temporarilyRenderedHand) renderHand(p.index);
+
+    return new Promise(resolve => {
+        gameState.handDiscardSelectionState = {
+            player: p,
+            discardReq: discardReq || {},
+            requiredCount: (discardReq && discardReq.count) ? discardReq.count : 1,
+            selectedIndices: [],
+            resolve,
+            temporarilyRenderedHand,
+            sourceCard
+        };
+
+        const previewEl = document.getElementById('targeting-card-preview');
+        if (previewEl) {
+            previewEl.innerHTML = `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:2rem; background:rgba(139,92,246,0.2); border:2px solid #a855f7; border-radius:8px; color:#e9d5ff;">🃏</div>`;
+        }
+        const banner = document.getElementById('targeting-banner');
+        if (banner) banner.style.display = 'flex';
+
+        refreshHandDiscardHighlights();
+    });
+}
+
+window.executeHandDiscardChoice = function(idx) {
+    const state = gameState.handDiscardSelectionState;
+    if (!state) return;
+    const validIndices = getEligibleHandDiscardIndices(state);
+    if (!validIndices.includes(idx)) {
+        const typeLabel = (state.discardReq && state.discardReq.type && state.discardReq.type !== 'Card') ? state.discardReq.type : 'card';
+        showToast(state.selectedIndices.includes(idx)
+            ? "Already selected! Choose a different card."
+            : `Please select a highlighted ${typeLabel} to discard.`);
+        return;
+    }
+
+    state.selectedIndices.push(idx);
+    if (state.selectedIndices.length < state.requiredCount) {
+        refreshHandDiscardHighlights();
+        return;
+    }
+
+    const chosen = [...state.selectedIndices];
+    gameState.handDiscardSelectionState = null;
+    clearFlashSelectionHighlights();
+    const banner = document.getElementById('targeting-banner');
+    if (banner) banner.style.display = 'none';
+    if (state.temporarilyRenderedHand) renderHand();
+    if (typeof toggleMobileHandDrawer === 'function' && window.innerWidth <= 900) {
+        toggleMobileHandDrawer(false);
+    }
+    if (state.resolve) state.resolve(chosen);
+};
+
 function cancelTargeting(isUserInitiated = false) {
     document.getElementById('targeting-banner').style.display = 'none';
     document.querySelectorAll('.card-slot').forEach(s => s.classList.remove('valid-target'));
@@ -3081,6 +3227,13 @@ function cancelTargeting(isUserInitiated = false) {
         gameState.flashSelectionState = null;
         if (fs.temporarilyRenderedHand) renderHand();
         if (isUserInitiated && fs.resolve) fs.resolve();
+        return;
+    }
+    if (gameState.handDiscardSelectionState) {
+        const ds = gameState.handDiscardSelectionState;
+        gameState.handDiscardSelectionState = null;
+        if (ds.temporarilyRenderedHand) renderHand();
+        if (isUserInitiated && ds.resolve) ds.resolve(null);
         return;
     }
     if(isUserInitiated && gameState.targetingState && gameState.targetingState.callback) {
