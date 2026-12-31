@@ -502,10 +502,16 @@
 
     /* Floating Previews & Modals Sized to Viewport Without Scrolling */
     #arena-hover-preview {
-      width: clamp(140px, 22vh, 190px) !important;
-      max-height: 94vh !important;
+      width: clamp(160px, 28vh, 220px) !important;
+      max-height: 92vh !important;
       left: 10px !important;
       pointer-events: auto !important;
+    }
+    #arena-hover-preview .fc-container {
+      width: 100% !important;
+      height: auto !important;
+      max-height: 86vh !important;
+      overflow-y: auto !important;
     }
     #arena-hover-preview.side-right,
     #arena-hover-preview.preview-right {
@@ -874,6 +880,11 @@
       padding: 3px !important;
       margin-top: 1px !important;
     }
+    #menu-screen.deck-select-mode .deck-selection-box {
+      max-height: 72vh !important;
+      gap: 8px !important;
+      padding: 4px !important;
+    }
     .deck-card-option {
       width: clamp(130px, 22vw, 175px) !important;
       padding: 5px 8px !important;
@@ -1055,6 +1066,33 @@
     .modal-box.wide-modal {
       max-width: 98vw !important;
       width: 98vw !important;
+      max-height: 95vh !important;
+    }
+    .deck-detail-submenu-wrap {
+      gap: 10px !important;
+    }
+    .deck-detail-art-col {
+      flex: 0 0 clamp(95px, 28vh, 145px) !important;
+    }
+    .deck-detail-info-col {
+      gap: 4px !important;
+    }
+    .deck-detail-title {
+      font-size: 1rem !important;
+    }
+    .deck-detail-meta {
+      font-size: 0.74rem !important;
+    }
+    .dd-stat {
+      padding: 2px 6px !important;
+      font-size: 0.68rem !important;
+    }
+    .deck-detail-ability-box {
+      padding: 5px 8px !important;
+    }
+    .deck-detail-ability-text {
+      font-size: 0.72rem !important;
+      line-height: 1.28 !important;
     }
     #modal-body {
       font-size: 0.76rem !important;
@@ -1836,30 +1874,37 @@
       transition: opacity 0.15s ease;
     }
 
-    /* On Hover: grow the whole slot (card + equipment peeks) together as one entity */
+    /* On Hover (or Tutorial Force-Hover): grow the whole slot (card + equipment peeks) together as one entity */
     .card-slot:has(.card-mini) {
       transition: transform 0.16s ease, border-color 0.2s;
     }
-    .card-slot:has(.card-mini):hover {
+    .card-slot:has(.card-mini):hover,
+    .card-slot.tutorial-force-hover:has(.card-mini) {
       z-index: 30;
       transform: scale(1.16) translateY(-3px);
     }
-    .card-slot:hover .card-mini {
+    .card-slot:hover .card-mini,
+    .card-slot.tutorial-force-hover .card-mini {
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), 0 0 14px rgba(56, 189, 248, 0.55);
     }
-    .card-slot:hover .card-mini .mini-stat-overlay > *:not(.board-kw-strip) {
+    .card-slot:hover .card-mini .mini-stat-overlay > *:not(.board-kw-strip),
+    .card-slot.tutorial-force-hover .card-mini .mini-stat-overlay > *:not(.board-kw-strip) {
       opacity: 1;
       pointer-events: auto;
     }
-    .card-slot:hover .card-mini .board-kw-badge:not(.status-badge) {
+    .card-slot:hover .card-mini .board-kw-badge:not(.status-badge),
+    .card-slot.tutorial-force-hover .card-mini .board-kw-badge:not(.status-badge) {
       display: inline-flex;
     }
     .card-slot:hover .card-mini .board-quick-strike-btn,
-    .card-slot:hover .card-mini .ally-owner-badge {
+    .card-slot:hover .card-mini .ally-owner-badge,
+    .card-slot.tutorial-force-hover .card-mini .board-quick-strike-btn,
+    .card-slot.tutorial-force-hover .card-mini .ally-owner-badge {
       opacity: 1;
       pointer-events: auto;
     }
-    .card-slot:hover .card-mini .board-hover-name {
+    .card-slot:hover .card-mini .board-hover-name,
+    .card-slot.tutorial-force-hover .card-mini .board-hover-name {
       display: block;
       position: absolute;
       top: 0;
@@ -1879,8 +1924,314 @@
       pointer-events: none;
       letter-spacing: 0.2px;
     }
-    .card-slot:hover .card-mini .board-kw-strip {
+    .card-slot:hover .card-mini .board-kw-strip,
+    .card-slot.tutorial-force-hover .card-mini .board-kw-strip {
       top: 19px;
+    }
+  }
+
+  /* Mobile Portrait Layout: Heroes + Info on Left, Stacked Zones on Right (Battle Zone closest to middle) */
+  @media (max-width: 768px) and (orientation: portrait) {
+    #game-screen {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    .top-bar {
+      flex-wrap: wrap !important;
+      height: auto !important;
+      min-height: 28px !important;
+      padding: 3px 6px !important;
+      gap: 3px !important;
+      font-size: 0.65rem !important;
+      justify-content: space-between !important;
+    }
+    .phase-tracker { gap: 2px !important; }
+    .phase-step { padding: 1px 5px !important; font-size: 0.58rem !important; }
+    .strike-counter { gap: 3px !important; font-size: 0.64rem !important; }
+    .strike-pip { width: 7px !important; height: 7px !important; }
+    #turn-indicator { font-size: 0.64rem !important; }
+    #btn-fullscreen-toggle, #btn-arena-menu, #btn-session-exit {
+      padding: 2px 6px !important;
+      font-size: 0.6rem !important;
+      gap: 2px !important;
+    }
+
+    .board-container {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow: hidden !important;
+      display: grid !important;
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+      gap: 4px !important;
+      padding: 3px 4px 48px 4px !important;
+    }
+
+    .player-half {
+      min-width: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      display: grid !important;
+      grid-template-columns: clamp(86px, 26vw, 114px) minmax(0, 1fr) !important;
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+      gap: 3px 5px !important;
+      padding: 3px 4px !important;
+      align-items: stretch !important;
+      border-radius: 5px !important;
+    }
+
+    .hero-zone {
+      grid-column: 1 !important;
+      grid-row: 1 / span 2 !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-width: 0 !important;
+      padding: 3px !important;
+      gap: 3px !important;
+      justify-content: center !important;
+    }
+    .hero-zone .zone-label {
+      font-size: 0.45rem !important;
+      line-height: 1 !important;
+      margin: 0 !important;
+    }
+    #p2-board-deck-piles {
+      display: none !important;
+    }
+    .hero-card-slot {
+      width: 100% !important;
+      height: auto !important;
+      max-height: clamp(46px, 11vh, 70px) !important;
+      aspect-ratio: 10 / 6.2 !important;
+      border-radius: 5px !important;
+    }
+    .hero-card-slot .health-bar-container {
+      height: 7px !important;
+      border-top: 1px solid rgba(0, 0, 0, 0.85);
+    }
+    .hero-zone .stats-card {
+      min-width: 0 !important;
+      width: 100% !important;
+      max-width: none !important;
+      padding: 2px 4px !important;
+      gap: 0px !important;
+    }
+    .hero-zone .stats-card > div:first-child {
+      font-size: 0.58rem !important;
+      line-height: 1.1 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .hero-zone .stat-badge {
+      font-size: 0.52rem !important;
+      line-height: 1.1 !important;
+    }
+
+    /* Stacked Right Column: Battle Zone closest to middle, then Bench, then Skills & Synergies */
+    #half-p2 .support-zone { grid-column: 2 !important; grid-row: 1 !important; }
+    #half-p2 .board-zone   { grid-column: 2 !important; grid-row: 2 !important; }
+    #half-p1 .board-zone   { grid-column: 2 !important; grid-row: 1 !important; }
+    #half-p1 .support-zone { grid-column: 2 !important; grid-row: 2 !important; }
+
+    .support-zone, .board-zone {
+      width: 100% !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      height: 100% !important;
+      padding: 2px 3px !important;
+      gap: 2px !important;
+      overflow: visible !important;
+    }
+    .zone-label {
+      font-size: 0.48rem !important;
+      margin-bottom: 0 !important;
+    }
+    .slot-row, .battle-slots, .bench-line {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 3px !important;
+      width: 100% !important;
+      min-height: 0 !important;
+      align-items: center !important;
+    }
+    .card-slot:not(.hero-card-slot) {
+      width: 100% !important;
+      height: auto !important;
+      max-height: clamp(32px, 7.2vh, 50px) !important;
+      aspect-ratio: 10 / 6.2 !important;
+      border-radius: 4px !important;
+    }
+
+    /* Landscape Picture-Only Board State & Tap-to-Expand in Portrait */
+    .card-mini {
+      aspect-ratio: 10 / 6.2;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card-mini .card-mini-img:not(.board-crop-img) {
+      width: 106%;
+      left: -3%;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 86%;
+    }
+    .card-mini .card-mini-img.board-crop-img {
+      width: 106%;
+      left: -3%;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 24%;
+    }
+    .card-mini .mini-stat-overlay > *:not(.board-kw-strip),
+    .card-mini .board-quick-strike-btn,
+    .card-mini .ally-owner-badge {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .card-slot.mobile-card-expanded {
+      z-index: 30;
+      transform: scale(1.18) translateY(-2px);
+    }
+    .card-slot.mobile-card-expanded .card-mini .mini-stat-overlay > *:not(.board-kw-strip),
+    .card-slot.mobile-card-expanded .card-mini .board-quick-strike-btn,
+    .card-slot.mobile-card-expanded .card-mini .ally-owner-badge {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .card-slot.mobile-card-expanded .card-mini .board-kw-badge:not(.status-badge) {
+      display: inline-flex;
+    }
+    .card-slot.mobile-card-expanded .card-mini .board-hover-name {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 1px 4px;
+      background: linear-gradient(180deg, rgba(10, 14, 20, 0.94) 0%, rgba(10, 14, 20, 0.72) 80%, transparent 100%);
+      color: #fef3c7;
+      font-size: 0.5rem;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px #000;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    /* Bottom-Right Circular Controls in Portrait */
+    .bottom-right-hud {
+      bottom: 4px !important;
+      right: 6px !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    .bottom-right-actions,
+    #p1-action-controls.bottom-right-actions {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    #game-screen.active .mobile-hand-pill {
+      display: flex !important;
+      position: static !important;
+      transform: none !important;
+      width: 38px !important;
+      height: 38px !important;
+      border-radius: 50% !important;
+      padding: 0 !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 0 !important;
+      cursor: pointer !important;
+      touch-action: manipulation !important;
+      background: radial-gradient(circle at 35% 30%, #1e293b, #0f172a) !important;
+      border: 2px solid var(--mana) !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75), 0 0 8px rgba(56, 189, 248, 0.4) !important;
+    }
+    .mobile-hand-pill .mhp-icon { font-size: 0.72rem !important; line-height: 1 !important; }
+    .mobile-hand-pill .mhp-label { font-size: 0.46rem !important; font-weight: 900 !important; line-height: 1.05 !important; text-transform: uppercase !important; }
+    .mobile-hand-pill .mhp-divider,
+    .mobile-hand-pill .mhp-res { display: none !important; }
+    .symbol-trade-btn { width: 36px !important; height: 36px !important; }
+    .symbol-next-btn { width: 38px !important; height: 38px !important; }
+    .symbol-trade-btn span,
+    .symbol-next-btn span { font-size: 0.54rem !important; }
+    .log-toggle-btn {
+      position: static !important;
+      padding: 4px 8px !important;
+      font-size: 0.62rem !important;
+      height: 28px !important;
+      line-height: 1 !important;
+    }
+    .combat-log-pane {
+      right: 6px !important;
+      bottom: 48px !important;
+      width: min(92vw, 300px) !important;
+      max-height: 36vh !important;
+      font-size: 0.72rem !important;
+    }
+
+    /* Slide-Up Hand Drawer in Portrait */
+    .player-bottom-bar {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      height: clamp(150px, 38dvh, 230px) !important;
+      z-index: 350 !important;
+      overflow: visible !important;
+      flex-direction: column !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      background: linear-gradient(180deg, #111827 0%, #07090e 100%) !important;
+      border-top: 2px solid var(--mana) !important;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.92) !important;
+      transform: translateY(115%) !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s !important;
+    }
+    .player-bottom-bar.drawer-open {
+      transform: translateY(0) !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+    }
+    .mobile-drawer-header { display: flex !important; }
+    .mobile-drawer-content {
+      display: flex !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      height: auto !important;
+      width: 100% !important;
+      padding: 4px 8px !important;
+      overflow: visible !important;
+    }
+    .hand-container {
+      overflow-x: auto !important;
+      justify-content: flex-start !important;
+      padding: 4px 8px !important;
+    }
+    .hand-card {
+      height: clamp(92px, 24dvh, 140px) !important;
+      margin-left: -18px !important;
     }
   }
 

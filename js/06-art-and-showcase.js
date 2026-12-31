@@ -538,6 +538,8 @@ loadSavedDecksFromLocalAndCloud();
 refreshGitHubArtList();
 
 function showArenaPreview(event, pIdx, zone, slot, directCard = null) {
+  const isMobileBoard = window.matchMedia && (window.matchMedia('(max-height: 560px)').matches || window.matchMedia('(max-width: 950px)').matches);
+  if (isMobileBoard && zone !== 'hand' && zone !== 'scout') return;
   const previewEl = document.getElementById('arena-hover-preview');
   if (!previewEl) return;
 

@@ -1627,6 +1627,7 @@ function cleanupTutorialEngine() {
   const ptr = document.getElementById('tutorial-pointer');
   if (ptr) ptr.style.display = 'none';
   document.querySelectorAll('.tutorial-target').forEach(el => el.classList.remove('tutorial-target'));
+  document.querySelectorAll('.tutorial-force-hover').forEach(el => el.classList.remove('tutorial-force-hover', 'mobile-card-expanded'));
 }
 
 function updateTutorialHUDPosition(targetEl, isCardDetailOpen) {
@@ -1776,6 +1777,7 @@ function updateTutorialUI() {
     const ptr = document.getElementById('tutorial-pointer');
     if (ptr) ptr.style.display = 'none';
     document.querySelectorAll('.tutorial-target').forEach(el => el.classList.remove('tutorial-target'));
+    document.querySelectorAll('.tutorial-force-hover').forEach(el => el.classList.remove('tutorial-force-hover', 'mobile-card-expanded'));
     return;
   }
 
@@ -1822,6 +1824,14 @@ function updateTutorialUI() {
   }
 
   document.querySelectorAll('.tutorial-target').forEach(el => el.classList.remove('tutorial-target'));
+  document.querySelectorAll('.tutorial-force-hover').forEach(el => el.classList.remove('tutorial-force-hover', 'mobile-card-expanded'));
+
+  if (['hero_health', 'hero_mana', 'hero_power', 'hero_dexterity'].includes(currentStep.id)) {
+    const heroSlotEl = document.getElementById('p1-hero-slot');
+    if (heroSlotEl) {
+      heroSlotEl.classList.add('tutorial-force-hover', 'mobile-card-expanded');
+    }
+  }
 
   const targetEl = currentStep.getTargetEl ? currentStep.getTargetEl() : null;
   if (targetEl) {

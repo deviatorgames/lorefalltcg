@@ -1360,7 +1360,7 @@ function createCardHTML(card, pIdx, zone, slot) {
   const subType = card.skillLevel ? `Skill Lv.${card.skillLevel}` : (card.class ? `${card.type || ''} • ${card.class}` : (card.type || ''));
 
   return `
-    <div class="card-mini classic-mini ${ex} ${sel} ${chargedCardClass} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}">
+    <div class="card-mini classic-mini ${ex} ${sel} ${chargedCardClass} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}" data-pidx="${pIdx}" data-zone="${zone}" data-slot="${slot}">
       <div class="card-header">
         <div class="card-name" title="${card.name}">${card.name}</div>
         ${costBadge}
