@@ -121,9 +121,15 @@
   
   .player-half { min-height: 0; height: 100%; min-width: 520px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: clamp(4px, 0.8vw, 8px); background: rgba(18, 24, 34, 0.88); border: 1px solid #1e293b; border-radius: 8px; padding: clamp(2px, 0.4vw, 6px); position: relative; overflow: hidden; }
   .support-zone { flex: 1; min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 2px; background: rgba(0, 0, 0, 0.25); padding: 3px 6px; border-radius: 6px; border: 1px dashed #243042; align-content: center; }
-  .hero-zone { flex: 0 0 auto; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; background: rgba(0, 0, 0, 0.18); border-radius: 8px; padding: 3px 8px; border: 1px solid rgba(255, 215, 0, 0.15); }
+  .hero-zone { flex: 0 0 auto; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; position: relative; background: rgba(0, 0, 0, 0.18); border-radius: 8px; padding: 3px 8px; border: 1px solid rgba(255, 215, 0, 0.15); }
+  .hero-stats-wrap { display: flex; flex-direction: row; gap: 6px; width: 100%; justify-content: center; flex-shrink: 0; }
+  .hero-zone .stats-card { width: 100%; min-width: 120px; max-width: 175px; padding: 3px 7px; gap: 1px; }
+  .hero-zone .stat-badge { font-size: 0.7rem; line-height: 1.15; }
+  .hero-zone .deck-piles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 100%; max-width: 175px; flex-shrink: 0; }
+  .hero-zone .pile-box { padding: 2px 3px; font-size: 0.5rem; line-height: 1.1; border-radius: 4px; min-width: 0; overflow: hidden; }
+  .hero-zone .pile-box span { font-size: 0.72rem; font-weight: 800; }
   .board-zone { flex: 1.15; min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 3px; align-content: center; overflow: visible; }
-  .side-column { width: clamp(120px, 13vw, 155px); flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; background: rgba(0, 0, 0, 0.3); padding: 6px; border-radius: 6px; position: relative; z-index: 6; }
+  .side-column { width: clamp(104px, 10.5vw, 134px); flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; background: rgba(0, 0, 0, 0.3); padding: 6px; border-radius: 6px; position: relative; z-index: 6; }
 
   .zone-label { font-size: 0.62rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); font-weight: 700; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1px; }
   .slot-row { min-height: 0; height: 100%; display: flex; justify-content: center; align-items: center; gap: clamp(3px, 0.6vw, 6px); }
@@ -166,29 +172,29 @@
     to { box-shadow: 0 0 22px rgba(192, 132, 252, 1), inset 0 0 16px rgba(168, 85, 247, 0.5); }
   }
 
-  /* Scaled Hero Slot (substantially enlarged centerpiece in 5:7 format) */
+  /* Scaled Hero Slot (landscape picture-only centerpiece in 10:6.2 format) */
   .hero-card-slot {
-    height: clamp(140px, 23vh, 215px) !important;
-    max-height: calc(100% - 10px) !important;
-    aspect-ratio: 5 / 7 !important;
+    height: clamp(72px, 12.5vh, 102px) !important;
+    max-height: calc(100% - 6px) !important;
+    aspect-ratio: 10 / 6.2 !important;
     width: auto;
     flex: 0 0 auto;
     position: relative;
-    border: 2px solid rgba(255, 215, 0, 0.4);
-    box-shadow: 0 0 14px rgba(0, 0, 0, 0.8), 0 0 8px rgba(255, 215, 0, 0.15);
+    border: 2px solid rgba(255, 215, 0, 0.45);
+    box-shadow: 0 0 14px rgba(0, 0, 0, 0.8), 0 0 8px rgba(255, 215, 0, 0.18);
   }
-  .hero-card-slot .mini-mana { width: 32px; height: 32px; font-size: 1.45rem; }
-  .hero-card-slot .mini-mana span { font-size: 1.45rem; }
-  .hero-card-slot .mini-gold { width: 30px; height: 30px; font-size: 1.35rem; }
-  .hero-card-slot .mini-gold span { font-size: 1.35rem; }
-  .hero-card-slot .mini-dex { width: 30px; height: 32px; font-size: 1.45rem; }
-  .hero-card-slot .mini-dex span { font-size: 1.45rem; }
-  .hero-card-slot .mini-hp { width: 32px; height: 35px; font-size: 1.45rem; }
-  .hero-card-slot .mini-hp span { font-size: 1.45rem; }
-  .hero-card-slot .mini-pow { width: 32px; height: 32px; font-size: 1.45rem; }
-  .hero-card-slot .mini-pow span { font-size: 1.45rem; }
-  .hero-card-slot .mini-atk-icon, .hero-card-slot .mini-atk-badge { width: 32px; height: 32px; }
-  .hero-card-slot .mini-atk-icon span, .hero-card-slot .mini-atk-badge span { font-size: 1.45rem; }
+  .hero-card-slot .mini-mana { width: 22px; height: 22px; font-size: 0.9rem; }
+  .hero-card-slot .mini-mana span { font-size: 0.9rem; }
+  .hero-card-slot .mini-gold { width: 22px; height: 22px; font-size: 0.85rem; }
+  .hero-card-slot .mini-gold span { font-size: 0.85rem; }
+  .hero-card-slot .mini-dex { width: 22px; height: 22px; font-size: 0.9rem; }
+  .hero-card-slot .mini-dex span { font-size: 0.9rem; }
+  .hero-card-slot .mini-hp { width: 24px; height: 26px; font-size: 0.95rem; }
+  .hero-card-slot .mini-hp span { font-size: 0.95rem; }
+  .hero-card-slot .mini-pow { width: 22px; height: 22px; font-size: 0.9rem; }
+  .hero-card-slot .mini-pow span { font-size: 0.9rem; }
+  .hero-card-slot .mini-atk-icon, .hero-card-slot .mini-atk-badge { width: 22px; height: 22px; }
+  .hero-card-slot .mini-atk-icon span, .hero-card-slot .mini-atk-badge span { font-size: 0.9rem; }
   
   .equip-tab {
       position: absolute; right: -25px; top: 50%; transform: translateY(-50%);
@@ -417,7 +423,13 @@
     gap: 6px;
   }
   #game-screen.teams-mode .hero-card-slot {
-    height: clamp(98px, 16.5vh, 148px) !important;
+    height: clamp(54px, 9.5vh, 76px) !important;
+  }
+  #game-screen.teams-mode .hero-zone .stats-card {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 130px;
+    padding: 3px 5px;
   }
   /* Desktop Teams: Squarer, compact Support Zones so both teammates' Support Zones leave plenty of room on the right */
   #game-screen.teams-mode .support-zone {
@@ -660,9 +672,86 @@
   .card-img-fade.img-loaded { opacity: 1; }
   .hand-card:not(.classic-hand-card), .card-mini:not(.classic-mini), .fc-card-art-frame { background-color: #0b1220; }
   
-  /* Relocated Action Controls */
-  #p1-action-controls { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
-  #p1-action-controls button { width: 100%; padding: 7px 10px; font-size: 0.78rem; }
+  /* Relocated Bottom-Right Symbol Action Controls */
+  .bottom-right-hud {
+    position: fixed;
+    bottom: 10px;
+    right: 16px;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .bottom-right-hud > * {
+    pointer-events: auto;
+  }
+  .bottom-right-actions,
+  #p1-action-controls.bottom-right-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 8px;
+  }
+  .symbol-action-btn {
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  }
+  .symbol-action-btn:hover {
+    transform: scale(1.07);
+    filter: brightness(1.12);
+  }
+  .symbol-action-btn:active {
+    transform: scale(0.94);
+  }
+  .symbol-trade-btn {
+    width: 48px;
+    height: 48px;
+    background: rgba(15, 23, 42, 0.88) var(--icon-gold) center / 84% no-repeat;
+    border: 2px solid var(--gold);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 8px rgba(245, 158, 11, 0.35);
+  }
+  .symbol-trade-btn span {
+    font-size: 0.68rem;
+    font-weight: 900;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    text-shadow: 0 1px 3px #000, 0 0 5px #000, 0 0 2px #000;
+  }
+  .symbol-next-btn {
+    width: 52px;
+    height: 52px;
+    background: radial-gradient(circle at 35% 30%, #0ea5e9, #0369a1);
+    border: 2px solid #7dd3fc;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.55);
+    color: #e0f2fe;
+  }
+  .symbol-next-btn .next-arrow-svg {
+    position: absolute;
+    inset: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
+    opacity: 0.92;
+    pointer-events: none;
+  }
+  .symbol-next-btn span {
+    position: relative;
+    z-index: 2;
+    font-size: 0.68rem;
+    font-weight: 900;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    text-shadow: 0 1px 3px #000;
+  }
 
   /* Mobile Hand Drawer & Floating Pill Elements */
   .mobile-hand-backdrop {
@@ -864,13 +953,16 @@
   #game-screen:not(.active) .mobile-hand-pill,
   #game-screen:not(.active) .mobile-hand-backdrop,
   #game-screen:not(.active) .player-bottom-bar,
+  #game-screen:not(.active) .bottom-right-hud,
   #game-screen:not(.active) .log-toggle-btn,
   #game-screen:not(.active) .combat-log-pane,
   #menu-screen.active ~ #game-screen .mobile-hand-pill,
+  #menu-screen.active ~ #game-screen .bottom-right-hud,
   #menu-screen.active ~ #game-screen .log-toggle-btn,
   #menu-screen.active ~ #game-screen .combat-log-pane,
   #menu-screen.active ~ #game-screen #mobile-hand-backdrop,
   #menu-screen.active ~ * .mobile-hand-pill,
+  #menu-screen.active ~ * .bottom-right-hud,
   #menu-screen.active ~ * .log-toggle-btn,
   #menu-screen.active ~ * .combat-log-pane,
   #menu-screen.active ~ * .mobile-hand-backdrop {
@@ -883,7 +975,7 @@
     .phase-tracker { gap: 4px; }
     .phase-step { padding: 2px 8px; font-size: 0.72rem; }
     .card-slot:not(.hero-card-slot) { max-height: clamp(55px, 10.5vh, 75px); aspect-ratio: 10 / 7 !important; }
-    .hero-card-slot { height: clamp(110px, 18vh, 150px) !important; max-height: calc(100% - 10px) !important; }
+    .hero-card-slot { height: clamp(58px, 10vh, 80px) !important; max-height: calc(100% - 10px) !important; }
     .player-bottom-bar { height: 115px; padding: 0 8px; gap: 8px; overflow: visible; z-index: 40; }
     .player-bottom-piles .pile-box { width: 50px; height: 72px; flex: 0 0 50px; }
     .player-bottom-piles .pile-label { font-size: 0.55rem; }

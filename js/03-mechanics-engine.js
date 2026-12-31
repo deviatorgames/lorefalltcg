@@ -297,7 +297,7 @@ async function executeHook(card, eventType, context) {
                     const act = ability.effect.action;
                     const specificText = getSpecificAbilityText(card, ability);
                     const willShowTargetedShowcase = Boolean(targetedUnit && (context.triggerPlayer?.isAI || (onlineSession.active && typeof hasRemoteHumanOpponent === 'function' && hasRemoteHumanOpponent())));
-                    if (!willShowTargetedShowcase && ["draw", "heal", "buffHealth", "dealDamage", "chanceRoll", "summonToken", "addCharge", "lookAndDraw", "lookAndDrawConditional", "searchDeck"].includes(act)) {
+                    if (!willShowTargetedShowcase && ["draw", "heal", "buffHealth", "dealDamage", "chanceRoll", "summonToken", "addCharge", "lookAndDraw", "lookAndDrawConditional", "scryLoot", "searchDeck", "returnToHand"].includes(act)) {
                         await showPassivePopup(card, specificText + (i > 0 ? " (2nd Trigger)" : ""));
                     }
 
@@ -528,6 +528,19 @@ async function executeEffect(effect, sourceCard, context, preResolvedTargets = n
     }
   }
   else if (targetType === "allFriendlySoldiers") targets = p.battleZone.filter(u => u && u.unitClass === "Soldier");
+  else if (targetType === "allEnemies") {
+    const seen = new Set();
+    gameState.players.forEach(pl => {
+      if (!pl || pl.isEliminated || isSameTeam(p.index, pl.index)) return;
+      if (pl.hero && pl.hero.currentHealth > 0 && !seen.has(pl.hero)) {
+        seen.add(pl.hero);
+        targets.push(pl.hero);
+      }
+      [...pl.battleZone, ...pl.bench].forEach(u => {
+        if (u && !seen.has(u)) { seen.add(u); targets.push(u); }
+      });
+    });
+  }
   else if (targetType === "allAllies") {
     const seen = new Set();
     gameState.players.forEach(pl => {
@@ -787,6 +800,43 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
     else if (effect.action === "removeCharge" && target.type !== "Hero") {
        target.charge = Math.max(0, (target.charge || 0) - effect.amount);
        addLogEntry(`${target.name} lost ${effect.amount} Charge.`);
+    }
+    else if (effect.action === "returnToHand") {
+       const p = context.triggerPlayer;
+       const cardToBounce = sourceCard || target;
+       if (p && cardToBounce) {
+         const matchesCard = (c) => c && (c === cardToBounce || (cardToBounce.instanceId && c.instanceId === cardToBounce.instanceId));
+         let removed = false;
+         [p.battleZone, p.bench, p.synergies, p.skills].forEach(arr => {
+           if (!Array.isArray(arr)) return;
+           for (let i = 0; i < arr.length; i++) {
+             if (matchesCard(arr[i])) { arr[i] = null; removed = true; }
+           }
+         });
+         if (!removed && p.hero && Array.isArray(p.hero.equipment)) {
+           const eqIdx = p.hero.equipment.findIndex(matchesCard);
+           if (eqIdx !== -1) { p.hero.equipment.splice(eqIdx, 1); removed = true; }
+         }
+         if (!removed) {
+           [...p.battleZone, ...p.bench].forEach(u => {
+             if (u && Array.isArray(u.equipment)) {
+               const eqIdx = u.equipment.findIndex(matchesCard);
+               if (eqIdx !== -1) { u.equipment.splice(eqIdx, 1); removed = true; }
+             }
+           });
+         }
+         if (removed) {
+           cardToBounce.isExhausted = false;
+           cardToBounce.usedThisTurn = false;
+           cardToBounce.usesThisTurn = 0;
+           cardToBounce.charge = 0;
+           cardToBounce.tempPower = 0;
+           if (cardToBounce.health !== undefined) cardToBounce.currentHealth = cardToBounce.health;
+           p.hand.push(cardToBounce);
+           addLogEntry(`${p.name} returned ${cardToBounce.name} to their hand.`);
+           renderAll();
+         }
+       }
     }
     else if (effect.action === "resourceGain") {
        let resAmt = effect.amount === "damageReduced" ? (context.damageReduced || 0) : effect.amount;
@@ -1101,6 +1151,78 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
           }
        }
     }
+    else if (effect.action === "scryLoot") {
+       const p = context.triggerPlayer;
+       if (!p || !p.deck || p.deck.length === 0) {
+         if (p && !p.isAI) showToast("Your Loot deck is empty.");
+       } else {
+         const count = Math.min(effect.amount || 2, p.deck.length);
+         const lookCards = p.deck.splice(-count, count).reverse();
+         let remaining = [...lookCards];
+
+         if (p.isAI) {
+           if (effect.putHand > 0 && remaining.length > 0) {
+             const handPick = remaining.shift();
+             p.hand.push(handPick);
+             addLogEntry(`${p.name} looked at the top ${count} cards of their Loot and put 1 into hand.`);
+             p.cardsDrawnThisTurn = (p.cardsDrawnThisTurn || 0) + 1;
+             await dispatchGlobalHook('onDrawCard', { triggerPlayer: p, isFromAbility: true });
+           }
+           if (remaining.length > 1) {
+             const topPick = remaining.shift();
+             p.deck.push(topPick);
+             remaining.forEach(c => p.deck.unshift(c));
+           } else if (remaining.length === 1) {
+             if (effect.putBottom > 0 && effect.putTop === 0) p.deck.unshift(remaining[0]);
+             else p.deck.push(remaining[0]);
+           }
+           addLogEntry(`${p.name} arranged the top ${count} cards of their Loot.`);
+         } else {
+           const cardChoicesHtml = (cards) => cards.map((c, idx) =>
+             `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:4px;background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.25);border-radius:6px;text-align:left;">
+               <span style="font-weight:700;color:#fbbf24;">${idx + 1}.</span>
+               <div>
+                 <div style="font-weight:700;color:#f8fafc;">${c.name} <span style="font-size:0.75em;color:#94a3b8;">(${c.type}${c.manaCost !== undefined ? ` • ${c.manaCost} Mana` : ''})</span></div>
+                 ${c.abilities ? `<div style="font-size:0.75em;color:#cbd5e1;">${c.abilities}</div>` : ''}
+               </div>
+             </div>`
+           ).join('');
+
+           if (effect.putHand > 0 && remaining.length > 0) {
+             const actions = remaining.map(c => ({ text: `✋ Take ${c.name}`, value: c.instanceId }));
+             const chosenId = await showModalAsync(
+               `${sourceCard.name}: Top ${count} of Loot`,
+               `Choose <strong>1 card</strong> to put into your <strong>Hand</strong>:<br><br>${cardChoicesHtml(remaining)}`,
+               actions
+             );
+             const chosenIdx = remaining.findIndex(c => c.instanceId === chosenId);
+             const picked = remaining.splice(chosenIdx !== -1 ? chosenIdx : 0, 1)[0];
+             p.hand.push(picked);
+             addLogEntry(`${p.name} put ${picked.name} into their hand from the top of their Loot.`);
+             p.cardsDrawnThisTurn = (p.cardsDrawnThisTurn || 0) + 1;
+             await dispatchGlobalHook('onDrawCard', { triggerPlayer: p, isFromAbility: true });
+           }
+
+           if (remaining.length > 1) {
+             const actions = remaining.map(c => ({ text: `⬆️ Top: ${c.name}`, value: c.instanceId }));
+             const topId = await showModalAsync(
+               `${sourceCard.name}: Arrange Remaining`,
+               `Choose <strong>1 card</strong> to put back on the <strong>TOP</strong> of your Loot (the rest go on the <strong>BOTTOM</strong>):<br><br>${cardChoicesHtml(remaining)}`,
+               actions
+             );
+             const topIdx = remaining.findIndex(c => c.instanceId === topId);
+             const topCard = remaining.splice(topIdx !== -1 ? topIdx : 0, 1)[0];
+             p.deck.push(topCard);
+             remaining.forEach(c => p.deck.unshift(c));
+           } else if (remaining.length === 1) {
+             if (effect.putBottom > 0 && effect.putTop === 0) p.deck.unshift(remaining[0]);
+             else p.deck.push(remaining[0]);
+           }
+           addLogEntry(`${p.name} looked at the top ${count} cards of their Loot and arranged them.`);
+           renderHand();
+         }
+       }
+    }
     else if (effect.action === "chanceRoll") {
        let isAdv = checkKeyword(sourceCard, context.triggerPlayer, "advantage") || checkKeyword(context.triggerPlayer.hero, context.triggerPlayer, "advantage");
        let isDisadv = checkKeyword(sourceCard, context.triggerPlayer, "disadvantage") || checkKeyword(context.triggerPlayer.hero, context.triggerPlayer, "disadvantage");
@@ -1312,6 +1434,9 @@ function getStat(card, statName, player) {
                   )
               );
               if (isUsingThisSkill) {
+                  if (statName === 'power' && (sk.charge || 0) > 0 && checkKeyword(sk, player, "overcharge")) {
+                      base += (sk.charge || 0);
+                  }
                   sk.mechanics.staticModifiers.forEach(mod => {
                       if (mod.effect && mod.effect.action === "statBonus" && mod.effect.target === "selfEquippedCharacter") {
                           const sVal = mod.effect.stat === statName ? mod.effect.value : (mod.effect.stats ? mod.effect.stats[statName] : 0);
@@ -1343,10 +1468,9 @@ function getStat(card, statName, player) {
     });
   }
 
-  // Overcharge keyword: +1 power for every charge above 1 (or chargeReq for Equipment)
-  const overchargeBase = (card.type === "Equipment" || card.type === "Weapon") ? (card.chargeReq || 1) : 1;
-  if (statName === 'power' && card.chargeReq !== undefined && (card.charge || 0) > overchargeBase && checkKeyword(card, player, "overcharge")) {
-    base += ((card.charge || 0) - overchargeBase);
+  // Overcharge keyword: +1 power for every charge on this character
+  if (statName === 'power' && (card.charge || 0) > 0 && checkKeyword(card, player, "overcharge")) {
+    base += (card.charge || 0);
   }
 
   // Board-wide friendly aura modifiers (e.g. Inspiring Commander "+1 power to Soldiers", Sylvanglade Bowmaster "Other elves you control get +2 ranged attack")

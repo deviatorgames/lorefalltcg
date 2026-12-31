@@ -58,6 +58,8 @@ async function healCharacter(player, target, amount) {
 }
 
 async function setPhase(phaseName) {
+  if (!gameState || gameState.gameOver) return;
+  const phaseEpoch = window._battleSessionEpoch || 0;
   gameState.currentPhaseIndex = PHASES.indexOf(phaseName); updatePhaseTracker(); showToast("Phase Shift: " + phaseName + " PHASE");
   if (onlineSession.active) {
     sendOnlineBroadcast({
@@ -79,6 +81,7 @@ async function setPhase(phaseName) {
     // If in Teams mode and a human player has an AI teammate on their team, let the AI teammate execute its Command Phase actions alongside the human!
     if (isTeamsMode() && player && !player.isAI && (!onlineSession.active || onlineSession.role === 'HOST')) {
       setTimeout(async () => {
+        if (typeof isBattleAborted === 'function' && isBattleAborted(phaseEpoch)) return;
         if (PHASES[gameState.currentPhaseIndex] !== "COMMAND") return;
         for (const mate of activeMembers) {
           if (mate.isAI && !mate.isEliminated && !mate._aiCommandDoneThisTurn) {
@@ -198,6 +201,7 @@ async function setPhase(phaseName) {
 }
 
 async function advancePhase(fromAI = false, fromNetworkPlayerIndex = null) {
+  if (!gameState || gameState.gameOver) return;
   const activeP = gameState.players[gameState.activePlayerIndex];
   const isBotTurn = Boolean(activeP && activeP.isAI);
   if (onlineSession.active && fromNetworkPlayerIndex === null) {
@@ -814,10 +818,12 @@ async function learnSkill(player, cardIndex) {
   const targetLevel = card.skillLevel; 
   const slotIdx = targetLevel - 1;
 
-  // Prerequisite check: Level 2 requires Level 1; Level 3 requires Level 2
+  // Prerequisite check: Level 2 requires Level 1; Level 3 requires Level 2 (unless a higher-level skill is already learned)
   if (targetLevel > 1) {
     const requiredPrevSkill = player.skills[targetLevel - 2];
-    if (!requiredPrevSkill) {
+    const hasHigherSkill = player.skills.slice(targetLevel).some(Boolean);
+    if (!requiredPrevSkill && !hasHigherSkill) {
+      delete card._isLearning;
       showToast(`Cannot learn Level ${targetLevel} Skill! You must learn a Level ${targetLevel - 1} Skill first.`);
       return;
     }
@@ -830,7 +836,7 @@ async function learnSkill(player, cardIndex) {
             `Discard <strong>${player.skills[slotIdx].name}</strong> and replace with <strong>${card.name}</strong>?`, 
             [ { text: "Replace", value: true, color: "#be123c" }, { text: "Cancel", value: false } ]
         );
-        if (!proceed) return; // Stop the action if the user cancels
+        if (!proceed) { delete card._isLearning; return; } // Stop the action if the user cancels
     }
     player.discard.push(player.skills[slotIdx]);
     addLogEntry(`${player.name} discarded <strong>${player.skills[slotIdx].name}</strong> to make room.`);

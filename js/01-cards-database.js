@@ -291,6 +291,17 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
     return { action: "searchDeck", targetCardName: targetCardName, destination: "hand" };
   }
 
+  // Look at the top X cards of your loot and arrange (top / bottom / hand)
+  const scryLootMatch = t.match(/look\s+at\s+the\s+top\s+(\d+|a|an)\s+cards?\s+of\s+your\s+loot/i);
+  if (scryLootMatch && /(?:put|place)\s+.*(?:on\s+(?:the\s+)?top|on\s+(?:the\s+)?bottom)/i.test(t)) {
+    const rawAmt = scryLootMatch[1].toLowerCase();
+    const amount = (rawAmt === 'a' || rawAmt === 'an') ? 1 : parseInt(rawAmt, 10);
+    const putHand = /into\s+your\s+hand/i.test(t) ? 1 : 0;
+    const putBottom = /on\s+(?:the\s+)?bottom/i.test(t) ? 1 : 0;
+    const putTop = /on\s+(?:the\s+)?top/i.test(t) ? 1 : 0;
+    return { action: "scryLoot", amount, putTop, putBottom, putHand, target: "selfPlayer" };
+  }
+
   // Draw X card(s)
   const drawMatch = t.match(/\bdraw\s+(a|an|\d+)\s+cards?\b/i);
   if (drawMatch) {
@@ -365,6 +376,18 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
   const selfDepleteMatch = t.match(/deplete\s+(\d+)\s+charge\s+from\s+it/i);
   if (selfDepleteMatch) {
     return { action: "removeCharge", amount: parseInt(selfDepleteMatch[1]), target: "self" };
+  }
+
+  // Put / return this card back into your hand
+  if (/(?:put|return)\s+this\s+card\s+(?:back\s+)?in(?:to)?\s+your\s+hand/i.test(t)) {
+    return { action: "returnToHand", target: "self" };
+  }
+
+  // Deal damage to all enemies in play ("all enemies in play take 2 non-combat damage", "deals 2 non-combat damage to all enemies")
+  const allEnemiesDmg = t.match(/all\s+enemies(?:\s+in\s+play)?\s+take\s+(\d+)\s+(?:non-combat\s+)?damage/i) ||
+                        t.match(/deals?\s+(\d+)\s+(?:non-combat\s+)?damage\s+to\s+all\s+enemies(?:\s+in\s+play)?/i);
+  if (allEnemiesDmg) {
+    return { action: "dealDamage", amount: parseInt(allEnemiesDmg[1], 10), target: "allEnemies", type: "nonCombat" };
   }
 
   // Deal damage to all allies in play ("Buried in Flame deals 3 damage to all allies in play")
@@ -1078,8 +1101,8 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       return;
     }
 
-    // Strike X: <effect>
-    const strikeMatch = clause.match(/^Strike\s+(\d+)\s*:\s*(.+)/i);
+    // Strike X: <effect> or Strike X - <effect>
+    const strikeMatch = clause.match(/^Strike\s+(\d+)\s*[:\-]\s*(.+)/i);
     if (strikeMatch) {
       const sNum = parseInt(strikeMatch[1]);
       const sRest = strikeMatch[2].trim();
@@ -1118,8 +1141,8 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       return;
     }
 
-    // Proficiency X: <effect>
-    const profMatch = clause.match(/^Proficiency\s+(\d+)\s*:\s*(.+)/i);
+    // Proficiency X: <effect> or Proficiency X - <effect>
+    const profMatch = clause.match(/^Proficiency\s+(\d+)\s*[:\-]\s*(.+)/i);
     if (profMatch) {
       const pVal = parseInt(profMatch[1]);
       const pRest = profMatch[2].trim();

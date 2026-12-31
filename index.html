@@ -268,8 +268,8 @@
       "Overcharge": {
         name: "Overcharge",
         icon: "⚡",
-        shortDesc: "For every charge above base threshold, they get +1 power.",
-        fullText: "Overcharge (For every charge this character has above its base threshold, they get +1 power.)"
+        shortDesc: "This ally, or hero using this skill, gets +1 power for every charge on it.",
+        fullText: "Overcharge (This ally, or hero using this skill, gets +1 power for every charge on it.)"
       },
       "Chance for Critical": {
         name: "Chance for Critical",
@@ -791,10 +791,10 @@
         recommended: "[Mana:2] Purity Strike's attack is 8 instead of D8 this turn."
       },
       {
-        name: "Overcharge (Power Bonus Threshold)",
+        name: "Overcharge (Charge Power Bonus)",
         category: "keyword",
         selectedKeyword: "Overcharge",
-        recommended: "Overcharge (For every charge this character has above it's base threshold, they get +1 power.)"
+        recommended: "Overcharge (This ally, or hero using this skill, gets +1 power for every charge on it.)"
       },
       {
         name: "Deadly Diversion (Forced Counterstrike)",
@@ -1210,6 +1210,7 @@
       if (s.effectType === 'damage') {
         if (s.effectTarget === 'selfHero') return `you take ${amt} non-combat damage${scaleSuffix}.`;
         if (s.effectTarget === 'self') return `${cName} takes ${amt} non-combat damage${scaleSuffix}.`;
+        if (s.effectTarget === 'allEnemies') return `all enemies in play take ${amt} non-combat damage${scaleSuffix}.`;
         if (s.effectTarget === 'allAllies') return `deal ${amt} non-combat damage to all allies in play${scaleSuffix}.`;
         if (s.effectTarget === 'targetEnemyAlly') return `deal ${amt} non-combat damage to target enemy ally${scaleSuffix}.`;
         if (s.effectTarget === 'targetFriendlyAlly') return `deal ${amt} non-combat damage to target ally you control${scaleSuffix}.`;
@@ -1295,7 +1296,7 @@
           return `Allegiance (All other characters of the same class get advantage.)`;
         }
         if (kw === 'Overcharge') {
-          return `${subj} ${isYou ? 'get' : 'gets'} Overcharge. Overcharge (For every charge this character has above it's base threshold, they get +1 power.)`;
+          return `${subj} ${isYou ? 'get' : 'gets'} Overcharge. Overcharge (This ally, or hero using this skill, gets +1 power for every charge on it.)`;
         }
         if (kw === 'Protection from Ranged') {
           return `${subj} ${isYou ? 'have' : 'has'} protection from any ranged strike or ability${durSuffix}.`;
@@ -1315,8 +1316,13 @@
         if (s.lootAction === 'search_specific_card') return `search your loot for ${s.lootTargetCard || "Pious' Armor"} and put it in your hand. Then shuffle your loot.`;
         if (s.lootAction === 'search_type') return `search your loot for a ${s.lootTargetType || 'Skill'} card and put it in your hand. Then shuffle your loot.`;
         if (s.lootAction === 'reveal_skill') return `look at the top ${s.lootCardsCount} cards of your Loot. You may reveal a Skill card from among them and put it into your hand.`;
+        if (s.lootAction === 'scry_top_bottom') return `look at the top 2 cards of your loot. Put one back on the top and the other on the bottom.`;
+        if (s.lootAction === 'scry_top_bottom_hand') return `look at the top 3 cards of your loot. Put one back on the top, one on the bottom, and one into your hand.`;
         if (s.lootAction === 'search_level') return `search your loot for a skill 1 level higher than those and put it into your hand. Shuffle your loot.`;
         return `look at the top ${s.lootCardsCount === 1 ? 'card' : s.lootCardsCount + ' cards'} of your loot. You may put that card into your hand.`;
+      }
+      if (s.effectType === 'return_to_hand') {
+        return `put this card back into your hand.`;
       }
       if (s.effectType === 'attack_die') {
         const dur = s.effectDuration === 'thisStrike' ? ' this strike' : (s.effectDuration === 'permanent' ? '' : ' this turn');
@@ -1428,6 +1434,7 @@
       if (s.effectType === 'damage') {
         if (s.effectTarget === 'selfHero') return `take ${amt} non-combat damage${scaleSuffix}.`;
         if (s.effectTarget === 'self') return `have ${cName} take ${amt} non-combat damage${scaleSuffix}.`;
+        if (s.effectTarget === 'allEnemies') return `deal ${amt} non-combat damage to all enemies in play${scaleSuffix}.`;
         if (s.effectTarget === 'allAllies') return `deal ${amt} non-combat damage to all allies in play${scaleSuffix}.`;
         if (s.effectTarget === 'targetEnemyAlly') return `deal ${amt} non-combat damage to target enemy ally${scaleSuffix}.`;
         if (s.effectTarget === 'targetFriendlyAlly') return `deal ${amt} non-combat damage to target ally you control${scaleSuffix}.`;
@@ -1515,7 +1522,7 @@
           return `grant Allegiance (All other characters of the same class type as this character get advantage.)`;
         }
         if (kw === 'Overcharge') {
-          return `give ${obj} Overcharge (For every charge this character has above it's base threshold, they get +1 power.).`;
+          return `give ${obj} Overcharge (This ally, or hero using this skill, gets +1 power for every charge on it.).`;
         }
         return `give ${obj} ${kw}${durSuffix}.`;
       }
@@ -1533,8 +1540,13 @@
         if (s.lootAction === 'search_specific_card') return `search your loot for ${s.lootTargetCard || "Pious' Armor"} and put it in your hand. Then shuffle your loot.`;
         if (s.lootAction === 'search_type') return `search your loot for a ${s.lootTargetType || 'Skill'} card and put it in your hand. Then shuffle your loot.`;
         if (s.lootAction === 'reveal_skill') return `look at the top ${s.lootCardsCount} cards of your Loot. You may reveal a Skill card from among them and put it into your hand.`;
+        if (s.lootAction === 'scry_top_bottom') return `look at the top 2 cards of your loot. Put one back on the top and the other on the bottom.`;
+        if (s.lootAction === 'scry_top_bottom_hand') return `look at the top 3 cards of your loot. Put one back on the top, one on the bottom, and one into your hand.`;
         if (s.lootAction === 'search_level') return `search your loot for a skill 1 level higher than those and put it into your hand. Shuffle your loot.`;
         return `look at the top ${s.lootCardsCount === 1 ? 'card' : s.lootCardsCount + ' cards'} of your loot. You may put that card into your hand.`;
+      }
+      if (s.effectType === 'return_to_hand') {
+        return `put this card back into your hand.`;
       }
       if (s.effectType === 'attack_die') {
         const dur = s.effectDuration === 'thisStrike' ? ' this strike' : (s.effectDuration === 'permanent' ? '' : ' this turn');
@@ -2456,6 +2468,7 @@
         if (dM) res.effectAmount = parseInt(dM[1]);
 
         if (/you take/i.test(text)) res.effectTarget = 'selfHero';
+        else if (/all enemies in play/i.test(text)) res.effectTarget = 'allEnemies';
         else if (/all allies in play/i.test(text)) res.effectTarget = 'allAllies';
         else if (/target enemy ally/i.test(text)) res.effectTarget = 'targetEnemyAlly';
         else if (/target ally you control/i.test(text)) res.effectTarget = 'targetFriendlyAlly';
@@ -2557,6 +2570,8 @@
           const sM = text.match(/search your loot for\s+(.+?)\s+and put it in(?:to)? your hand/i);
           if (sM) res.lootTargetCard = sM[1].trim();
         } else res.lootAction = 'hand';
+      } else if (/(?:put|return)\s+this\s+card\s+(?:back\s+)?in(?:to)?\s+your\s+hand/i.test(cleanedText || text)) {
+        res.effectType = 'return_to_hand';
       } else if (/(?:ranged\s+attack|attack)\s+(?:is|be)\s+(\d+|D\d+)/i.test(cleanedText || text)) {
         res.effectType = 'attack_die';
         const atkM = (cleanedText || text).match(/(?:(?:have\s+)?([\w\s'-]+?)'s\s+)?(ranged\s+attack|attack)\s+(?:is|be)\s+(\d+|D\d+)(?:\s+instead\s+of\s+([A-Za-z0-9]+))?/i);
@@ -3767,6 +3782,7 @@
                         <option value="re_roll">🔄 Re-roll Die</option>
                         <option value="repeat_roll">🎯 Repeat Roll Until Failure (Streak / Cascade)</option>
                         <option value="force_chance">🎯 Target Wins Chance Roll</option>
+                        <option value="return_to_hand">↩️ Put This Card Back Into Hand</option>
                         <option value="custom">✏️ Custom Freeform Effect</option>
                       </select>
                     </div>
@@ -3795,6 +3811,7 @@
                               <option value="self">This card / self</option>
                               {effectType === 'charge' && <option value="deplete">Deplete charge from it</option>}
                               {effectType === 'damage' && <option value="allAllies">All allies in play</option>}
+                              {effectType === 'damage' && <option value="allEnemies">All enemies in play</option>}
                               {effectType === 'stat_buff' && <option value="allFriendlyDefending">Defending allies you control</option>}
                             </>
                           )}
@@ -3950,6 +3967,8 @@
                             <option value="search_type">Search Loot for Card Type & Shuffle</option>
                             <option value="hand">Look at top card(s) & put into hand</option>
                             <option value="reveal_skill">Look at top X, reveal a Skill & put into hand</option>
+                            <option value="scry_top_bottom">Look at top 2: 1 on top & 1 on bottom</option>
+                            <option value="scry_top_bottom_hand">Look at top 3: 1 on top, 1 on bottom & 1 into hand</option>
                             <option value="search_level">Search for skill 1 level higher & Shuffle</option>
                           </select>
                         </div>
@@ -4346,6 +4365,7 @@
         return saved ? JSON.parse(saved) : {};
       });
       const [selectedSavedDeck, setSelectedSavedDeck] = useState(null);
+      const [loadedDeckName, setLoadedDeckName] = useState(null);
       const [includeCommunityDecks, setIncludeCommunityDecks] = useState(false);
 
       const OFFICIAL_BUILTIN_DECKS = ['Crusaders Starter (Beta)', 'Dominion Starter (Beta)'];
@@ -5330,17 +5350,27 @@
         setSelectedHeroId(id);
         setDeck({});
         setManualDeckTokens([]);
+        setLoadedDeckName(null);
       };
 
-      const handleSaveDeck = async () => {
+      const handleSaveDeck = async (forcePrompt = false) => {
           if (!currentUser) return triggerToast("You must be logged in to save decks!", true);
-          if (deckCount !== MAX_DECK) return triggerToast("Deck must have exactly 40 cards to save.", true);
+          if (deckCount > MAX_DECK) return triggerToast(`Deck cannot exceed ${MAX_DECK} cards.`, true);
           if (!selectedHeroId) return triggerToast("Deck must have a Hero.", true);
           
-          const deckName = prompt("Enter a name for this deck:");
-          if (!deckName || deckName.trim() === "") return;
-          
-          const finalName = deckName.trim();
+          const canOverwriteLoaded = !forcePrompt && loadedDeckName && (
+            !savedDecks[loadedDeckName] ||
+            !savedDecks[loadedDeckName].creator ||
+            savedDecks[loadedDeckName].creator === currentUser
+          );
+
+          let finalName = canOverwriteLoaded ? loadedDeckName : null;
+          if (!finalName) {
+            const deckName = prompt("Enter a name for this deck:", loadedDeckName ? `${loadedDeckName} (Copy)` : "");
+            if (!deckName || deckName.trim() === "") return;
+            finalName = deckName.trim();
+          }
+
           if (savedDecks[finalName] && savedDecks[finalName].creator && savedDecks[finalName].creator !== currentUser) {
               return triggerToast(`Cannot overwrite. "${finalName}" is owned by ${savedDecks[finalName].creator}.`, true);
           }
@@ -5368,7 +5398,12 @@
           };
 
           setSavedDecks(prev => ({ ...prev, [finalName]: deckPayload }));
-          triggerToast(`Deck "${finalName}" saved!`, false);
+          setLoadedDeckName(finalName);
+          if (deckCount === MAX_DECK) {
+            triggerToast(`Deck "${finalName}" saved! (40/40 — Playable)`, false);
+          } else {
+            triggerToast(`Deck progress "${finalName}" saved (${deckCount}/40 — needs 40 cards to play).`, false);
+          }
 
           if (supabase) {
             const cardsWithMeta = {
@@ -6080,12 +6115,26 @@
                         </button>
                       </div>
                     )}
-                    {deckCount === MAX_DECK && (
-                      <button 
-                        onClick={handleSaveDeck} 
-                        className={`w-full mt-2 py-2 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-[0_0_10px_rgba(5,150,105,0.3)] ${currentUser ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-700 hover:bg-slate-600'}`}>
-                        {currentUser ? 'Save Deck' : 'Login to Save Deck'}
-                      </button>
+                    {(deckCount > 0 || selectedHeroId) && (
+                      <div className="flex gap-2 mt-2">
+                        <button 
+                          onClick={() => handleSaveDeck(false)} 
+                          className={`flex-1 py-2 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-[0_0_10px_rgba(5,150,105,0.3)] ${!currentUser ? 'bg-slate-700 hover:bg-slate-600' : (deckCount === MAX_DECK ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-amber-600 hover:bg-amber-500')}`}>
+                          {!currentUser
+                            ? 'Login to Save Deck'
+                            : (deckCount === MAX_DECK
+                                ? (loadedDeckName ? `Save "${loadedDeckName}"` : 'Save Deck')
+                                : (loadedDeckName ? `Save Progress "${loadedDeckName}" (${deckCount}/40)` : `Save Progress (${deckCount}/40)`))}
+                        </button>
+                        {currentUser && loadedDeckName && (
+                          <button
+                            onClick={() => handleSaveDeck(true)}
+                            className="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold uppercase tracking-wider rounded-lg transition border border-slate-600"
+                            title="Save as a new deck name">
+                            Save As
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                   <div className="flex-1 overflow-y-auto p-3 md:p-4 pb-4 space-y-2 min-h-0 w-full">
@@ -6192,7 +6241,9 @@
                                    <span className={`text-[8px] uppercase font-bold px-1.5 py-0.5 rounded flex items-center gap-1 border ${isOfficialDeck ? 'bg-slate-800 text-slate-400 border-slate-600' : 'bg-purple-900/60 text-purple-300 border-purple-700/50'}`}>
                                      {isOfficialDeck ? '\u{1F6E1}\u{FE0F} Official' : '\u{1F9EA} Community'}
                                    </span>
-                                   <span className="text-[10px] bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded text-slate-400">{sDeckTotal} Cards</span>
+                                   <span className={`text-[10px] px-1.5 py-0.5 rounded border ${sDeckTotal === 40 ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-amber-950/60 border-amber-700/60 text-amber-300 font-bold'}`}>
+                                     {sDeckTotal === 40 ? `${sDeckTotal} Cards` : `WIP ${sDeckTotal}/40`}
+                                   </span>
                                  </div>
                              </div>
                              <p className="text-xs text-slate-400 mt-1 truncate">Hero: {hero ? (hero["Card Name"] || hero["Hero Name"]) : "Unknown"} <br/><span className="text-amber-500/70">By: {deckData.creator || 'Anonymous'}</span></p>
@@ -6212,7 +6263,7 @@
                            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5 min-w-0">
                              <div className="min-w-0">
                                  <h2 className="text-xl md:text-2xl font-bold text-slate-100 truncate">{selectedSavedDeck}</h2>
-                                 <p className="text-xs md:text-sm text-slate-400 mt-0.5">Total Main Deck: <strong className="text-amber-500">{sDeckTotal} / 40 Cards</strong></p>
+                                 <p className="text-xs md:text-sm text-slate-400 mt-0.5">Total Main Deck: <strong className={sDeckTotal === 40 ? 'text-emerald-400' : 'text-amber-500'}>{sDeckTotal} / 40 Cards {sDeckTotal < 40 ? '(In Progress — needs 40 to play)' : '✓ Playable'}</strong></p>
                              </div>
                              <div className="flex flex-wrap gap-2 shrink-0">
                                 {currentUser === 'Gavin' && (() => {
@@ -6240,15 +6291,51 @@
 									});
 									setDeck(rehydratedDeck);
 									setManualDeckTokens(sDeck.tokens || (sDeck.cards && sDeck.cards._tokens) || []);
+									setLoadedDeckName(selectedSavedDeck);
 									setView('deck-builder');
-									triggerToast("Deck loaded into Builder!", false);
+									triggerToast(`Loaded "${selectedSavedDeck}" into Builder!`, false);
 								}} className="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold text-xs md:text-sm shadow transition">Load into Builder</button>
+								{(!sDeck.creator || sDeck.creator === currentUser) && (
+									<button onClick={async () => {
+										const oldName = selectedSavedDeck;
+										const rawNew = prompt("Enter a new name for this deck:", oldName);
+										if (!rawNew) return;
+										const newName = rawNew.trim();
+										if (!newName || newName === oldName) return;
+										if (savedDecks[newName]) {
+											return triggerToast(`A deck named "${newName}" already exists.`, true);
+										}
+										const newDecks = { ...savedDecks };
+										newDecks[newName] = { ...sDeck, date: new Date().toISOString() };
+										delete newDecks[oldName];
+										setSavedDecks(newDecks);
+										setSelectedSavedDeck(newName);
+										if (loadedDeckName === oldName) setLoadedDeckName(newName);
+										try {
+											const overrides = JSON.parse(localStorage.getItem('lorefall_official_overrides') || '{}');
+											if (overrides[oldName] !== undefined) {
+												overrides[newName] = overrides[oldName];
+												delete overrides[oldName];
+												localStorage.setItem('lorefall_official_overrides', JSON.stringify(overrides));
+											}
+										} catch(e) {}
+										triggerToast(`Renamed "${oldName}" to "${newName}"!`, false);
+										if (supabase) {
+											try {
+												await supabase.from('saved_decks').update({ name: newName }).eq('name', oldName);
+											} catch(e) {
+												console.warn("Could not rename deck in cloud:", e);
+											}
+										}
+									}} className="px-3.5 py-2 bg-sky-800/80 hover:bg-sky-700 text-sky-100 rounded font-bold text-xs md:text-sm transition border border-sky-600/50">✏️ Rename</button>
+								)}
 								{(!sDeck.creator || sDeck.creator === currentUser) && (
 									<button onClick={async () => {
 										if (confirm(`Are you sure you want to delete "${selectedSavedDeck}"?`)) {
 											const newDecks = { ...savedDecks };
 											delete newDecks[selectedSavedDeck];
 											setSavedDecks(newDecks);
+											if (loadedDeckName === selectedSavedDeck) setLoadedDeckName(null);
 											setSelectedSavedDeck(null);
 											if (supabase) {
 												await supabase.from('saved_decks').delete().eq('name', selectedSavedDeck);

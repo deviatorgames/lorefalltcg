@@ -431,6 +431,7 @@ function getUnitOptimalChargeTarget(card, player, diff = null) {
 }
 
 async function aiTryActivateAbilities(activeP, phaseName, diff, options = {}) {
+  if (!gameState || gameState.gameOver) return false;
   const profile = getAIDifficultyProfile(diff);
   if ((profile.useGenericAbilities || 0) <= 0) return;
   const opp = getPrimaryOpponentForPlayer(activeP.index);
@@ -678,6 +679,7 @@ function getUnitVanguardScore(unit, player, opp = null) {
 }
 
 async function manageAIFormation(pIdx, diff, stage = 'initial') {
+  if (!gameState || gameState.gameOver) return;
   try {
     const p = gameState.players[pIdx];
     const opp = getPrimaryOpponentForPlayer(pIdx);
@@ -840,6 +842,7 @@ async function manageAIFormation(pIdx, diff, stage = 'initial') {
 }
 
 async function runAITeammateCommandPhase(aiP) {
+  if (!gameState || gameState.gameOver) return;
   if (!aiP || !aiP.isAI || aiP.isEliminated) return;
   const diff = (aiP && aiP.aiDifficultyOverride) ? aiP.aiDifficultyOverride : (gameState.aiDifficulty || "MEDIUM");
   const prx = getPlayerDomPrefix(aiP.index);
@@ -974,6 +977,7 @@ async function runAITeammateCommandPhase(aiP) {
 }
 
 function checkAIAction() {
+  if (!gameState || gameState.gameOver) return;
   const activeP = gameState.players[gameState.activePlayerIndex]; if (!activeP || !activeP.isAI || gameState.gameMode === "TEST") return;
   if (gameState.gameMode === "INDEPTH_TUTORIAL") return;
   if (onlineSession.active && onlineSession.role !== 'HOST') return;
@@ -1001,7 +1005,9 @@ function checkAIAction() {
   const aiDomPrx = getPlayerDomPrefix(activeP.index);
   const aiBzPrx = getPlayerBoardZonePrefix(activeP.index);
 
+  const aiEpoch = window._battleSessionEpoch || 0;
   setTimeout(async () => {
+    if (typeof isBattleAborted === 'function' && isBattleAborted(aiEpoch)) return;
     try {
       if (PHASES[gameState.currentPhaseIndex] === "COMMAND") {
       // 0. Use Mana / Charge Flashes in Command Phase when needed

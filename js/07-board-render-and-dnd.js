@@ -1154,15 +1154,18 @@ function createCardHTML(card, pIdx, zone, slot) {
     ? `<button type="button" class="board-quick-strike-btn" title="Declare Strike" onclick="event.stopPropagation(); quickDeclareBoardStrike(${pIdx}, '${zone}', ${slot});">&#9876;&#65039; Strike</button>`
     : "";
 
-  // 1. HERO SLOT: Heroes remain in classic large portrait format (5:7 aspect ratio)
+  // 1. HERO SLOT: Landscape picture-only board state (matches Allies, with fatter HP bar in CSS)
   if (zone === 'hero') {
     if (!hasCardArt(card) && !hasBoardCardArt(card)) {
       let atk = card.attack ? (getEffectiveAttackDie(card, p) || card.attack) : '-';
       let pow = getStat(card, 'power', p);
       let stats = `<div class="card-stats-row"><span>❤️${card.currentHealth}</span><span>⚔️${atk}</span></div><div class="card-stats-row"><span>💥${pow}</span><span>⚡${getStat(card, 'dexterity', p)}</span></div>`;
-      return `<div class="card-mini classic-mini hero-mini ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}"><div class="card-header"><div class="card-name">${card.name}</div></div><div class="card-stats" style="margin-bottom:3px;">${stats}</div>${hpBar}</div>`;
+      return `<div class="card-mini classic-mini hero-mini ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}" data-pidx="${pIdx}" data-zone="hero" data-slot="0"><div class="card-header"><div class="card-name">${card.name}</div></div><div class="card-stats" style="margin-bottom:3px;">${stats}</div>${hpBar}</div>`;
     }
-    const artUrl = hasBoardCardArt(card) ? getBoardCardArtUrl(card) : getCardArtUrl(card);
+    const useBoardArt = hasBoardCardArt(card);
+    const artUrl = useBoardArt ? getBoardCardArtUrl(card) : getCardArtUrl(card);
+    const boardInfo = useBoardArt && typeof getBoardCardInfo === 'function' ? getBoardCardInfo(card) : null;
+    const isFullCard = useBoardArt ? Boolean(boardInfo && boardInfo.isFullCard) : true;
     const safeName = (card.name || "").replace(/'/g, "\\'");
     const manaVal = card.mana !== undefined ? getStat(card, 'mana', p) : "";
     const dexVal = card.dexterity !== undefined ? getStat(card, 'dexterity', p) : "";
@@ -1174,7 +1177,8 @@ function createCardHTML(card, pIdx, zone, slot) {
 
     return `
       <div class="card-mini hero-mini ${ex} ${frozenClass} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}" data-pidx="${pIdx}" data-zone="hero" data-slot="0">
-        <img class="card-mini-img ${getCardImgFadeClass(artUrl)}" src="${artUrl}" alt="${card.name}" decoding="async" fetchpriority="high" onload="markCardImgLoaded(this)" onerror="${hasBoardCardArt(card) ? `handleBoardCardArtError('${safeName}', this)` : `handleCardArtError('${safeName}', this)`}">
+        <div class="board-hover-name">${card.name}</div>
+        <img class="card-mini-img ${isFullCard ? 'board-crop-img' : ''} ${getCardImgFadeClass(artUrl)}" src="${artUrl}" alt="${card.name}" decoding="async" fetchpriority="high" onload="markCardImgLoaded(this); if(this.naturalHeight > this.naturalWidth * 1.2) this.classList.add('board-crop-img');" onerror="${useBoardArt ? `handleBoardCardArtError('${safeName}', this)` : `handleCardArtError('${safeName}', this)`}">
         <div class="mini-stat-overlay">
           ${kwBadgesHTML}
           ${manaVal !== "" ? `<div class="mini-mana"><span>${manaVal}</span></div>` : ''}
@@ -1324,8 +1328,23 @@ function createCardHTML(card, pIdx, zone, slot) {
     stats = `<div class="card-stats-row" style="justify-content:center;"><span style="color:var(--gold); font-size:0.6rem;">⚡ SYNERGY</span></div>`;
   }
 
+  const isMobileBoard = window.matchMedia && (window.matchMedia('(max-height: 560px)').matches || window.matchMedia('(max-width: 950px)').matches);
+  const canClickCharge = Boolean(
+    !isMobileBoard &&
+    p && !p.isAI && isPlayerActiveTurn(localIdx) && isSameTeam(localIdx, pIdx) &&
+    currentPhase === "COMMAND" &&
+    (zone === 'bz' || zone === 'bench' || zone === 'skill') &&
+    card.chargeReq !== undefined && card.type !== "Hero"
+  );
+  const isChargedReady = Boolean(card.chargeReq !== undefined && card.type !== "Hero" && (card.charge || 0) >= 1);
+  const chargedCardClass = isChargedReady ? 'card-charged-ready' : '';
+  const chExtraClass = `${canClickCharge ? 'charge-clickable' : ''} ${isChargedReady ? 'charge-ready' : ''}`.trim();
+  const chClickAttr = canClickCharge
+    ? ` onclick="event.stopPropagation(); modifyCharge(${pIdx}, '${zone}', ${slot}, 1);" title="Click to +1 Charge (1 Mana)"`
+    : '';
+
   let ch = (card.chargeReq !== undefined && card.type !== "Hero")
-    ? `<div class="mini-charge-icon charge-meter" style="position:static; transform:none; width:22px; height:22px; font-size:0.8rem;"><span>${card.charge || 0}/${card.chargeReq}</span></div>`
+    ? `<div class="mini-charge-icon charge-meter ${chExtraClass}"${chClickAttr} style="position:static; transform:none; width:22px; height:22px; font-size:0.8rem;"><span>${card.charge || 0}</span></div>`
     : "";
   let eqBadge = (card.equipment && card.equipment.length > 0 && zone !== 'hero')
     ? `<span style="background:rgba(15,23,42,0.9); color:var(--gold); border:1px solid var(--gold); border-radius:3px; font-size:0.55rem; font-weight:bold; padding:0 3px;">🛡️${card.equipment.length}</span>`
@@ -1341,7 +1360,7 @@ function createCardHTML(card, pIdx, zone, slot) {
   const subType = card.skillLevel ? `Skill Lv.${card.skillLevel}` : (card.class ? `${card.type || ''} • ${card.class}` : (card.type || ''));
 
   return `
-    <div class="card-mini classic-mini ${ex} ${sel} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}">
+    <div class="card-mini classic-mini ${ex} ${sel} ${chargedCardClass} ${deployAnimClass} ${activatableClass}" data-instance-id="${card.instanceId || ''}">
       <div class="card-header">
         <div class="card-name" title="${card.name}">${card.name}</div>
         ${costBadge}
@@ -1369,7 +1388,7 @@ function isKeywordReminderChunk(chunk) {
 }
 
 function isClearlyPassiveChunk(chunk) {
-  return /^(Strike\s+\d+\s*:|Proficiency\s+\d+\s*:|When\b|Whenever\b|User\b|If\s+(?!you\s+have\s+struck)|All\b|Other\b|\+\d)/i.test((chunk || "").trim());
+  return /^(Strike\s+\d+\s*[:\-]|Proficiency\s+\d+\s*[:\-]|When\b|Whenever\b|User\b|If\s+(?!you\s+have\s+struck)|All\b|Other\b|\+\d)/i.test((chunk || "").trim());
 }
 
 // Maps each paragraph of card text to an activated ability index (or null for passive text).
@@ -1534,8 +1553,8 @@ const KEYWORD_DEFINITIONS = {
   "Overcharge": {
     name: "Overcharge",
     icon: "⚡",
-    shortDesc: "For every charge above base threshold, they get +1 power.",
-    fullText: "Overcharge (For every charge this character has above its base threshold, they get +1 power.)"
+    shortDesc: "This ally, or hero using this skill, gets +1 power for every charge on it.",
+    fullText: "Overcharge (This ally, or hero using this skill, gets +1 power for every charge on it.)"
   },
   "Chance for Critical": {
     name: "Chance for Critical",
@@ -2219,7 +2238,7 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
 
       ${actionsHTML ? `
         <div class="fc-side-section-title" style="margin-top:8px;">ACTIONS</div>
-        <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:8px;">
+        <div class="fc-actions" style="margin-top:0; padding-top:0; border-top:none; margin-bottom:8px;">
           ${actionsHTML}
         </div>
       ` : ''}
@@ -2371,11 +2390,12 @@ async function handleCardInteraction(pIdx, zone, slot) {
   }
   if (card) {
     const isMobileBoard = window.matchMedia && (window.matchMedia('(max-height: 560px)').matches || window.matchMedia('(max-width: 950px)').matches);
-    if (isMobileBoard && zone !== 'hero') {
+    if (isMobileBoard) {
       const bzPrx = getPlayerBoardZonePrefix(pIdx);
       const domPrx = getPlayerDomPrefix(pIdx);
       let slotId = null;
-      if (zone === 'bz') slotId = `${bzPrx}-bz-${slot}`;
+      if (zone === 'hero') slotId = `${domPrx}-hero-slot`;
+      else if (zone === 'bz') slotId = `${bzPrx}-bz-${slot}`;
       else if (zone === 'bench') slotId = `${bzPrx}-bench-${slot}`;
       else if (zone === 'skill') slotId = `${domPrx}-skill-${slot}`;
       else if (zone === 'synergy') slotId = `${domPrx}-synergy-${slot}`;

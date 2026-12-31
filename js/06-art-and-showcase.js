@@ -794,6 +794,7 @@ window.addEventListener('resize', () => {
 });
 
 function showActionShowcase({ card, actionTag, title, description, targetSlotId, duration = 0, playerIndex = null }) {
+  if (typeof gameState !== 'undefined' && gameState?.gameOver) return Promise.resolve();
   return new Promise((resolve) => {
     actionShowcaseResolve = resolve;
     activeShowcaseCard = card || null;

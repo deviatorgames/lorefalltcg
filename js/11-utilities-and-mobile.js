@@ -388,66 +388,8 @@ let pillDragState = {
 };
 
 function initMobileHandPillDrag() {
-  const pill = document.getElementById('mobile-hand-toggle-btn');
-  if (!pill || pill._dragInitialized) return;
-  pill._dragInitialized = true;
-
-  const onPointerDown = (e) => {
-    pillDragState.isDragging = true;
-    pillDragState.hasMoved = false;
-    pillDragState.startX = e.clientX;
-    pillDragState.startY = e.clientY;
-
-    const rect = pill.getBoundingClientRect();
-    pillDragState.initialLeft = rect.left;
-    pillDragState.initialTop = rect.top;
-
-    try { pill.setPointerCapture(e.pointerId); } catch(err) {}
-  };
-
-  const onPointerMove = (e) => {
-    if (!pillDragState.isDragging) return;
-    const dx = e.clientX - pillDragState.startX;
-    const dy = e.clientY - pillDragState.startY;
-
-    if (!pillDragState.hasMoved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
-      pillDragState.hasMoved = true;
-      pill.classList.add('is-being-dragged');
-    }
-
-    if (pillDragState.hasMoved) {
-      const pillWidth = pill.offsetWidth || 140;
-      const pillHeight = pill.offsetHeight || 36;
-      const maxLeft = Math.max(0, window.innerWidth - pillWidth - 4);
-      const maxTop = Math.max(0, window.innerHeight - pillHeight - 4);
-
-      const targetLeft = Math.max(4, Math.min(maxLeft, pillDragState.initialLeft + dx));
-      const targetTop = Math.max(4, Math.min(maxTop, pillDragState.initialTop + dy));
-
-      pill.style.position = 'fixed';
-      pill.style.left = targetLeft + 'px';
-      pill.style.top = targetTop + 'px';
-      pill.style.bottom = 'auto';
-      pill.style.right = 'auto';
-      pill.style.transform = 'none';
-    }
-  };
-
-  const onPointerUp = (e) => {
-    if (!pillDragState.isDragging) return;
-    pillDragState.isDragging = false;
-    pill.classList.remove('is-being-dragged');
-    try { pill.releasePointerCapture(e.pointerId); } catch(err) {}
-
-    if (pillDragState.hasMoved) {
-      pillDragState.suppressClickUntil = Date.now() + 300;
-    }
-  };
-
-  pill.addEventListener('pointerdown', onPointerDown);
-  window.addEventListener('pointermove', onPointerMove);
-  window.addEventListener('pointerup', onPointerUp);
-  window.addEventListener('pointercancel', onPointerUp);
+  // Hand button is fixed in the bottom-right HUD and is no longer draggable
+  return;
 }
 
 function initMobileHandDrawerDrag() {
@@ -1142,26 +1084,27 @@ document.addEventListener('click', (e) => {
     startAutoPilotLoop();
   }
 
-  // Mobile Board Card: Tap outside collapses expanded card; Hold (420ms) opens full card preview
+  // Mobile Board Card (Touch & Mouse in mobile viewport): Tap outside collapses expanded card; Hold (420ms) opens full card preview
   let boardHoldState = null;
+  const isMobileHoldActive = () => Boolean(window.matchMedia && (window.matchMedia('(max-height: 560px)').matches || window.matchMedia('(max-width: 950px)').matches));
   const cancelBoardHold = () => {
     if (boardHoldState && boardHoldState.timer) clearTimeout(boardHoldState.timer);
     boardHoldState = null;
   };
-  document.addEventListener('touchstart', (e) => {
-    const slotEl = e.target && e.target.closest ? e.target.closest('.card-slot') : null;
+  const startBoardHold = (target, clientX, clientY, requireMobileViewport = false) => {
+    if (requireMobileViewport && !isMobileHoldActive()) return;
+    const slotEl = target && target.closest ? target.closest('.card-slot') : null;
     if (!slotEl) {
       document.querySelectorAll('.card-slot.mobile-card-expanded').forEach(el => el.classList.remove('mobile-card-expanded'));
       return;
     }
-    if (e.target.closest('.hero-equip-peek, .ally-equip-bar, .charge-clickable, .board-quick-strike-btn')) return;
+    if (target.closest('.hero-equip-peek, .ally-equip-bar, .charge-clickable, .board-quick-strike-btn')) return;
     const mini = slotEl.querySelector('.card-mini');
     if (!mini || mini.dataset.pidx === undefined) return;
     const pIdx = parseInt(mini.dataset.pidx, 10);
     const zone = mini.dataset.zone;
     const slot = parseInt(mini.dataset.slot, 10);
-    const t = e.touches && e.touches[0];
-    if (!t || isNaN(pIdx) || !zone || isNaN(slot)) return;
+    if (isNaN(pIdx) || !zone || isNaN(slot)) return;
     cancelBoardHold();
     const timer = setTimeout(() => {
       boardHoldState = null;
@@ -1170,16 +1113,32 @@ document.addEventListener('click', (e) => {
         openCardDetail(pIdx, zone, slot);
       }
     }, 420);
-    boardHoldState = { startX: t.clientX, startY: t.clientY, timer };
-  }, { passive: true });
-  document.addEventListener('touchmove', (e) => {
-    if (!boardHoldState || !e.touches || !e.touches[0]) return;
-    const t = e.touches[0];
-    if (Math.hypot(t.clientX - boardHoldState.startX, t.clientY - boardHoldState.startY) > 12) {
+    boardHoldState = { startX: clientX, startY: clientY, timer };
+  };
+  const moveBoardHold = (clientX, clientY) => {
+    if (!boardHoldState) return;
+    if (Math.hypot(clientX - boardHoldState.startX, clientY - boardHoldState.startY) > 12) {
       cancelBoardHold();
     }
+  };
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches && e.touches[0];
+    if (t) startBoardHold(e.target, t.clientX, t.clientY, false);
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    const t = e.touches && e.touches[0];
+    if (t) moveBoardHold(t.clientX, t.clientY);
   }, { passive: true });
   document.addEventListener('touchend', cancelBoardHold, { passive: true });
   document.addEventListener('touchcancel', cancelBoardHold, { passive: true });
+
+  document.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    startBoardHold(e.target, e.clientX, e.clientY, true);
+  });
+  document.addEventListener('mousemove', (e) => {
+    moveBoardHold(e.clientX, e.clientY);
+  });
+  document.addEventListener('mouseup', cancelBoardHold);
 })();
 

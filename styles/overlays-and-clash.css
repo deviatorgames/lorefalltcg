@@ -1840,8 +1840,9 @@
   .clash-hp-text { position: absolute; width: 100%; text-align: center; top: 0; left: 0; font-size: 0.85rem; font-weight: bold; line-height: 18px; text-shadow: 1px 1px 2px #000; }
 
   /* Log & Notifications */
+  .bottom-right-hud .log-toggle-btn { position: static; background: #1e293b; border: 1px solid var(--gold); color: var(--gold); padding: 6px 14px; border-radius: 20px; font-weight: bold; cursor: pointer; z-index: 300; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
   .log-toggle-btn { position: fixed; bottom: 15px; right: 20px; background: #1e293b; border: 1px solid var(--gold); color: var(--gold); padding: 8px 16px; border-radius: 20px; font-weight: bold; cursor: pointer; z-index: 300; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
-  .combat-log-pane { position: fixed; right: 20px; bottom: 60px; width: 340px; max-height: 250px; background: rgba(10, 15, 22, 0.95); border: 1px solid var(--gold); border-radius: 8px; padding: 12px; font-size: 0.8rem; overflow-y: auto; z-index: 50; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+  .combat-log-pane { position: fixed; right: 16px; bottom: 108px; width: 340px; max-height: 250px; background: rgba(10, 15, 22, 0.95); border: 1px solid var(--gold); border-radius: 8px; padding: 12px; font-size: 0.8rem; overflow-y: auto; z-index: 310; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
   .combat-log-pane h4 { font-size: 0.85rem; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; border-bottom: 1px solid #1e293b; padding-bottom: 4px; display: flex; justify-content: space-between; }
   .log-entry { margin-bottom: 6px; line-height: 1.4; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px; }
   .log-crit { color: #f59e0b; font-weight: 700; }

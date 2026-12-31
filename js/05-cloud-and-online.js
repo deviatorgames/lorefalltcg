@@ -82,6 +82,9 @@ function syncDecksAndCards(cardsList, savedDecksMap) {
             });
           });
         }
+        const totalCards = cardsArr.reduce((sum, c) => sum + (c.count || 0), 0);
+        if (totalCards < 40) return; // Incomplete WIP decks are saved in Deck Builder only until they reach 40 cards
+
         const isOfficial = (d.isOfficial !== undefined && d.isOfficial !== null)
           ? Boolean(d.isOfficial)
           : getDeckOfficialStatus(deckName, d);
@@ -1979,7 +1982,24 @@ async function promptQuitBattle() {
   quitBattleToMenu();
 }
 
+function isBattleAborted(expectedEpoch) {
+  if (typeof gameState === 'undefined' || !gameState || gameState.gameOver) return true;
+  if (expectedEpoch !== undefined && (window._battleSessionEpoch || 0) !== expectedEpoch) return true;
+  return false;
+}
+
 function quitBattleToMenu() {
+  if (typeof gameState !== 'undefined' && gameState) gameState.gameOver = true;
+  window._battleSessionEpoch = (window._battleSessionEpoch || 0) + 1;
+  if (window._combatAutoEndTimer) {
+    clearTimeout(window._combatAutoEndTimer);
+    window._combatAutoEndTimer = null;
+  }
+  if (typeof actionShowcaseResolve === 'function') {
+    const res = actionShowcaseResolve;
+    actionShowcaseResolve = null;
+    try { res(); } catch(e) {}
+  }
   if (typeof AudioManager !== 'undefined' && AudioManager.stopBGM) AudioManager.stopBGM();
   if (typeof cleanupTutorialEngine === 'function') {
     cleanupTutorialEngine();
