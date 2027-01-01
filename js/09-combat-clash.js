@@ -2484,7 +2484,6 @@ async function resolveClashDamage() {
   let aUnit = currentClash.aInfo.type === 'skill' ? currentClash.attackerPlayer.hero : currentClash.attacker;
   let attackerIsBlind = checkKeyword(aUnit, currentClash.attackerPlayer, "blind") || 
                         checkKeyword(currentClash.attacker, currentClash.attackerPlayer, "blind") || 
-                        (currentClash.attackerPlayer.hero && checkKeyword(currentClash.attackerPlayer.hero, currentClash.attackerPlayer, "blind")) ||
                         aUnit.isBlinded || currentClash.attacker.isBlinded || false;
   if (attackerIsBlind) {
       chanceForEvasion = true;
