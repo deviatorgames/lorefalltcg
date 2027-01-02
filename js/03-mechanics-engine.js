@@ -20,7 +20,7 @@ async function dispatchGlobalHook(eventType, context) {
   }
 }
 
-const BOARD_TARGET_TYPES = ["targetCharacter", "targetAlly", "targetFriendlyAlly", "targetEnemyAlly", "targetAllyOrSkill", "targetSkill"];
+const BOARD_TARGET_TYPES = ["targetCharacter", "targetAlly", "targetFriendlyAlly", "targetEnemyAlly", "targetAllyOrSkill", "targetSkill", "targetMeleeSkill"];
 function isBoardTargetType(t) { return BOARD_TARGET_TYPES.includes(t); }
 
 function hasValidBoardTarget(player, targetType) {
@@ -43,6 +43,10 @@ function hasValidBoardTarget(player, targetType) {
   if (targetType === "targetAlly") {
     return (friendlyAllies.length + oppAllies.length) > 0;
   }
+  if (targetType === "targetMeleeSkill") {
+    return [...friendlySkills, ...oppSkills].some(s => s && s.attackType === "Melee");
+  }
+
   if (targetType === "targetSkill") {
     return (friendlySkills.length + oppSkills.length) > 0;
   }
@@ -96,6 +100,17 @@ function selectAITarget(aiPlayer, sourceCard, effect, targetType) {
     }
     const sorted = [...enemyAllies].sort((a, b) => ((b.charge || 0) * 2 + (b.currentHealth || 0)) - ((a.charge || 0) * 2 + (a.currentHealth || 0)));
     return sorted[0];
+  }
+
+  if (targetType === "targetMeleeSkill") {
+    const meleeSkills = [...friendlySkills, ...oppSkills].filter(s => s && s.attackType === "Melee");
+    if (meleeSkills.length === 0) return null;
+    const myMelee = friendlySkills.filter(s => s && s.attackType === "Melee");
+    if (myMelee.length > 0) {
+      myMelee.sort((a, b) => ((b.charge || 0) - (a.charge || 0)) || ((b.skillLevel || 1) - (a.skillLevel || 1)));
+      return myMelee[0];
+    }
+    return meleeSkills[0];
   }
 
   if (targetType === "targetSkill") {
@@ -413,6 +428,14 @@ function evaluateCondition(condition, card, context) {
   if (condition.type === "isDamageSourceWithDagger") {
     return context.damageSource === card && context.damage > 0 && hasDaggerEquipped(p.hero);
   }
+  if (condition.type === "isDamageSourceToAlly") {
+    if (condition.maxProficiency !== undefined && getPlayerProficiency(p) > condition.maxProficiency) return false;
+    return context.damageSource === card && context.damage > 0 && context.damagedTarget && context.damagedTarget.type === "Ally";
+  }
+  if (condition.type === "proficiencyAndDamageSourceToAlly") {
+    let prof = getPlayerProficiency(p);
+    return prof >= condition.value && context.damageSource === card && context.damage > 0 && context.damagedTarget && context.damagedTarget.type === "Ally";
+  }
   if (condition.type === "proficiencyAndDamageSource") {
     let prof = getPlayerProficiency(p);
     return prof >= condition.value && context.damageSource === card && context.damage > 0;
@@ -528,6 +551,12 @@ async function executeEffect(effect, sourceCard, context, preResolvedTargets = n
     }
   }
   else if (targetType === "allFriendlySoldiers") targets = p.battleZone.filter(u => u && u.unitClass === "Soldier");
+  else if (targetType === "damagedAllyController") {
+    if (context.damagedTarget) {
+      const ownerP = gameState.players.find(pl => pl && (pl.hero === context.damagedTarget || pl.battleZone.includes(context.damagedTarget) || pl.bench.includes(context.damagedTarget)));
+      if (ownerP && ownerP.hero) targets = [ownerP.hero];
+    }
+  }
   else if (targetType === "allEnemies") {
     const seen = new Set();
     gameState.players.forEach(pl => {

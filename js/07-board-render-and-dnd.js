@@ -1445,6 +1445,10 @@ function canActivateAbility(card, ab, p, zone, phase, omitActions = false) {
   if (cost.maxUsesPerTurn && (card.usesThisTurn || 0) >= cost.maxUsesPerTurn) return false;
   if (cost.requiresStrikesUsed && (gameState.strikesUsed || 0) < cost.requiresStrikesUsed) return false;
   if (cost.sacrificeStrike && (gameState.strikesUsed || 0) >= gameState.maxStrikes) return false;
+  if (cost.sacrificeAlly) {
+    const hasFriendlyAlly = [...(p.battleZone || []), ...(p.bench || [])].some(Boolean);
+    if (!hasFriendlyAlly) return false;
+  }
   if (cost.discard) {
     const reqType = cost.discard.type;
     const reqCount = cost.discard.count || 1;
@@ -2111,6 +2115,7 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
         if (cost.oncePerTurn) pills.push(`<span class="fc-cost-pill pill-rule">⭐ 1 / Turn</span>`);
         if (cost.requiresStrikesUsed) pills.push(`<span class="fc-cost-pill pill-rule">⚔️ Strike ${cost.requiresStrikesUsed}+</span>`);
         if (cost.sacrificeStrike) pills.push(`<span class="fc-cost-pill pill-rule">⚔️ Sac. Strike</span>`);
+        if (cost.sacrificeAlly) pills.push(`<span class="fc-cost-pill pill-exhaust">🔥 Sacrifice Ally</span>`);
         if (cost.discard) pills.push(`<span class="fc-cost-pill pill-discard">🃏 Discard ${cost.discard.count || 1} ${cost.discard.type || 'Card'}</span>`);
         if (cost.phase) pills.push(`<span class="fc-cost-pill pill-phase">⌛ ${cost.phase.toUpperCase()}</span>`);
 
@@ -2127,6 +2132,7 @@ function buildCardSidePanelHTML(card, p, zone, slot, isMyTurn, phase) {
         else if (cost.maxUsesPerTurn && (card.usesThisTurn || 0) >= cost.maxUsesPerTurn) reason = `Max uses reached (${cost.maxUsesPerTurn}/turn)`;
         else if (cost.sacrificeStrike && (gameState.strikesUsed || 0) >= gameState.maxStrikes) reason = "No strikes left to sacrifice";
         else if (cost.requiresStrikesUsed && (gameState.strikesUsed || 0) < cost.requiresStrikesUsed) reason = `Requires striking ${cost.requiresStrikesUsed} times`;
+        else if (cost.sacrificeAlly) reason = "No friendly ally to sacrifice";
         else if (cost.discard) reason = `Need ${cost.discard.count || 1} ${cost.discard.type || 'Card'} in hand`;
         else reason = "Cannot activate right now";
 
@@ -2303,6 +2309,11 @@ async function handleCardInteraction(pIdx, zone, slot) {
       // Literal wording: "target ally" = ANY ally on the board (friendly or enemy)
       if (!isAllyZone || !card) {
         showToast("You must select an Ally!");
+        return;
+      }
+    } else if (reqType === "targetMeleeSkill") {
+      if (zone !== "skill" || !card || card.attackType !== "Melee") {
+        showToast("You must select a Melee Skill!");
         return;
       }
     } else if (reqType === "targetSkill") {
@@ -2880,6 +2891,13 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
       return;
   }
 
+  if (ability.cost.sacrificeAlly) {
+      const hasFriendlyAlly = [...(p.battleZone || []), ...(p.bench || [])].some(Boolean);
+      if (!hasFriendlyAlly) {
+          showToast("You must control an Ally to sacrifice!");
+          return;
+      }
+  }
   if (discardReq) {
       const reqType = discardReq.type;
       const reqCount = discardReq.count || 1;
@@ -3036,6 +3054,30 @@ window.activateSpecificAbility = async function(pIdx, zone, slot, abilityIndex, 
           contextData.discardedLevel = discardedLevel;
           renderHand();
       }
+      if (ability.cost.sacrificeAlly) {
+          const sacTarget = await new Promise(res => {
+              promptForBoardTarget(p, "Select an Ally you control to sacrifice.", (tP, tType, tSlot, tUnit) => res(tUnit), card, "targetFriendlyAlly", contextData.abilityText);
+          });
+          if (!sacTarget) {
+              if (costMana > 0) p.manaPool += costMana;
+              if (costGold > 0) p.gold += costGold;
+              card.isExhausted = prevCardExhausted;
+              p.hero.isExhausted = prevHeroExhausted;
+              card.usedThisTurn = prevUsedThisTurn;
+              card.usesThisTurn = prevUsesThisTurn;
+              if (ability.cost.sacrificeStrike) {
+                  gameState.strikesUsed = Math.max(0, gameState.strikesUsed - 1);
+                  updateStrikePips();
+              }
+              renderAll();
+              showToast("Ability cancelled.");
+              return;
+          }
+          addLogEntry(`🔥 <strong>${p.name}</strong> sacrificed <strong>${sacTarget.name}</strong>!`);
+          sacTarget.currentHealth = 0;
+          await checkDefeated(p, sacTarget);
+          renderAll();
+      }
 
       await executeEffect(ability.effect, card, contextData);
       if (contextData.cancelled) {
@@ -3120,6 +3162,12 @@ function promptForBoardTarget(player, titleMsg, onSelectCallback, sourceCard, ta
     } else if (targetType === "targetAlly") {
         // "target ally" = any ally on the board, friendly or enemy
         allBoards.forEach(pl => markAllies(pl));
+    } else if (targetType === "targetMeleeSkill") {
+        allBoards.forEach(pl => {
+            if (!pl) return;
+            const prx = getPlayerDomPrefix(pl.index);
+            pl.skills.forEach((s, i) => { if (s && s.attackType === "Melee") mark(`${prx}-skill-${i}`, s, pl); });
+        });
     } else if (targetType === "targetSkill") {
         allBoards.forEach(pl => markSkills(pl));
     } else if (targetType === "targetAllyOrSkill") {

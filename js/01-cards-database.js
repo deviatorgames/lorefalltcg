@@ -383,6 +383,12 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
     return { action: "returnToHand", target: "self" };
   }
 
+  // Deal damage to damaged ally's controller ("that ally's controller takes 1 non-combat damage")
+  const controllerDmgMatch = t.match(/(?:that\s+ally'?s|its|their)\s+controller\s+takes?\s+(\d+)\s+(?:non-combat\s+)?damage/i);
+  if (controllerDmgMatch) {
+    return { action: "dealDamage", amount: parseInt(controllerDmgMatch[1], 10), target: "damagedAllyController", type: "nonCombat" };
+  }
+
   // Deal damage to all enemies in play ("all enemies in play take 2 non-combat damage", "deals 2 non-combat damage to all enemies")
   const allEnemiesDmg = t.match(/all\s+enemies(?:\s+in\s+play)?\s+take\s+(\d+)\s+(?:non-combat\s+)?damage/i) ||
                         t.match(/deals?\s+(\d+)\s+(?:non-combat\s+)?damage\s+to\s+all\s+enemies(?:\s+in\s+play)?/i);
@@ -424,6 +430,19 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
     else if (who === "target ally") tgt = "targetAlly";
     else if (who === "you") tgt = "selfHero";
     return { action: "heal", amount: amt, target: tgt };
+  }
+
+  // Overcharge keyword grant ("target melee skill has Overcharge until your next turn")
+  if (/\b(?:has|have|gets?|gains?|grant(?:ing)?)\s+overcharge\b/i.test(t)) {
+    let tgt = "self";
+    if (/target\s+melee\s+skill/i.test(t)) tgt = "targetMeleeSkill";
+    else if (/target\s+skill/i.test(t)) tgt = "targetSkill";
+    else if (/target\s+ally\s+you\s+control/i.test(t)) tgt = "targetFriendlyAlly";
+    else if (/target\s+ally/i.test(t)) tgt = "targetAlly";
+    else if (/target\s+character/i.test(t)) tgt = "targetCharacter";
+    else if (/you\s+get|yourself/i.test(t)) tgt = "selfHero";
+    const dur = /this\s+strike/i.test(t) ? "thisStrike" : (/until\s+your\s+next\s+turn/i.test(t) ? "untilNextTurn" : (/this\s+turn/i.test(t) ? "thisTurn" : "untilNextTurn"));
+    return { action: "grantKeyword", value: "overcharge", target: tgt, duration: dur };
   }
 
   // Blind keyword grant
@@ -890,6 +909,20 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       return;
     }
 
+    // Fireball-style: "Whenever an ally takes combat damage from <Card>, that ally's controller takes 1 non-combat damage."
+    const onAllyDmgFromMatch = clause.match(/^Whenever\s+an\s+ally\s+takes\s+combat\s+damage\s+from\s+[^,]+,\s*(.+)/i);
+    if (onAllyDmgFromMatch) {
+      const eff = parseEnglishEffectClause(onAllyDmgFromMatch[1], type, cardName);
+      if (eff) {
+        mech.passiveAbilities.push({
+          trigger: "onDamageDealt",
+          condition: { type: "isDamageSourceToAlly" },
+          effect: eff
+        });
+      }
+      return;
+    }
+
     // Hollowed Assassin: "If Hollowed Assassin dealt combat damage to an ally this turn, poison defender."
     if (/dealt\s+combat\s+damage\s+to\s+an\s+ally.*poison\s+defender/i.test(clause)) {
       mech.passiveAbilities.push({
@@ -1018,6 +1051,15 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
           changed = true;
           continue;
         }
+
+        // Sacrifice friendly ally cost: "(you may )?sacrifice an ally you control(. If you do,)?"
+        const sacAllyMatch = restText.match(/^(?:you\s+may\s+)?sacrifice\s+an\s+ally\s+you\s+control(?:\s*[.,]\s*if\s+you\s+do\s*,?)?\s*/i);
+        if (sacAllyMatch) {
+          cost.sacrificeAlly = true;
+          restText = restText.slice(sacAllyMatch[0].length);
+          changed = true;
+          continue;
+        }
       }
 
       // "you may spend 1 mana up to 3 times. If you do, you gain 1 health for each mana that was spent."
@@ -1065,8 +1107,8 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       return;
     }
 
-    // On Defeat: "When <Card> is defeated, <effect>"
-    const onDefeatMatch = clause.match(/^When\s+([A-Za-z0-9' -]+?)\s+is\s+defeated\s*,\s*(.+)/i);
+    // On Defeat: "When/Whenever <Card/an ally you control> is defeated, <effect>"
+    const onDefeatMatch = clause.match(/^(?:When|Whenever)\s+([A-Za-z0-9' -]+?)\s+is\s+defeated\s*,\s*(.+)/i);
     if (onDefeatMatch) {
       const eff = parseEnglishEffectClause(onDefeatMatch[2], type, cardName);
       if (eff) {
@@ -1173,6 +1215,27 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
           condition: { type: "proficiency", value: pVal },
           effect: { action: "grantKeyword", value: "multiStrike", target: "self" }
         });
+        return;
+      }
+
+      // "Whenever an ally takes combat damage from Fireball, that ally's controller takes 2 non-combat damage."
+      const profAllyDmgMatch = pRest.match(/^Whenever\s+an\s+ally\s+takes\s+combat\s+damage\s+from\s+[^,]+,\s*(.+)/i);
+      if (profAllyDmgMatch) {
+        const innerEff = parseEnglishEffectClause(profAllyDmgMatch[1], type, cardName);
+        if (innerEff) {
+          if (innerEff.target === "damagedAllyController") {
+            mech.passiveAbilities.forEach(pa => {
+              if (pa.trigger === "onDamageDealt" && pa.condition && pa.condition.type === "isDamageSourceToAlly" && pa.effect && pa.effect.target === "damagedAllyController") {
+                pa.condition.maxProficiency = pVal - 1;
+              }
+            });
+          }
+          mech.passiveAbilities.push({
+            trigger: "onDamageDealt",
+            condition: { type: "proficiencyAndDamageSourceToAlly", value: pVal },
+            effect: innerEff
+          });
+        }
         return;
       }
 
