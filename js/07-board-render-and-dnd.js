@@ -1395,7 +1395,11 @@ function isClearlyPassiveChunk(chunk) {
 // Guarantees every entry in card.mechanics.activatedAbilities is rendered as a clickable box.
 function buildAbilityLayout(card) {
   const acts = (card.mechanics && card.mechanics.activatedAbilities) || [];
-  const chunks = (card.abilities || "").split(/\r?\n\s*\r?\n/).map(c => c.trim()).filter(Boolean);
+  let normalizedAb = card.abilities || "";
+  while (/(?:^|\n)choose\s+one\s*:[^\n]*(?:\r?\n[^\n]*)*?\r?\n\s*\r?\n(?=[-•*–—])/i.test(normalizedAb)) {
+    normalizedAb = normalizedAb.replace(/((?:^|\n)choose\s+one\s*:[^\n]*(?:\r?\n[^\n]*)*?)\r?\n\s*\r?\n(?=[-•*–—])/gi, "$1\n");
+  }
+  const chunks = normalizedAb.split(/\r?\n\s*\r?\n/).map(c => c.trim()).filter(Boolean);
   const layout = chunks.map(text => ({ text, actIdx: null }));
   let next = 0;
   // Pass 1: chunks with recognizable activated wording

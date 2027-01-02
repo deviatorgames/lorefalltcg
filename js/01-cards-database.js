@@ -251,8 +251,18 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
 
   // Choose one bullet list
   if (/^choose one\s*:/i.test(t)) {
-    const lines = t.split(/\n/).slice(1).map(l => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
-    const choices = lines.map(l => parseEnglishEffectClause(l, cardType, cardName)).filter(Boolean);
+    const lines = t.split(/\r?\n/).slice(1).map(l => l.replace(/^[-•*–—]\s*/, '').trim()).filter(Boolean);
+    const choices = lines.map(l => {
+      let parsed = null;
+      const parts = l.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+      if (parts.length > 1) {
+        const subs = parts.map(p => parseEnglishEffectClause(p, cardType, cardName)).filter(Boolean);
+        if (subs.length > 0) parsed = subs.length === 1 ? subs[0] : { action: "multipleEffects", effects: subs };
+      }
+      if (!parsed) parsed = parseEnglishEffectClause(l, cardType, cardName);
+      if (parsed && typeof parsed === 'object') parsed.label = l;
+      return parsed;
+    }).filter(Boolean);
     if (choices.length > 0) return { action: "chooseOne", choices };
   }
 
@@ -383,6 +393,12 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
     return { action: "returnToHand", target: "self" };
   }
 
+  // Self-damage ("You take 2 damage", "You take 5 non-combat damage")
+  const selfTakeDmgMatch = t.match(/\byou\s+take\s+(\d+)\s+(?:non-combat\s+)?damage\b/i);
+  if (selfTakeDmgMatch) {
+    return { action: "dealDamage", amount: parseInt(selfTakeDmgMatch[1], 10), target: "selfHero", type: "nonCombat" };
+  }
+
   // Deal damage to damaged ally's controller ("that ally's controller takes 1 non-combat damage")
   const controllerDmgMatch = t.match(/(?:that\s+ally'?s|its|their)\s+controller\s+takes?\s+(\d+)\s+(?:non-combat\s+)?damage/i);
   if (controllerDmgMatch) {
@@ -470,6 +486,11 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
         { action: "grantKeyword", value: "advantage", target: "self", duration: "thisStrike" }
       ]
     };
+  }
+  // Automatic critical damage ("All In deals critical damage this strike") — no chance roll
+  if (/\bdeals?\s+critical\s+damage\b/i.test(t) && !/chance/i.test(t)) {
+    const dur = /this\s+turn/i.test(t) ? "thisTurn" : "thisStrike";
+    return { action: "grantKeyword", value: "autoCritical", target: "self", duration: dur };
   }
   if (/roll\s+for\s+critical|gets?\s+chance\s+for\s+critical/i.test(t)) {
     const tgt = /target\s+character/i.test(t) ? "targetCharacter" : "self";
@@ -622,7 +643,9 @@ function parseEnglishEffectClauseCore(clauseText, cardType, cardName) {
 }
 
 function inferMechanicsFromCardData(type, data, existingMechanics) {
-  // 1. Preserve existing hardcoded mechanics only if they actually contain rules (ignore empty { staticModifiers:[], passiveAbilities:[], activatedAbilities:[] } snapshots)
+  const rawAbText = (data["Abilities"] || data.abilities || "").trim();
+
+  // 1. Preserve existing hardcoded mechanics only if they actually contain rules and aren't stale snapshots missing newly supported mechanics
   if (existingMechanics && typeof existingMechanics === 'object') {
     const hasRules = Boolean(
       (existingMechanics.staticModifiers && existingMechanics.staticModifiers.length > 0) ||
@@ -636,12 +659,17 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
       existingMechanics.luckyStrikeBase ||
       existingMechanics.luckyStrikeProf
     );
-    if (hasRules) {
+    const needsNonFlashChooseOne = type !== "Flash" && /\bchoose\s+one\s*:/i.test(rawAbText) &&
+      !(existingMechanics.passiveAbilities || []).some(pa => pa && pa.trigger === "onStrikeDeclared" && pa.effect && pa.effect.action === "chooseOne");
+    const needsAutoCrit = /\bdeals?\s+critical\s+damage\b/i.test(rawAbText) && !/chance/i.test(rawAbText) &&
+      !JSON.stringify(existingMechanics).includes('"autoCritical"');
+    const needsAllEnemies = /\ball\s+enemies\b/i.test(rawAbText) &&
+      !JSON.stringify(existingMechanics).includes('"allEnemies"');
+    if (hasRules && !needsNonFlashChooseOne && !needsAutoCrit && !needsAllEnemies) {
       return JSON.parse(JSON.stringify(existingMechanics));
     }
   }
 
-  const rawAbText = (data["Abilities"] || data.abilities || "").trim();
   const mech = {
     staticModifiers: [],
     passiveAbilities: [],
@@ -674,8 +702,12 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
     return mech;
   }
 
-  // 4. Split into paragraphs / logical clauses
-  const rawChunks = rawAbText.split(/\n\s*\n/).map(c => c.trim()).filter(Boolean);
+  // 4. Split into paragraphs / logical clauses (keep Choose one: attached to all its bullet lines even if separated by blank lines)
+  let normalizedRawAbText = rawAbText;
+  while (/(?:^|\n)choose\s+one\s*:[^\n]*(?:\r?\n[^\n]*)*?\r?\n\s*\r?\n(?=[-•*–—])/i.test(normalizedRawAbText)) {
+    normalizedRawAbText = normalizedRawAbText.replace(/((?:^|\n)choose\s+one\s*:[^\n]*(?:\r?\n[^\n]*)*?)\r?\n\s*\r?\n(?=[-•*–—])/gi, "$1\n");
+  }
+  const rawChunks = normalizedRawAbText.split(/\r?\n\s*\r?\n/).map(c => c.trim()).filter(Boolean);
   const clauses = [];
   rawChunks.forEach(chunk => {
     // Skip pure reminder blocks like "Curse: (..." or "Poison: (..." or "Leach: (..." or "Revive: (..."
@@ -1093,6 +1125,19 @@ function inferMechanicsFromCardData(type, data, existingMechanics) {
             text: restText || clause,
             target: guessTargetFromText(restText || clause)
           }
+        });
+      }
+      return;
+    }
+
+    // Choose one on non-Flash cards (e.g. Skill "All In"): triggers when striking
+    if (/^choose one\s*:/i.test(clause)) {
+      const eff = parseEnglishEffectClause(clause, type, cardName);
+      if (eff) {
+        mech.passiveAbilities.push({
+          trigger: "onStrikeDeclared",
+          condition: { type: "isAttacker" },
+          effect: eff
         });
       }
       return;

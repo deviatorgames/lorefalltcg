@@ -860,6 +860,7 @@ async function learnSkill(player, cardIndex) {
   else gameState.skillLearnedThisTurn = true;
   addLogEntry(player.name + " learned Skill: <strong>" + card.name + "</strong>!"); 
   await triggerCardPlayShowcase(player, card, `${player.name.toUpperCase()} LEARNED SKILL`, `Learned Level ${targetLevel} Skill: ${card.name}`, null, findCardBoardInfo(card));
+  await executeHook(card, 'onPlay', { triggerPlayer: player });
   renderAll();
   if (typeof onTutorialAction === 'function') onTutorialAction('SKILL_LEARNED', { card });
   if (onlineSession.active) broadcastOnlineState();

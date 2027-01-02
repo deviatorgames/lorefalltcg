@@ -729,19 +729,35 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
          chosenEffect = manaGainChoice;
        } else if (addChargeChoice && unchargedTargets.length > 0) {
          chosenEffect = addChargeChoice;
+       } else {
+         const critChoice = effect.choices.find(ch =>
+           ch.value === "autoCritical" ||
+           (ch.action === "multipleEffects" && Array.isArray(ch.effects) && ch.effects.some(e => e.value === "autoCritical"))
+         );
+         if (critChoice && p.hero && p.hero.currentHealth > 8) {
+           chosenEffect = critChoice;
+         }
        }
        if (chosenEffect) {
          await executeEffect(chosenEffect, sourceCard, context);
        }
        return;
      }
-     const choices = effect.choices.map((choice, idx) => {
-         let text = `Option ${idx + 1}`;
-         if (choice.action === "resourceGain") text = `Gain ${choice.amount} ${choice.type}`;
-         if (choice.action === "addCharge") text = `+${choice.amount} Charge to ${choice.target === 'targetSkill' ? 'Skill' : 'Ally'}`;
-         if (choice.action === "searchDeck") text = `Search Loot Deck`;
-         return { text: text, value: choice };
-     });
+     const describeChoice = (ch) => {
+       if (!ch) return "Option";
+       if (ch.label) return ch.label;
+       if (ch.action === "resourceGain") return `Gain ${ch.amount} ${ch.type}`;
+       if (ch.action === "addCharge") return `+${ch.amount} Charge to ${ch.target === 'targetSkill' ? 'Skill' : 'Ally'}`;
+       if (ch.action === "searchDeck") return `Search Loot Deck`;
+       if (ch.action === "dealDamage" && ch.target === "selfHero") return `Take ${ch.amount} damage`;
+       if (ch.action === "grantKeyword" && ch.value === "autoCritical") return `Deal critical damage`;
+       if (ch.action === "multipleEffects" && Array.isArray(ch.effects)) return ch.effects.map(describeChoice).join(' • ');
+       return null;
+     };
+     const choices = effect.choices.map((choice, idx) => ({
+         text: describeChoice(choice) || `Option ${idx + 1}`,
+         value: choice
+     }));
      const abilityText = sourceCard.abilities || "Choose an effect for this card.";
      let chosenEffect = await showModalAsync(`Activating: ${sourceCard.name}`, `<strong>Ability:</strong> <i>${abilityText}</i><br><br>Choose an option:`, choices);
      if (chosenEffect) {
@@ -805,10 +821,11 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
        }
        addLogEntry(`${effect.type === 'nonCombat' ? 'Non-Combat ' : ''}Damage: ${target.name} takes ${dmgAmt} damage.`);
        if (dmgAmt > 0 && dmgTargetInfo) {
+           const slashInfo = { ...dmgTargetInfo, label: `-${dmgAmt}` };
            renderAll();
-           playBoardSlashAnimation(dmgTargetInfo);
+           playBoardSlashAnimation(slashInfo);
            if (onlineSession.active) {
-               sendOnlineBroadcast({ type: 'UI_BOARD_SLASH', targetInfo: dmgTargetInfo });
+               sendOnlineBroadcast({ type: 'UI_BOARD_SLASH', targetInfo: slashInfo });
            }
            await new Promise(r => setTimeout(r, 520));
        }
@@ -910,12 +927,20 @@ async function applyEffectAction(effect, targets, sourceCard, context) {
        const hpLoss = effect.healthLoss || 2;
        const canMana = opp.manaPool >= mCost;
        const canGold = opp.gold >= gCost;
-       if (!canMana && !canGold) {
-           opp.hero.currentHealth -= hpLoss;
-           gameState.enemyTookNonCombatDamageThisTurn = true;
-           addLogEntry(`${opp.name} could not pay ${sourceCard.name}'s tax and lost ${hpLoss} health!`);
-           if (opp.hero.currentHealth <= 0) handlePlayerElimination(opp);
-           checkGameOver();
+        if (!canMana && !canGold) {
+            opp.hero.currentHealth -= hpLoss;
+            gameState.enemyTookNonCombatDamageThisTurn = true;
+            addLogEntry(`${opp.name} could not pay ${sourceCard.name}'s tax and lost ${hpLoss} health!`);
+            const taxHeroInfo = opp.hero ? findCardBoardInfo(opp.hero) : null;
+            if (hpLoss > 0 && taxHeroInfo) {
+                const slashInfo = { ...taxHeroInfo, label: `-${hpLoss}` };
+                renderAll();
+                playBoardSlashAnimation(slashInfo);
+                if (onlineSession.active) sendOnlineBroadcast({ type: 'UI_BOARD_SLASH', targetInfo: slashInfo });
+                await new Promise(r => setTimeout(r, 520));
+            }
+            if (opp.hero.currentHealth <= 0) handlePlayerElimination(opp);
+            checkGameOver();
        } else if (opp.isAI) {
            if (canMana) { opp.manaPool -= mCost; addLogEntry(`${opp.name} paid ${mCost} Mana for ${sourceCard.name}.`); }
            else { opp.gold -= gCost; addLogEntry(`${opp.name} paid ${gCost} Gold for ${sourceCard.name}.`); }
@@ -1452,29 +1477,32 @@ function getStat(card, statName, player) {
       });
   }
 
-  // Hero skills granting static stat bonuses to the Hero strictly when using that specific skill in combat
+  // Hero skills granting static stat bonuses to the Hero when using that specific skill in combat (plus Overcharge preview on Hero outside clash)
   if (card.type === "Hero" && player && player.skills) {
       player.skills.forEach(sk => {
-          if (sk && sk.mechanics && sk.mechanics.staticModifiers) {
-              const isUsingThisSkill = Boolean(
-                  currentClash && (
-                      (currentClash.aInfo && currentClash.aInfo.type === 'skill' && currentClash.attacker === sk && currentClash.attackerPlayer === player) ||
-                      (currentClash.isCounter && currentClash.heroCounterAsset === sk && currentClash.defenderPlayer === player)
-                  )
-              );
-              if (isUsingThisSkill) {
-                  if (statName === 'power' && (sk.charge || 0) > 0 && checkKeyword(sk, player, "overcharge")) {
-                      base += (sk.charge || 0);
-                  }
-                  sk.mechanics.staticModifiers.forEach(mod => {
-                      if (mod.effect && mod.effect.action === "statBonus" && mod.effect.target === "selfEquippedCharacter") {
-                          const sVal = mod.effect.stat === statName ? mod.effect.value : (mod.effect.stats ? mod.effect.stats[statName] : 0);
-                          if (sVal && evaluateCondition(mod.condition, sk, { triggerPlayer: player })) {
-                              base += sVal;
-                          }
+          if (!sk) return;
+          const isUsingThisSkill = Boolean(
+              currentClash && (
+                  (currentClash.aInfo && currentClash.aInfo.type === 'skill' && currentClash.attacker === sk && currentClash.attackerPlayer === player) ||
+                  (currentClash.isCounter && currentClash.heroCounterAsset === sk && currentClash.defenderPlayer === player)
+              )
+          );
+          const showOverchargeOutsideClash = Boolean(
+              !currentClash &&
+              (!gameState || !gameState.selectedAttacker || (gameState.selectedAttacker.type === 'skill' && gameState.selectedAttacker.card === sk))
+          );
+          if (statName === 'power' && (sk.charge || 0) > 0 && checkKeyword(sk, player, "overcharge") && (isUsingThisSkill || showOverchargeOutsideClash)) {
+              base += (sk.charge || 0);
+          }
+          if (isUsingThisSkill && sk.mechanics && sk.mechanics.staticModifiers) {
+              sk.mechanics.staticModifiers.forEach(mod => {
+                  if (mod.effect && mod.effect.action === "statBonus" && mod.effect.target === "selfEquippedCharacter") {
+                      const sVal = mod.effect.stat === statName ? mod.effect.value : (mod.effect.stats ? mod.effect.stats[statName] : 0);
+                      if (sVal && evaluateCondition(mod.condition, sk, { triggerPlayer: player })) {
+                          base += sVal;
                       }
-                  });
-              }
+                  }
+              });
           }
       });
   }
